@@ -112,18 +112,20 @@ export function UserListPage() {
                   },
                 ]
               : []),
-            row.status === 'INACTIVE'
-              ? {
-                  id: 'activate',
-                  label: t('users.activate'),
-                  onAction: () => setDialog({ kind: 'action', account: row, action: 'activate' }),
-                }
-              : {
-                  id: 'deactivate',
-                  label: t('users.deactivate'),
-                  danger: true,
-                  onAction: () => setDialog({ kind: 'action', account: row, action: 'deactivate' }),
-                },
+            // BE activate also unlocks a LOCKED account (failed sign-ins); a LOCKED one can still be deactivated.
+            ...(row.status !== 'ACTIVE'
+              ? [{ id: 'activate', label: t('users.activate'), onAction: () => setDialog({ kind: 'action', account: row, action: 'activate' }) }]
+              : []),
+            ...(row.status !== 'INACTIVE'
+              ? [
+                  {
+                    id: 'deactivate',
+                    label: t('users.deactivate'),
+                    danger: true,
+                    onAction: () => setDialog({ kind: 'action', account: row, action: 'deactivate' }),
+                  },
+                ]
+              : []),
           ]}
         >
           <Button size="sm" variant="outline" onPress={() => setDialog({ kind: 'roles', account: row })}>

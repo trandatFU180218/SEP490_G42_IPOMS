@@ -1,5 +1,7 @@
 package vn.ipoms.controller.order;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +42,7 @@ import vn.ipoms.util.AppConstants;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "Lab Order Operations", description = "Lab-side actions on RX orders: setup, release, stages, status changes")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/rx-orders")
 @RequiredArgsConstructor
@@ -50,21 +53,24 @@ public class LabOrderOperationController {
     private final OrderQueryService orderQueryService;
     private final LabOrderService labOrderService;
 
+    @Operation(summary = "Get the production setup of an order")
     @GetMapping("/{id}/production-setup")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionSetupResponse> getProductionSetup(@PathVariable Long id) {
         return ApiResponse.ok(labOrderService.getProductionSetup(id));
     }
 
+    @Operation(summary = "Save the production setup of an order")
     @PutMapping("/{id}/production-setup")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionSetupResponse> saveProductionSetup(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(labOrderService.saveProductionSetup(id, request, userId));
     }
 
+    @Operation(summary = "Release an order to production")
     @PostMapping("/{id}/release")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> releaseToProduction(
@@ -73,6 +79,7 @@ public class LabOrderOperationController {
         return ApiResponse.ok(labOrderService.releaseToProduction(id, request, currentUserId()));
     }
 
+    @Operation(summary = "Mark an order as waiting for a blank")
     @PostMapping("/{id}/waiting-blank")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> recordWaitingBlank(
@@ -81,6 +88,7 @@ public class LabOrderOperationController {
         return ApiResponse.ok(labOrderService.recordWaitingBlank(id, body, currentUserId()));
     }
 
+    @Operation(summary = "Cancel an order")
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> cancelOrder(
@@ -89,18 +97,21 @@ public class LabOrderOperationController {
         return ApiResponse.ok(labOrderService.cancelOrder(id, body, currentUserId()));
     }
 
+    @Operation(summary = "Restore a cancelled order")
     @PostMapping("/{id}/restore")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
         return ApiResponse.ok(labOrderService.restoreOrder(id, currentUserId()));
     }
 
+    @Operation(summary = "Mark an order as ready for delivery")
     @PostMapping("/{id}/ready-to-delivery")
     @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'ADMIN')")
     public ApiResponse<PackingOrderResponse> readyToDelivery(@PathVariable Long id) {
         return ApiResponse.ok(labOrderService.readyToDelivery(id, currentUserId()));
     }
 
+    @Operation(summary = "Set the production stages of an order")
     @PostMapping("/{id}/stages")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<List<OrderStageResponse>> setOrderStages(
@@ -110,6 +121,8 @@ public class LabOrderOperationController {
         return ApiResponse.ok(stages.stream().map(OrderStageResponse::from).toList());
     }
 
+    @Operation(summary = "Get the production stages of an order",
+            description = "If no stages have been set yet, returns the suggested stages.")
     @GetMapping("/{id}/stages")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'WORKER', 'QC', 'ADMIN')")
     public ApiResponse<List<OrderStageResponse>> getOrderStages(@PathVariable Long id) {
@@ -121,6 +134,7 @@ public class LabOrderOperationController {
         return ApiResponse.ok(stages.stream().map(OrderStageResponse::from).toList());
     }
 
+    @Operation(summary = "Transition an order to another status")
     @PostMapping("/{id}/transition")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<OrderStatusHistoryResponse> transitionStatus(
@@ -135,6 +149,7 @@ public class LabOrderOperationController {
         return ApiResponse.ok(OrderStatusHistoryResponse.from(history));
     }
 
+    @Operation(summary = "List valid next statuses of an order")
     @GetMapping("/{id}/valid-transitions")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'WORKER', 'QC', 'ADMIN')")
     public ApiResponse<List<OrderStatusCode>> getValidTransitions(@PathVariable Long id) {
@@ -143,12 +158,14 @@ public class LabOrderOperationController {
         return ApiResponse.ok(orderStateMachineService.getValidTransitions(current));
     }
 
+    @Operation(summary = "List reason categories")
     @GetMapping("/reason-categories")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'WORKER', 'QC', 'CS', 'ADMIN')")
     public ApiResponse<List<ReasonCategory>> getReasonCategories() {
         return ApiResponse.ok(labOrderService.getReasonCategories());
     }
 
+    @Operation(summary = "Report that an order cannot be produced")
     @PostMapping("/{id}/cannot-produce")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<CannotProduceReportResponse> reportCannotProduce(
@@ -165,12 +182,14 @@ public class LabOrderOperationController {
         return ApiResponse.ok(CannotProduceReportResponse.from(report));
     }
 
+    @Operation(summary = "List cannot-produce reports of an order")
     @GetMapping("/{id}/cannot-produce")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<List<CannotProduceReportResponse>> getCannotProduceReports(@PathVariable Long id) {
         return ApiResponse.ok(labOrderService.getCannotProduceReports(id));
     }
 
+    @Operation(summary = "Reject an order")
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('CS', 'ADMIN')")
     public ApiResponse<Void> rejectOrder(
@@ -180,6 +199,7 @@ public class LabOrderOperationController {
         return ApiResponse.ok(null);
     }
 
+    @Operation(summary = "Get the status history of an order")
     @GetMapping("/{id}/history")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'WORKER', 'QC', 'CS', 'ADMIN')")
     public ApiResponse<List<OrderStatusHistoryResponse>> getOrderHistory(@PathVariable Long id) {

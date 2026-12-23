@@ -34,6 +34,7 @@ export const toLensCatalogItem = (lens: LensProductResponse): LensCatalogItem =>
   polarxName: lens.colorFeatureName,
   unitPricePair: lens.retailPricePair,
   unitPriceSingle: lens.retailPricePiece,
+  notAvailable: (lens.unavailableReasons ?? []).includes('NO_BLANK'),
 })
 
 export const toFormService = (service: ServiceDto): AdditionalServiceResponse => ({

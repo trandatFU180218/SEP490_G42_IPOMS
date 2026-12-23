@@ -81,6 +81,11 @@ export function CreatePaymentRequestPage() {
         onError: error => {
           setDialog(null)
           const code = error instanceof ApiError ? error.code : ''
+          // MSG-SL-18: the debt dropped since the page was opened; reload it and ask again with the above-debt warning.
+          if (code === 'AMOUNT_ABOVE_DEBT') {
+            void credit.refetch().then(() => setDialog('confirm'))
+            return
+          }
           setBanner(
             code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN'
               ? tc('errors.FORBIDDEN')

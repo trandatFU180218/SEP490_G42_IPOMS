@@ -132,11 +132,13 @@ export interface DealerFilter extends PageParams {
   /** Accountant / Director: dealers of one Sales in charge. */
   salesEmployeeId?: number
   /** dealerCode (default), availableCredit (lowest first, UC-SL-05) or createdAt (oldest first, Verify Dealer Code AC-14). */
-  sort?: 'dealerCode' | 'availableCredit' | 'createdAt'
+  sort?: string
 }
 
 /** One Sales assignment of the dealer; endedAt null = current (employee_has_dealer.end_time). */
 export interface SalesAssignment {
+  /** sales_assignment.id: sent back as currentAssignmentId when reassigning (AC-04). */
+  id: number
   salesEmployeeId: number
   salesName: string
   startedAt: string
@@ -159,6 +161,9 @@ export interface DealerHistoryEntry {
 
 /** GET /dealers/{id}: dealer information of UC-SL-02 and View Dealer Detail. */
 export interface DealerDetailResponse extends DealerSummaryResponse {
+  /** UC-AC-14 step 8: who verified the code and when; null while To verify or for codes verified before init-db 18. */
+  verifiedBy: string | null
+  verifiedAt: string | null
   debtNote?: string | null
   /** Update Dealer Credit Terms response only: orders auto-released after a limit increase (GBR-AC-16, MSG-AC-42). */
   releasedOrderCodes?: string[] | null
@@ -315,4 +320,6 @@ export interface ReassignSalesRequest {
   salesEmployeeId: number
   reason: string
   version?: number
+  /** Assignment current when the form opened (null: none); another reassignment since → 409 STALE_DATA (MSG-AC-09). */
+  currentAssignmentId: number | null
 }

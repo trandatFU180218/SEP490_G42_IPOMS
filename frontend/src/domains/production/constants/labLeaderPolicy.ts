@@ -44,6 +44,8 @@ export const BASE_REASON_WITHOUT_REQUESTED_BASE = false
 // ---- B2. Cancel / Restore -------------------------------------------------------------------------
 /** Turns the Cancel Order button, the Released Orders tab and the Cancelled Orders Log on/off. */
 export const CANCEL_ENABLED = true
+/** Report 3 (Table 2.7, GBR-CM-10): a cancelled order is final, so the screens offer no Restore. The API is still there. */
+export const RESTORE_ENABLED: boolean = false
 /** Values live in constants/productionRules.ts so the dev mock reads the same ones. Restore goes back to the status before cancellation, except the overrides in RESTORE_TARGET. */
 export { CANCELLABLE_STATUSES, RESTORE_TARGET }
 

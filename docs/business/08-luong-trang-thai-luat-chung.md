@@ -298,7 +298,7 @@ These status belong to report Rework or Remake by QC and Workers
 | UC-CS-03 | Record Delivery Result | Delivery management | CS/Lab records the result of a delivery: success with at least one proof photo and the delivered date, or failure with the reason; the order becomes Success delivery when all its pairs are delivered. | It3 |
 | UC-CS-04 | Create Warranty Ticket | Warranty management | CS/Lab issues the warranty ticket of a successfully delivered order, with its covered items and eyes and the 12-month warranty period from the delivered date. | It3 (CR-03) |
 | UC-CS-05 | View Warranty Ticket | Warranty management | CS/Lab views warranty tickets with new or ongoing request indicators and opens each linked request within Ticket Detail. | It3 (CR-03) |
-| UC-CS-06 | Update Warranty Request Information | Warranty management | CS/Lab corrects a linked warranty request and records the old lens status, without changing the ticket or the warranty period. | It3 (CR-03) |
+| UC-CS-06 | Update Warranty Request Information | Warranty management | CS/Lab adds a note to a linked warranty request and records the old lens status; the dealer's submission and evidence are read-only. | It3 (CR-03) |
 | UC-CS-07 | Delete Warranty Ticket | Warranty management | CS/Lab deletes an incorrectly issued or duplicate ticket that has no linked warranty request, with a reason. | It3 (CR-03) |
 | UC-CS-08 | Record On Delivering | Delivery management | CS/Lab records the dispatch of a delivery with the pairs, the delivery method, shipper and waybill number, or the Sales who delivers in person. | It3 |
 | UC-CS-09 | View Order List | Order management | CS/Lab searches, filters and views the orders to process, from Pending to delivery. | It2 |

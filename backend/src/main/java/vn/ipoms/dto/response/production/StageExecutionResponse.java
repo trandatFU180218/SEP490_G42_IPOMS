@@ -22,8 +22,10 @@ public class StageExecutionResponse {
     private Long stageId;
     private String stageName;
     private Integer seq;
+    private String eye;
     private StageExecutionStatus status;
     private boolean rework;
+    private Long labDispositionId;
     private Long workerId;
     private LocalDateTime startedAt;
     private LocalDateTime completedAt;
@@ -37,8 +39,10 @@ public class StageExecutionResponse {
                 .stageId(execution.getStage() != null ? execution.getStage().getId() : null)
                 .stageName(execution.getStage() != null ? execution.getStage().getName() : null)
                 .seq(execution.getSeq())
+                .eye(execution.getEye())
                 .status(execution.getStatus())
                 .rework(execution.isRework())
+                .labDispositionId(execution.getLabDisposition() != null ? execution.getLabDisposition().getId() : null)
                 .workerId(execution.getWorker() != null ? execution.getWorker().getId() : null)
                 .startedAt(execution.getStartedAt())
                 .completedAt(execution.getCompletedAt())

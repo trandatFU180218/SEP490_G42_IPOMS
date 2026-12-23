@@ -29,8 +29,11 @@ interface Draft { period: StatsPeriod; from: string; to: string; comparison: Sta
 const INITIAL: Draft = { period: 'MONTH', from: '', to: '', comparison: 'PREVIOUS', stageId: ALL, employeeId: ALL }
 const SORTS = ['name', 'lenses', 'yield', 'defectRate', 'remakes', 'fastScans'] as const
 type Sort = (typeof SORTS)[number]
-/** Columns per worker × stage (5 stages): output, NG and defect rate (STOPPED executions count for NG only), Remake, yield, time, fast. */
-const FIGURES: FigureKey[] = ['lenses', 'batches', 'ngQty', 'defectRate', 'remakes', 'yield', 'time', 'fastScans']
+/**
+ * Columns per worker × stage (5 stages). Shared with Worker Statistics (same BE rules, ĐX-24 names): output in lenses split
+ * into Original / Rework / Remake, NG, attributed defects, abnormally fast. Accountant only: defect rate, yield, time.
+ */
+const FIGURES: FigureKey[] = ['lenses', 'original', 'rework', 'remakes', 'ngQty', 'attributedDefects', 'defectRate', 'yield', 'time', 'fastScans']
 
 /** One table row: an employee, or one of its stages when the employee is expanded. */
 interface Row {
@@ -78,8 +81,10 @@ export function ProductionStatisticsPage() {
   const patch = (value: Partial<Draft>) => setDraft(current => ({ ...current, ...value }))
   const stageName = (code: string, name: string) => tp(`stages.${code}`, { defaultValue: name })
   const figureLabel = (figure: FigureKey) => t(`productionStats.figures.${figure}`)
-  const open = (figure: FigureKey, title: string, employeeId?: number, stageId?: number) =>
-    setDrill({ title: `${figureLabel(figure)} · ${title}`, metric: FIGURE_METRIC[figure], employeeId: employeeId ?? filter.employeeId, stageId: stageId ?? filter.stageId })
+  const open = (figure: FigureKey, title: string, employeeId?: number, stageId?: number) => {
+    const metric = FIGURE_METRIC[figure]
+    if (metric) setDrill({ title: `${figureLabel(figure)} · ${title}`, metric, employeeId: employeeId ?? filter.employeeId, stageId: stageId ?? filter.stageId })
+  }
 
   const rows: Row[] = (() => {
     const employees = [...(data?.employees ?? [])].sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name, 'vi')
@@ -105,18 +110,17 @@ export function ProductionStatisticsPage() {
           <small className="text-xs text-muted-foreground">{t('productionStats.employeeMeta', { code: row.code, count: row.stageCount })}</small></span>
       </button>
       : <span className="grid pl-6"><span>{row.label}</span><small className="text-xs text-muted-foreground">{t(`productionStats.unit.${row.unit}`)}</small></span> },
-    ...FIGURES.filter(figure => figure !== 'batches').map(figure => ({
-      key: figure, header: figure === 'lenses' ? t('productionStats.columns.output') : figureLabel(figure), className: 'text-right',
+    ...FIGURES.map(figure => ({
+      key: figure, header: figureLabel(figure), className: 'text-right',
       cell: (row: Row) => {
-        // Output in the unit of the stage; the employee row shows lenses and, below, batches.
-        const key: FigureKey = figure === 'lenses' && row.unit === 'BATCH' ? 'batches' : figure
+        // Output is always in lenses (same figure as Worker Statistics); batches are shown below for batch stages.
         const title = row.stageId === undefined ? row.label : `${rows.find(item => item.key === `e${row.employeeId}`)?.label ?? ''} · ${row.label}`
         return <div className="grid gap-1">
-          <CompareCell figure={key} current={row.current} previous={row.previous} hasComparison={hasComparison} label={figureLabel(key)}
-            onOpen={() => open(key, title, row.employeeId, row.stageId)} />
-          {figure === 'lenses' && row.stageId === undefined && row.current.batches + row.previous.batches > 0
+          <CompareCell figure={figure} current={row.current} previous={row.previous} hasComparison={hasComparison} label={figureLabel(figure)}
+            onOpen={FIGURE_METRIC[figure] ? () => open(figure, title, row.employeeId, row.stageId) : undefined} />
+          {figure === 'lenses' && row.current.batches + row.previous.batches > 0
             && <CompareCell figure="batches" current={row.current} previous={row.previous} hasComparison={hasComparison} label={figureLabel('batches')}
-              onOpen={() => open('batches', title, row.employeeId)} />}
+              onOpen={() => open('batches', title, row.employeeId, row.stageId)} />}
         </div>
       },
     })),

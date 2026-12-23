@@ -48,6 +48,16 @@ export function useOrderFormData(dealerId?: number | null) {
   }
 }
 
+/**
+ * Sales picking the dealer in step 1: load that dealer's header before switching to it, so the open form takes the dealer
+ * fields in place (no loading screen, nothing typed is lost).
+ */
+export function usePrefetchOrderDealer() {
+  const queryClient = useQueryClient()
+  return (dealerId: number) =>
+    queryClient.fetchQuery({ queryKey: QUERY_KEYS.orders.formData(`dealer:${dealerId}`), queryFn: () => loadDealerContext(dealerId), ...MASTER_DATA })
+}
+
 // User 19/11: "Lưu nháp" keeps the form in the browser session (utils/sessionDraft). BE 3abe8a3 has no draft at all: an order is
 // created by its submission, with its product photos in the same multipart request.
 
@@ -68,6 +78,16 @@ export function useResubmitOrder() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: SaveRxOrderRequest & SubmitRxOrderRequest }) => orderApi.resubmit(id, body),
+    onSuccess: order => { queryClient.setQueryData(QUERY_KEYS.orders.detail(order.id), order) },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
+  })
+}
+
+/** UC-DE-13: withdraw a returned order. A failure reloads the order too: a 409 means it changed meanwhile. */
+export function useWithdrawOrder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason, version }: { id: number; reason: string; version?: number }) => orderApi.withdraw(id, { reason, version }),
     onSuccess: order => { queryClient.setQueryData(QUERY_KEYS.orders.detail(order.id), order) },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] }),
   })

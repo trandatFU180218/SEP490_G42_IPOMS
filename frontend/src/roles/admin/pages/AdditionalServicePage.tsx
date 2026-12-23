@@ -34,7 +34,8 @@ const PHOTO_FLAGS = ['ALLOWED', 'REQUIRED'] as const
 /**
  * Additional Services (UC-SA-10): code (6 digits, DB V11), name, group, retail price, unit, status, compatibility rules.
  * Only active, non-deleted services are offered on the order form; submitted orders keep their snapshots. The over-limit
- * processing service (GBR-CM-02) is protected. TODO(BE-V11): additional_service has no deleted_at (soft delete on mock only).
+ * processing service (GBR-CM-02) is protected. Stopping a service is the BE DELETE (status INACTIVE); the BE has no way to
+ * reactivate one and creates every service ACTIVE, so the status is only chosen when editing an active, unprotected service.
  */
 export function AdditionalServicePage() {
   const { t } = useTranslation('admin')
@@ -105,7 +106,7 @@ export function AdditionalServicePage() {
       cell: row => (
         <RowActions
           menuLabel={t('services.moreActions', { code: row.serviceCode })}
-          menu={row.isMandatoryOverLimit ? [] : [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }]}
+          menu={row.isMandatoryOverLimit || row.status !== 'ACTIVE' ? [] : [{ id: 'delete', label: t('delete'), danger: true, onAction: () => setDeleting(row) }]}
         >
           <Button size="sm" variant="outline" onPress={() => setOpen(row)}>
             {t('viewEdit')}
@@ -226,6 +227,8 @@ function ServiceDialog({
   const { t: tc } = useTranslation()
   const errorMessage = useApiErrorMessage()
   const save = useSaveService()
+  // BE: create is always ACTIVE, update keeps the status, only DELETE stops a service and nothing reactivates it.
+  const canStop = !!service && service.status === 'ACTIVE' && !service.isMandatoryOverLimit
   const initial = {
     serviceCode: service?.serviceCode ?? '',
     serviceName: service?.serviceName ?? '',
@@ -410,16 +413,25 @@ function ServiceDialog({
               }))}
             />
           </div>
-          <SelectField
-            label={t('columns.status')}
-            value={form.status}
-            onChange={value => set('status')(value as Status)}
-            error={showErrors ? errors.status : null}
-            options={[
-              { id: 'ACTIVE', label: t('activeStatus.ACTIVE') },
-              { id: 'INACTIVE', label: t('activeStatus.INACTIVE') },
-            ]}
-          />
+          {canStop ? (
+            <SelectField
+              label={t('columns.status')}
+              value={form.status}
+              onChange={value => set('status')(value as Status)}
+              error={showErrors ? errors.status : null}
+              options={[
+                { id: 'ACTIVE', label: t('activeStatus.ACTIVE') },
+                { id: 'INACTIVE', label: t('activeStatus.INACTIVE') },
+              ]}
+            />
+          ) : (
+            <div className="grid gap-1.5 text-sm">
+              <span className="font-medium">{t('columns.status')}</span>
+              <span>
+                <StatusBadge tone={form.status === 'ACTIVE' ? 'success' : 'neutral'}>{t(`activeStatus.${form.status}`)}</StatusBadge>
+              </span>
+            </div>
+          )}
           <SelectField
             label={t('services.minIndex')}
             value={form.minIndex}

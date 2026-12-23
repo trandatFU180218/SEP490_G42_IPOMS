@@ -1,9 +1,10 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
+import type { PageParams, PageResponse } from '@/types/api/common'
 import { toApprovalRequest, type ApprovalRequestDto } from '../mappers/approvalRequestMapper'
 import { toCreditRequest, toCreditRequestPage, type CreditRequestDto } from '../mappers/creditRequestMapper'
 import type {
   ApprovalRequestFilter, ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreateDiscountRequest, CreateCreditLimitRequest,
-  CreditRequestFilter, CreditRequestPageResponse, CreditRequestResponse, DiscountRequestResponse, RejectRequest,
+  CreditRequestFilter, CreditRequestPageResponse, CreditRequestResponse, DealerDiscountRequestItem, DiscountRequestResponse, RejectRequest,
 } from '@/types/finance'
 
 /**
@@ -18,6 +19,9 @@ export const approvalRequestApi = {
   // GET /api/v1/credit-requests/{id} | KHỚP BE (develop 8d681ef: có closedReason) | UC-AC-06, UC-SL-13
   getCreditRequest: async (id: number): Promise<CreditRequestResponse> =>
     toCreditRequest(await http.get<CreditRequestDto | CreditRequestResponse>(`/credit-requests/${id}`)),
+  // GET /api/v1/credit-requests/{id}/attachments/{fileId} | KHỚP BE (stream qua BE, cùng phạm vi với GET /credit-requests/{id}; đại lý 403) | UC-AC-06
+  getCreditAttachment: async (id: number, fileId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`/credit-requests/${id}/attachments/${fileId}`, { responseType: 'blob' })).data,
   // POST /api/v1/credit-requests | KHỚP BE (develop 20d264d: CreateCreditLimitRequest; chỉ SALES) | UC-SL-12
   createCreditLimitRequest: async (body: CreateCreditLimitRequest): Promise<CreditRequestResponse> =>
     toCreditRequest(await http.post<CreditRequestDto | CreditRequestResponse, CreateCreditLimitRequest>('/credit-requests', body)),
@@ -35,6 +39,10 @@ export const approvalRequestApi = {
     }>('/approval-requests', { params: filter })
     return { ...page, content: page.content.map(toApprovalRequest) }
   },
+  // GET /api/v1/sales/approval-requests | KHỚP BE | UC-SL-02 tab Requests, GBR-SL-33
+  /** Discount requests (dealer discount, new dealer terms, order discount) of a dealer assigned to the Sales, newest first. */
+  getDealerDiscountRequests: (dealerId: number, params: PageParams) =>
+    http.get<PageResponse<DealerDiscountRequestItem>>('/sales/approval-requests', { params: { dealerId, ...params } }),
   // GET /api/v1/approval-requests/{id} | KHỚP BE | UC-DR-07
   getDiscountRequest: async (id: number) =>
     toApprovalRequest(await http.get<DiscountRequestResponse | ApprovalRequestDto>(`/approval-requests/${id}`)),

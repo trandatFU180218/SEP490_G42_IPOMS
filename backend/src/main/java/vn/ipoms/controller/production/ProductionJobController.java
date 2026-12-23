@@ -1,5 +1,7 @@
 package vn.ipoms.controller.production;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -7,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,20 +32,24 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Production Jobs", description = "Production job creation, remakes and lookup")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/production-jobs")
+@PreAuthorize("hasAnyRole('WORKER', 'QC', 'LAB_LEADER', 'ADMIN')")
 @RequiredArgsConstructor
 public class ProductionJobController {
 
     private final ProductionJobService productionJobService;
 
+    @Operation(summary = "List production jobs (paged)",
+            description = "`keyword` matches job number, order code or customer name (case-insensitive).")
     @GetMapping
     public ApiResponse<Page<ProductionJobResponse>> getJobs(
             @RequestParam(required = false) ProductionJobStatus status,
             @RequestParam(required = false) AttemptType attemptType,
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) String keyword,
-            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "approvedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         Specification<ProductionJob> spec = (root, query, cb) -> {
             var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if (status != null) {
@@ -69,7 +76,9 @@ public class ProductionJobController {
         return ApiResponse.ok(page);
     }
 
+    @Operation(summary = "Create a production job for an order item")
     @PostMapping
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createJob(@Valid @RequestBody CreateProductionJobRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElse(null);
         ProductionJob job = productionJobService.approveAndCreateJob(
@@ -83,12 +92,15 @@ public class ProductionJobController {
         return ApiResponse.ok(ProductionJobResponse.from(job, executions));
     }
 
+    @Operation(summary = "List all production stages")
     @GetMapping("/stages")
     public ApiResponse<List<ProductionStage>> getAllStages() {
         return ApiResponse.ok(productionJobService.getAllStages());
     }
 
+    @Operation(summary = "Create a remake of a production job")
     @PostMapping("/{id}/remake")
+    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<ProductionJobResponse> createRemakeJob(
             @PathVariable Long id,
             @Valid @RequestBody CreateRemakeJobRequest request) {
@@ -98,6 +110,7 @@ public class ProductionJobController {
         return ApiResponse.ok(ProductionJobResponse.from(job, executions));
     }
 
+    @Operation(summary = "Get production job with its stage executions")
     @GetMapping("/{id}")
     public ApiResponse<ProductionJobResponse> getJobDetail(@PathVariable Long id) {
         ProductionJob job = productionJobService.getJobDetail(id);

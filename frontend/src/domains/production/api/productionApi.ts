@@ -108,7 +108,7 @@ export const productionApi = {
   setStepActive: (id: number, active: boolean, version: number) => http.post<ProductionStepResponse>(`/production-steps/${id}/${active ? 'activate' : 'deactivate'}`, { version }),
 
   // PUT /api/v1/system-parameters/{key} | KHỚP BE (confirmAffected → confirmAffectedDealers; người sửa lấy từ updatedByUser.username) | UC-SA-13
-  /** UC-SA-13 (System Admin): value + reason; 409 PARAMETER_AFFECTS_DEALERS asks to confirm the dealers warning. */
+  /** UC-SA-13 (System Admin): value + reason; 422 PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED asks to confirm the dealers warning. */
   updateSystemParameter: async (key: string, { confirmAffected, ...body }: UpdateSystemParameterRequest): Promise<SystemParameterResponse> =>
     toSystemParameter(await http.put<SystemParameterDto>(`/system-parameters/${key}`, { ...body, confirmAffectedDealers: confirmAffected ?? false })),
 }

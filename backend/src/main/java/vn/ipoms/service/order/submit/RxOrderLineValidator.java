@@ -1,9 +1,13 @@
 package vn.ipoms.service.order.submit;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
+import vn.ipoms.dto.request.order.OrderEyeRequest;
 import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.entity.catalog.AdditionalService;
+import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.enums.PriceUnit;
 import vn.ipoms.entity.enums.TintType;
 import vn.ipoms.exception.AppException;
@@ -11,9 +15,33 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.util.StringUtils;
 
-/** Checks one prescription line of an RX order: tint, line services and mirror color. */
+/** Checks the prescription lines of an RX order: ADD power, tint, line services and mirror color. */
 @Component
 public class RxOrderLineValidator {
+
+    /** lens_type.code of bifocal and progressive lenses. */
+    private static final Set<String> ADD_REQUIRED_LENS_TYPES = Set.of("BF", "PAL");
+
+    /** Bifocal and progressive lenses need ADD > 0 on every ordered eye (RX form, Report 3). */
+    public void validateAddPower(List<OrderItemRequest> lines, LensProduct lens) {
+        if (!ADD_REQUIRED_LENS_TYPES.contains(lens.getLensType().getCode())) {
+            return;
+        }
+        List<ErrorResponse.FieldViolation> errors = new ArrayList<>();
+        for (int line = 0; line < lines.size(); line++) {
+            List<OrderEyeRequest> eyes = lines.get(line).getEyes();
+            for (int index = 0; index < eyes.size(); index++) {
+                OrderEyeRequest eye = eyes.get(index);
+                if (eye.getQuantity() > 0 && (eye.getAddPower() == null || eye.getAddPower().signum() <= 0)) {
+                    errors.add(new ErrorResponse.FieldViolation("items[" + line + "].eyes[" + index + "].addPower",
+                            "ADD is required for bifocal and progressive lenses."));
+                }
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED, errors);
+        }
+    }
 
     /** Solid and gradient tints need a density. */
     public void validateTintDensity(OrderItemRequest line, int itemIndex) {

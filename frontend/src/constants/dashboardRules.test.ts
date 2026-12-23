@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { compareValues, comparisonRange, dashboardRangeError, isAlert, paretoRows, periodRange, powerRange, visibleRate } from './dashboardRules'
+import { compareValues, comparisonRange, dashboardRangeError, isAlert, lensGroupOfValue, paretoRows, periodRange, powerRange, visibleRate } from './dashboardRules'
 
 describe('Dashboard periods (GBR-DR-02, DN A23)', () => {
   test('presets end today; 6 months is the current half year', () => {
@@ -39,6 +39,10 @@ describe('Comparison and thresholds (GBR-DR-02, GBR-DR-04)', () => {
   })
   test('pareto: highest first with the cumulative share', () => {
     assert.deepEqual(paretoRows([{ count: 1 }, { count: 3 }]).map(row => row.cumulativePercent), [75, 100])
+  })
+  test('lens type PAL is shown as FF PRO; other attributes and unknown types keep their value', () => {
+    assert.deepEqual(['PAL', 'SV', 'BF', 'NEW'].map(value => lensGroupOfValue('LENS_TYPE', value)), ['FF_PRO', 'SV', 'BF', undefined])
+    assert.equal(lensGroupOfValue('DESIGN', 'PAL'), undefined)
   })
   test('power ranges (GBR-DR-07)', () => {
     assert.deepEqual([0, -2, -2.25, -6, -6.25, -10, -10.25, 0.25, 3, 3.25].map(powerRange),

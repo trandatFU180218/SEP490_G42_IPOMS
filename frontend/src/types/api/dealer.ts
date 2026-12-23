@@ -41,6 +41,9 @@ export interface DealerResponse {
   creditStatus?: CreditStatus
   /** dealer.created_at (Verify Dealer Code list: oldest first, AC-14). */
   createdAt?: string | null
+  /** UC-AC-14: username / time of the code verification; null before init-db 18 or while To verify. */
+  verifiedBy?: string | null
+  verifiedAt?: string | null
   // ---- FE keeps: order header of GET /dealers/me (GBR-CM-11).
   address?: string | null
 }

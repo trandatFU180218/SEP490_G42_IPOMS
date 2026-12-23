@@ -9,8 +9,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
+import vn.ipoms.exception.ErrorResponse;
+import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.production.JobPrescriptionEyeResponse;
 import vn.ipoms.dto.response.production.JobStageResponse;
 import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
@@ -30,6 +35,8 @@ import vn.ipoms.entity.quality.LabDisposition;
 import vn.ipoms.entity.quality.QcInspection;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ResourceNotFoundException;
+import vn.ipoms.infrastructure.storage.FileStorageService;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
@@ -41,6 +48,8 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
+import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.DefectReportService;
 
 import java.math.BigDecimal;
@@ -50,6 +59,11 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class DefectReportServiceImpl implements DefectReportService {
+
+    /** Same limits as the report form (QcReportForm). */
+    private static final Set<String> PHOTO_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+    private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
+    private static final int MAX_PHOTO_COUNT = 5;
 
     private final DefectReportRepository defectReportRepository;
     private final LabDispositionRepository labDispositionRepository;
@@ -62,13 +76,19 @@ public class DefectReportServiceImpl implements DefectReportService {
     private final UserRepository userRepository;
     private final QcInspectionRepository qcInspectionRepository;
     private final AttachmentRepository attachmentRepository;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
     public DefectReportResponse reportDefect(Long jobId, Map<String, Object> body, List<MultipartFile> photos, Long currentUserId) {
+        List<MultipartFile> files = requireValidPhotos(photos);
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production job not found: " + jobId));
 
+        // A closed JOB (Cancelled, replaced by a Remake) takes no new report: it would reopen a cancelled lens.
+        if (!job.isJobActive()) {
+            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
+        }
         boolean hasOpen = defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(jobId).stream()
                 .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
         if (hasOpen) {
@@ -100,9 +120,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         ProductionStage responsibleStage = productionStageRepository.findById(originStageId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production stage not found: " + originStageId));
 
-        Long reporterId = currentUserId != null ? currentUserId : 1L;
-        Employee reporter = employeeRepository.findByUserId(reporterId)
-                .orElseGet(() -> employeeRepository.findById(reporterId).orElse(null));
+        // The reporter is the employee linked to the signed-in account; an account without one may not report.
+        Employee reporter = employeeRepository.findByUserId(currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
 
         Employee responsibleWorker = null;
         Long responsibleWorkerId = null;
@@ -120,12 +140,16 @@ public class DefectReportServiceImpl implements DefectReportService {
         }
 
         // 4. Determine stage, recommendation & inspection type (QC vs Worker)
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        // Current runs of the eye reported, so a one-eye Rework of the other eye does not hide this eye's stage.
+        List<StageExecution> executions = StageExecutionPolicy.currentRows(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId), eyeVal);
         StageExecution current = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS
-                        || e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> executions.stream()
+                        .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
+                        .findFirst()
+                        .orElse(null));
 
         boolean arCoated = executions.stream()
                 .anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
@@ -154,6 +178,11 @@ public class DefectReportServiceImpl implements DefectReportService {
             isQc = true;
         }
 
+        if (isQc && responsibleWorker == null) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED,
+                    "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
+        }
+
         QcInspection savedInspection = null;
 
         int stageNo = (responsibleStage != null && responsibleStage.getStageNo() != null)
@@ -166,6 +195,15 @@ public class DefectReportServiceImpl implements DefectReportService {
         LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
         if (isQc) {
+            // QC1 results (this QC defect report records them) need stage 2 finished for each eye checked (UC-QC-01, 10/12).
+            if (cp == QcCheckpoint.QC1) {
+                List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+                for (JobLens checked : affectedLenses.isEmpty() ? lenses : affectedLenses) {
+                    if (!QcGatePolicy.surfaceFinished(allRuns, QcGatePolicy.sideOf(checked))) {
+                        throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
+                    }
+                }
+            }
             Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
             for (JobLens l : lenses) {
                 String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
@@ -244,32 +282,15 @@ public class DefectReportServiceImpl implements DefectReportService {
         DefectReport savedReport = defectReportRepository.save(report);
 
         // 6. Save photos as attachments if provided
-        if (photos != null && !photos.isEmpty()) {
-            User uploader = userRepository.findById(reporterId).orElse(null);
-            for (MultipartFile photo : photos) {
-                if (photo == null || photo.isEmpty()) continue;
-                try {
-                    String originalName = photo.getOriginalFilename();
-                    Attachment attachment = Attachment.builder()
-                            .fileUrl("/uploads/defects/" + System.currentTimeMillis() + "_" + (originalName != null ? originalName : "photo.jpg"))
-                            .fileName(originalName != null ? originalName : "photo.jpg")
-                            .mimeType(photo.getContentType())
-                            .fileSize((int) photo.getSize())
-                            .defectReport(savedReport)
-                            .uploadedBy(uploader)
-                            .build();
-                    attachmentRepository.save(attachment);
-                } catch (Exception ex) {
-                    log.warn("Failed to save attachment for defect report {}: {}", savedReport.getId(), ex.getMessage());
-                }
-            }
+        if (!files.isEmpty()) {
+            savePhotos(savedReport, currentUserId, files);
         }
 
-        // 7. Stop current stage execution cleanly
+        // 7. Stop current stage execution cleanly (only if IN_PROCESS; never mutate a NOT_STARTED stage)
         job.setStatus(ProductionJobStatus.STOPPED);
         productionJobRepository.save(job);
 
-        if (current != null) {
+        if (current != null && current.getStatus() == StageExecutionStatus.IN_PROCESS) {
             if (current.getWorker() == null && reporter != null) {
                 current.setWorker(reporter);
             }
@@ -352,6 +373,74 @@ public class DefectReportServiceImpl implements DefectReportService {
         return mapToDetailResponse(report);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public OrderPhotoFile getPhoto(Long reportId, Long photoId) {
+        Attachment photo = attachmentRepository.findByIdAndDefectReportId(photoId, reportId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (photo.getMimeType() == null || !PHOTO_TYPES.contains(photo.getMimeType())) {
+            throw new ResourceNotFoundException();
+        }
+        return new OrderPhotoFile(fileStorageService.load(photo.getFileUrl()), photo.getFileName(), photo.getMimeType());
+    }
+
+    /** Empty parts are ignored; a wrong type, size or count refuses the whole report before anything is saved. */
+    private List<MultipartFile> requireValidPhotos(List<MultipartFile> photos) {
+        List<MultipartFile> files = photos == null ? List.of()
+                : photos.stream().filter(photo -> photo != null && !photo.isEmpty()).toList();
+        String message = null;
+        if (files.size() > MAX_PHOTO_COUNT) {
+            message = "Up to " + MAX_PHOTO_COUNT + " photos.";
+        } else if (files.stream().anyMatch(file -> file.getContentType() == null || !PHOTO_TYPES.contains(file.getContentType()))) {
+            message = "Photos must be JPG, PNG or WEBP.";
+        } else if (files.stream().anyMatch(file -> file.getSize() > MAX_PHOTO_BYTES)) {
+            message = "Each photo must be at most 5 MB.";
+        }
+        if (message != null) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED,
+                    List.of(new ErrorResponse.FieldViolation("photos", message)));
+        }
+        return files;
+    }
+
+    /** Stores the file content like the delivery proofs; the files are removed again when the transaction rolls back. */
+    private void savePhotos(DefectReport report, Long uploaderId, List<MultipartFile> files) {
+        User uploader = userRepository.findById(uploaderId).orElseThrow(ResourceNotFoundException::new);
+        List<String> storedPaths = new ArrayList<>();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) {
+                    return;
+                }
+                for (String path : storedPaths) {
+                    try {
+                        fileStorageService.delete(path);
+                    } catch (AppException exception) {
+                        log.warn("Could not remove rolled-back defect photo: {}", path, exception);
+                    }
+                }
+            }
+        });
+
+        for (MultipartFile file : files) {
+            String path = fileStorageService.store(file, "defects/" + report.getId());
+            storedPaths.add(path);
+            String name = StringUtils.getFilename(file.getOriginalFilename());
+            if (!StringUtils.hasText(name) || name.length() > 255) {
+                name = "defect-photo";
+            }
+            attachmentRepository.save(Attachment.builder()
+                    .defectReport(report)
+                    .uploadedBy(uploader)
+                    .fileUrl(path)
+                    .fileName(name)
+                    .mimeType(file.getContentType())
+                    .fileSize((int) file.getSize())
+                    .build());
+        }
+    }
+
     private List<JobLens> getAffectedLenses(List<JobLens> lenses, String eye) {
         if (lenses == null || lenses.isEmpty()) return Collections.emptyList();
         if ("BOTH".equalsIgnoreCase(eye) || eye == null || eye.isBlank()) {
@@ -412,6 +501,7 @@ public class DefectReportServiceImpl implements DefectReportService {
             String decidedByName = disp.getDecidedBy() != null ? disp.getDecidedBy().getUsername() : "Lab Leader";
             return DefectReportDetailResponse.DecisionInfo.builder()
                     .decision(decisionCode)
+                    .eye(disp.getEye())
                     .reworkStage(reworkStage)
                     .newJobNumber(newJobNo)
                     .reason(disp.getReason())
@@ -466,9 +556,10 @@ public class DefectReportServiceImpl implements DefectReportService {
         boolean arCoated = false;
         JobStageResponse currentJobStage = null;
         if (job != null) {
-            List<StageExecution> execs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+            List<StageExecution> execs = StageExecutionPolicy.latestBySeq(
+                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
             for (StageExecution exec : execs) {
-                if (exec.getStage() != null) {
+                if (exec.getStage() != null && !routeStageIds.contains(exec.getStage().getId())) {
                     routeStageIds.add(exec.getStage().getId());
                 }
             }
@@ -509,10 +600,9 @@ public class DefectReportServiceImpl implements DefectReportService {
         String qcRec = (report.getQcRecommendation() != null && !report.getQcRecommendation().isBlank())
                 ? report.getQcRecommendation() : "REWORK";
 
-        int photoCount = 0;
-        try {
-            photoCount = attachmentRepository.findByDefectReportId(report.getId()).size();
-        } catch (Exception ignored) {}
+        List<DefectReportDetailResponse.PhotoInfo> photos = attachmentRepository.findByDefectReportId(report.getId()).stream()
+                .map(photo -> new DefectReportDetailResponse.PhotoInfo(photo.getId(), photo.getFileName()))
+                .toList();
 
         String confirmedByName = null;
         LocalDateTime confirmedAt = null;
@@ -555,7 +645,8 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .originStage(originStage)
                 .responsible(responsible)
                 .description(report.getDescription())
-                .photoCount(photoCount)
+                .photoCount(photos.size())
+                .photos(photos)
                 .reportedBy(reportedByName)
                 .reportedAt(report.getReportedAt())
                 .confirmedBy(confirmedByName)

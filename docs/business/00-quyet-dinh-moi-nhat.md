@@ -127,7 +127,9 @@ in đậm kèm nhãn "Sắp đến ngày giao" (chữ + icon, không chỉ màu 
 - Có phí: tính **theo mắt**, chỉ mắt được làm lại; giá tiêu chuẩn = giá mắt đó trên đơn gốc (CS ghi); giá ưu đãi **Sales đề xuất**, Director duyệt (approval type "Warranty Rework price") [ĐX] – **CS không tự đặt giá ưu đãi**; chỉ ghi đại lý Agreed khi giá đã chốt; đại lý đồng ý → Lab Leader cho sản xuất; từ chối → CLOSED "Dealer declined Rework price". Đơn có phí mang mã như đơn thường, tạo lúc Release [ĐX]. Dùng chữ "Rework" (không "Remake").
 - Ticket tự tạo khi đơn gốc chuyển Success Delivery (phía server, cùng lần lưu) [ĐX 09/11]; không tạo cho đơn "-BH" hoặc đơn đã có ticket chưa xoá. Tạo tay (UC-CS-04) chỉ cho đơn Success Delivery chưa có ticket. Xoá mềm có lý do, chỉ khi ticket chưa có request nào. REJECTED → CLOSED ai đóng: **CHƯA BIẾT**.
 - Request chỉ do Sales / Dealer / Branch gửi; CS không nhập thay. Đổi old lens không đổi RequestStatus / ProcessingStatus.
-- CS sửa request (UC-CS-06): SUBMITTED sửa item (trong ticket) / mắt / nhóm lỗi / mô tả / ảnh; AWAITING_QC chỉ bổ sung ghi chú + ảnh.
+- Sửa request [SRS 08/12, BE develop 3447217; thay bản cũ "CS sửa đủ field"]:
+  - Người gửi (Sales / Dealer / Branch, UC-SL-18, trong phạm vi dữ liệu): SUBMITTED sửa item (cùng đơn) / mắt / nhóm lỗi / mô tả / ảnh; ACCEPTED + AWAITING_QC, QC chưa kết luận: chỉ bổ sung ghi chú + ảnh, không xoá; QC có kết quả: chỉ xem.
+  - CS (UC-CS-06): chỉ thêm ghi chú CS/Lab (≤ 255) khi SUBMITTED hoặc AWAITING_QC, không thêm ảnh, request phải có ticket; nội dung đại lý gửi chỉ đọc. BE nối ghi chú vào cuối mô tả.
 - CS thấy tên đại lý / chi nhánh / SĐT để liên hệ: [ĐX], mâu thuẫn GBR-CM-05 – chờ chốt. Phía nhà máy chỉ thấy giá trong báo giá bảo hành (CS, UC-CS-14).
 
 ## 6. Công nợ, thanh toán [DN: Report 3 bản 15 (12/11) sửa theo review 12/11; cô Thu 02/11, 10/11; chốt vòng 3–4 29/10]
@@ -168,7 +170,20 @@ Thay toàn bộ bản cũ (cấp A/B/C, import công nợ hằng tháng, ngày c
 
 ## 8. Audit
 
-Một audit log duy nhất (Hibernate Envers) làm cả audit lẫn lịch sử; không có bảng lịch sử trạng thái riêng.
+[Chốt 07/12/2026, GBR-AC-13 Report 3 v1.7] Audit log gồm hai phần, không thêm bảng mới:
+
+- **Lịch sử thay đổi dữ liệu: Hibernate Envers** (`*_aud` + `audit_revision` lưu người, giờ, IP, lý do). Đây là nguồn
+  duy nhất cho audit và lịch sử thay đổi của bản ghi (giá trị cũ / mới); không có bảng lịch sử trạng thái riêng.
+- **Sự kiện không đổi dữ liệu: `auth_event`**: đăng nhập (thành công / thất bại), khoá tài khoản, đổi / đặt lại mật khẩu,
+  đặt lại PIN và **xuất file (EXPORT)**: người, giờ, IP, mô tả (bộ lọc, số dòng).
+
+Vì sao export dùng `auth_event`:
+- Export chỉ đọc, không đổi bản ghi nào, nên Envers không có revision để ghi.
+- Tạo một entity giả chỉ để sinh revision sẽ làm bẩn lịch sử của các bản ghi thật.
+- `auth_event` đã là nhật ký append-only theo người và thời điểm, có sẵn loại `EXPORT`.
+- Cả hai export hiện có (UC-AC-11 thanh toán, UC-AC-12 thống kê sản xuất) đã ghi vào đây.
+
+Màn History / Audit đọc Envers cho thay đổi dữ liệu; xem lịch sử export thì đọc `auth_event` theo `event_type = EXPORT`.
 
 ## 9. Report 4 (SDS) – dùng được gì
 

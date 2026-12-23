@@ -65,7 +65,7 @@ export function DiscountRequestPage() {
         ? tc('validation.max', { max: DISCOUNT_REASON_MAX })
         : null,
   }
-  const blocked = data.status !== 'ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: data.status }) : null
+  const blocked = data.status !== 'ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: t(`accountStatus.${data.status}`, { ns: 'dealer' }) }) : null
 
   const save = () =>
     create.mutate(
@@ -80,9 +80,9 @@ export function DiscountRequestPage() {
           const code = error instanceof ApiError ? error.code : ''
           setBanner(
             code === 'DISCOUNT_REQUEST_PENDING'
-              ? t('discount.pending', { dealer: data.dealerName, code: (error as ApiError).message })
+              ? t('discount.pending', { dealer: data.dealerName })
               : code === 'DEALER_NOT_ACTIVE'
-                ? t('requests.notActive', { dealer: data.dealerName, status: (error as ApiError).message })
+                ? t('requests.notActiveNow', { dealer: data.dealerName })
                 : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN'
                   ? tc('errors.FORBIDDEN')
                   : t('requests.saveError'),

@@ -140,3 +140,17 @@ export function splitServiceIds(ids: readonly number[], services: readonly Pick<
   const orderLevel = new Set(services.filter(service => service.priceUnit === 'ORDER').map(service => service.id))
   return { lineServiceIds: ids.filter(id => !orderLevel.has(id)), orderServiceIds: ids.filter(id => orderLevel.has(id)) }
 }
+
+/** Lens count of one eye as the server reads it: empty = 1 (same rule as the request). */
+const eyeCount = (quantity: string) => (quantity.trim() === '' ? 1 : Number(quantity) || 0)
+
+/**
+ * Retail lens amount of one form line, priced like the server (RxOrderServiceImpl.buildItems / priceItem, DR-06): as many
+ * pairs as min(R, L) at the pair price, the extra lenses of one eye at the piece price.
+ */
+export function lensRetailAmount(lens: Pick<LensCatalogItem, 'unitPricePair' | 'unitPriceSingle'> | undefined, quantities: { R: string; L: string }): number {
+  if (!lens) return 0
+  const right = eyeCount(quantities.R), left = eyeCount(quantities.L)
+  const pairs = Math.min(right, left)
+  return pairs * (lens.unitPricePair ?? 0) + (right + left - 2 * pairs) * (lens.unitPriceSingle ?? 0)
+}

@@ -1,5 +1,7 @@
 package vn.ipoms.controller.catalog;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +24,7 @@ import vn.ipoms.dto.response.catalog.PriceListResponse;
 import vn.ipoms.service.catalog.PriceListService;
 import vn.ipoms.util.AppConstants;
 
+@Tag(name = "Price Lists", description = "Price list management")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/price-lists")
 @RequiredArgsConstructor
@@ -29,28 +32,33 @@ import vn.ipoms.util.AppConstants;
 public class PriceListController {
     private final PriceListService service;
 
+    @Operation(summary = "List price lists (paged, filterable)")
     @GetMapping
     public ApiResponse<PageResponse<PriceListResponse>> list(@Valid PriceListFilter filter,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ApiResponse.ok(service.getPriceLists(filter, pageable));
     }
 
+    @Operation(summary = "Get price list by ID")
     @GetMapping("/{id}")
     public ApiResponse<PriceListResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getPriceList(id));
     }
 
+    @Operation(summary = "Create a price list")
     @PostMapping
     public ApiResponse<PriceListResponse> create(@Valid @RequestBody SavePriceListRequest request) {
         return ApiResponse.ok(service.create(request));
     }
 
+    @Operation(summary = "Update a price list")
     @PutMapping("/{id}")
     public ApiResponse<PriceListResponse> update(@PathVariable Long id,
             @Valid @RequestBody SavePriceListRequest request) {
         return ApiResponse.ok(service.update(id, request));
     }
 
+    @Operation(summary = "Publish a price list")
     @PostMapping("/{id}/publish")
     public ApiResponse<PriceListResponse> publish(@PathVariable Long id,
             @Valid @RequestBody PublishPriceListRequest request) {

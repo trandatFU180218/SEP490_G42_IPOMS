@@ -33,6 +33,7 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
+import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
 
 /**
@@ -46,6 +47,7 @@ public class RxOrderPricingCalculator {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final LensProductRepository lensProductRepository;
+    private final LensBlankConversionRepository lensBlankConversionRepository;
     private final AdditionalServiceRepository additionalServiceRepository;
     private final RxOrderLineValidator lineValidator;
     private final TechnicalLimitChecker technicalLimitChecker;
@@ -74,6 +76,11 @@ public class RxOrderPricingCalculator {
         }
         LensProduct lens = lensProductRepository.findByIdAndStatus(lensProductId, LensProductStatus.ACTIVE)
                 .orElseThrow(ResourceNotFoundException::new);
+        // A "-BH" order copies the lens and the prescription of the original order, which may predate these rules.
+        if (order.getWarrantyRequest() == null) {
+            requireConversionBlank(lens);
+            lineValidator.validateAddPower(lines, lens);
+        }
         Map<Long, AdditionalService> selectableServices = findSelectableServices(lens);
         Map<Long, AdditionalService> orderServices = resolveOrderServices(request, selectableServices);
 
@@ -111,6 +118,16 @@ public class RxOrderPricingCalculator {
 
         syncOrderServices(order, orderServices);
         applyTotals(order, request, warrantyDiscountAmount);
+    }
+
+    /**
+     * GBR-SA-01: a finished lens without a blank in the current conversion table is "This item is not available" and
+     * cannot be submitted. Same count as the NO_BLANK reason the order form reads from GET /lens-products.
+     */
+    private void requireConversionBlank(LensProduct lens) {
+        if (lensBlankConversionRepository.countCurrentByLensId(lens.getId()) == 0) {
+            throw new AppException(ErrorCode.LENS_NOT_AVAILABLE);
+        }
     }
 
     /** Active services that may be chosen for the lens (type, index, photochromic). */

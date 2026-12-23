@@ -4,6 +4,7 @@ import { Section } from '@/components/common/Section'
 import type { EyeSide, FrameType, LensCatalogItem } from '@/types/order'
 import {
   LENS_LEVELS,
+  lensNotAvailable,
   levelOptions,
   resolveLens,
   supportsCorridor,
@@ -90,6 +91,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
       <div key={level} className="min-w-0">
         <SelectField
           label={`${step + 1}. ${t(`form.lens.${level}`)}`}
+          labelNote={level === 'polarxName' ? t('form.lens.polarxNote') : undefined}
           value={choice[level] === '' ? '__none__' : (choice[level] ?? '')}
           isRequired={!automatic}
           isDisabled={disabled || !options.length}
@@ -103,7 +105,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
           error={showErrors && level === 'lensTypeName' ? error('lens_type') : undefined}
           onChange={value => choose(level, value)}
         />
-        <p className="mt-1 text-xs text-muted">
+        <p className="rx-field-hint mt-1 text-xs text-muted">
           {disabled && missing
             ? t('reference.chooseFirst', { field: t(`form.lens.${missing}`) })
             : automatic
@@ -222,6 +224,12 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
             <div className="grid gap-5 md:grid-cols-3">
               {(['refractiveIndex', 'materialName', 'coatingName', 'polarxName', 'colorName'] as const).map(config)}
             </div>
+            {/* GBR-SA-01: the lens stays chosen with this message; the page blocks the submission. */}
+            {lensNotAvailable(lens) && (
+              <p className="mt-4 text-sm text-danger" role="alert">
+                {t('form.lens.notAvailable')}
+              </p>
+            )}
           </Section>
           <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>
             <p className="mb-4 text-sm text-muted">{t('form.eye.hint')}</p>
@@ -239,7 +247,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
                 value={item.frameType}
                 allowClear
                 clearLabel={t('reference.clearField', { field: t('form.frame.frameType') })}
-                placeholder={t('form.lens.choose')}
+                placeholder={t('reference.selectFrameType')}
                 options={frameTypes.map(id => ({ id, label: t(`form.frameTypes.${id}`) }))}
                 onChange={value => onChange({ ...item, frameType: value as FrameType | '' })}
               />
@@ -248,7 +256,7 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
                 value={item.lensShape}
                 allowClear
                 clearLabel={t('reference.clearField', { field: t('form.frame.lensShape') })}
-                placeholder={t('form.lens.choose')}
+                placeholder={t('reference.selectLensShape')}
                 options={['ROUND', 'OVAL', 'SQUARE', 'POLYGON', 'CAT_EYE'].map(id => ({ id, label: t(`form.shapes.${id}`) }))}
                 onChange={value => onChange({ ...item, lensShape: value })}
               />

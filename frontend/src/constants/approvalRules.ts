@@ -6,7 +6,8 @@ import { parseFactoryDateTime } from './dateRules'
  * the screens (re-exported by domains/finance/constants/approvalPolicy.ts).
  */
 
-export const APPROVAL_TYPES: readonly ApprovalRequestType[] = ['NEW_DEALER_TERMS', 'DEALER_DISCOUNT', 'ORDER_DISCOUNT', 'WARRANTY_PRICE']
+/** Types the Director filters by. WARRANTY_PRICE is no longer created; its old rows still show, labelled "Other". */
+export const APPROVAL_TYPES = ['NEW_DEALER_TERMS', 'DEALER_DISCOUNT', 'ORDER_DISCOUNT'] as const satisfies readonly ApprovalRequestType[]
 export const APPROVAL_STATUSES: readonly ApprovalRequestStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'CLOSED']
 /** Decision note (approve) and reason (reject). */
 export const APPROVAL_REASON_MAX = 500

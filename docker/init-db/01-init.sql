@@ -1333,23 +1333,23 @@ INSERT INTO `production_stage` (`id`, `stage_no`, `name`, `is_batch`) VALUES
   (4, 4, 'AR Coat', 1),
   (5, 5, 'Printing & Packing', 0);
 INSERT INTO `production_step` (`id`, `stage_id`, `seq`, `name`, `std_minutes`, `is_qc_step`) VALUES
-  (1, 1, 1, 'Prepare blank', NULL, 0),
-  (2, 1, 2, 'Apply tapping', NULL, 0),
-  (3, 1, 3, 'Blocking', NULL, 0),
+  (1, 1, 1, 'Prepare blank', 1, 0),
+  (2, 1, 2, 'Apply tapping', 1, 0),
+  (3, 1, 3, 'Blocking', 1, 0),
   (4, 1, 4, 'Wait after blocking', 60, 0),
-  (5, 2, 1, 'Generating', NULL, 0),
-  (6, 2, 2, 'Polishing', NULL, 0),
-  (7, 2, 3, 'Laser engraving', NULL, 0),
-  (8, 2, 4, 'Deblocking', NULL, 0),
-  (9, 2, 5, 'Cleaning', NULL, 0),
+  (5, 2, 1, 'Generating', 5, 0),
+  (6, 2, 2, 'Polishing', 2, 0),
+  (7, 2, 3, 'Laser engraving', 2, 0),
+  (8, 2, 4, 'Deblocking', 1, 0),
+  (9, 2, 5, 'Cleaning', 1, 0),
   (10, 2, 6, 'Tinting (optional)', NULL, 0),
   (11, 2, 7, 'QC1', NULL, 1),
-  (12, 3, 1, 'Hard coating', NULL, 0),
+  (12, 3, 1, 'Hard coating', 90, 0),
   (13, 3, 2, 'Curing', 210, 0),
-  (14, 4, 1, 'AR coating (HMC)', NULL, 0),
+  (14, 4, 1, 'AR coating (HMC)', 90, 0),
   (15, 5, 1, 'Stamping', 2, 0),
   (16, 5, 2, 'QC2', NULL, 1),
-  (17, 5, 3, 'Packing', NULL, 0);
+  (17, 5, 3, 'Packing', 1, 0);
 -- Defect groups (GBR-QC-11) and one default code per group (UC-SA-16 adds the rest)
 INSERT INTO `defect_group` (`id`, `code`, `name`) VALUES
   (1, 'G1', 'Design'),

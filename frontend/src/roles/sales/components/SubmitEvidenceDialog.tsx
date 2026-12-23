@@ -72,20 +72,12 @@ export function SubmitEvidenceDialog({ request, onClose }: { request: PaymentReq
         onError: error => {
           setStep('form')
           const code = error instanceof ApiError ? error.code : ''
-          // MSG-SL-59 from the BE already names the request code and its current status.
-          if (code === 'PAYMENT_EVIDENCE_NOT_ACCEPTED') {
-            showFeedback({ key: `evidence-state:${Date.now()}`, status: 'danger', message: (error as ApiError).message })
-            onClose()
-            return
-          }
-          if (code === 'PAYMENT_REQUEST_STATE_CHANGED') {
+          // MSG-SL-59 / status changed: the BE message is English, the hook reloads the request so the screen shows the new status.
+          if (code === 'PAYMENT_EVIDENCE_NOT_ACCEPTED' || code === 'PAYMENT_REQUEST_STATE_CHANGED') {
             showFeedback({
               key: `evidence-state:${Date.now()}`,
               status: 'danger',
-              message: t('evidence.stateChanged', {
-                code: request.requestCode,
-                status: t(`status.${(error as ApiError).message}`, { defaultValue: (error as ApiError).message }),
-              }),
+              message: t('evidence.stateChanged', { code: request.requestCode }),
             })
             onClose()
             return

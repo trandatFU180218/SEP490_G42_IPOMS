@@ -13,6 +13,7 @@ import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
 import vn.ipoms.dto.request.order.RxOrderFilter;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.WithdrawRxOrderRequest;
 import vn.ipoms.dto.request.warranty.CreateWarrantyOrderRequest;
 import vn.ipoms.dto.response.dealer.BranchOrderSummaryResponse;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
@@ -43,6 +44,9 @@ public interface RxOrderService {
 
     /** Corrects and resubmits a returned order while preserving its original identity. */
     RxOrderResponse resubmitReturnedOrder(Long id, ResubmitRxOrderRequest request);
+
+    /** UC-DE-13 step 3.2: the entrant withdraws a returned order; it becomes Cancelled with the reason. */
+    RxOrderResponse withdrawReturnedOrder(Long id, WithdrawRxOrderRequest request);
 
     /** File of one photo; the order must be visible to the caller as in getOrder (404 otherwise). */
     OrderPhotoFile getPhoto(Long id, Long photoId);

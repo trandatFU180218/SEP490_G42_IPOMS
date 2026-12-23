@@ -139,7 +139,9 @@ function AccountSection({
     (roles.data?.content ?? []).filter(role => account.roles.some(item => item.id === role.id)).flatMap(role => role.permissionCodes),
   )
   const groups = [...new Set((permissions.data ?? []).filter(row => granted.has(row.code)).map(row => row.group))]
-  const locked = account.status === 'INACTIVE'
+  // BE activate also unlocks a LOCKED account (failed sign-ins) and resets its counter; a LOCKED one can still be deactivated.
+  const canActivate = account.status !== 'ACTIVE' && working
+  const canDeactivate = account.status !== 'INACTIVE'
   return (
     <Section
       title={t('employees.accountSection')}
@@ -155,24 +157,19 @@ function AccountSection({
               onAction: () => onDialog({ kind: 'action', account, action: 'reset-password' }),
             },
             { id: 'pin', label: t('users.resetPin'), onAction: () => onDialog({ kind: 'action', account, action: 'reset-pin' }) },
-            ...(locked
-              ? working
-                ? [
-                    {
-                      id: 'activate',
-                      label: t('users.activate'),
-                      onAction: () => onDialog({ kind: 'action', account, action: 'activate' }),
-                    },
-                  ]
-                : []
-              : [
+            ...(canActivate
+              ? [{ id: 'activate', label: t('users.activate'), onAction: () => onDialog({ kind: 'action', account, action: 'activate' }) }]
+              : []),
+            ...(canDeactivate
+              ? [
                   {
                     id: 'deactivate',
                     label: t('users.deactivate'),
                     danger: true,
                     onAction: () => onDialog({ kind: 'action', account, action: 'deactivate' }),
                   },
-                ]),
+                ]
+              : []),
           ]}
         >
           <Button size="sm" variant="outline" onPress={() => onDialog({ kind: 'roles', account })}>
@@ -183,7 +180,7 @@ function AccountSection({
       }
     >
       <div className="grid gap-4">
-        {locked && !working && <p className="text-sm text-[#475569]">{t('employees.inactiveAccountHint')}</p>}
+        {account.status !== 'ACTIVE' && !working &&<p className="text-sm text-[#475569]">{t('employees.inactiveAccountHint')}</p>}
         <DetailRows>
           <DetailRow label={t('users.username')}>
             <span className="font-semibold">{account.username}</span>

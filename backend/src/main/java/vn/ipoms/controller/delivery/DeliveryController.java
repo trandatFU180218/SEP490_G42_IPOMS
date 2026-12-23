@@ -1,5 +1,7 @@
 package vn.ipoms.controller.delivery;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -34,6 +36,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Deliveries", description = "Shipments and delivery results")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/deliveries")
 @RequiredArgsConstructor
@@ -41,6 +44,8 @@ public class DeliveryController {
 
     private final DeliveryService deliveryService;
 
+    @Operation(summary = "Search deliveries (paged)",
+            description = "`keyword` matches shipment number, shipper name or waybill number (case-insensitive). `deliveryMethod` and `waybillNo` are exact matches.")
     @GetMapping
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<Page<DeliveryResponse>> searchDeliveries(
@@ -75,10 +80,11 @@ public class DeliveryController {
         return ApiResponse.ok(page);
     }
 
+    @Operation(summary = "Create a shipment")
     @PostMapping
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> createShipment(@Valid @RequestBody CreateShipmentRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(null);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         Delivery delivery = deliveryService.createShipment(
                 request.lines(),
                 request.getDeliveryMethod(),
@@ -89,6 +95,8 @@ public class DeliveryController {
         return ApiResponse.ok(DeliveryResponse.from(delivery));
     }
 
+    @Operation(summary = "Record a delivery result",
+            description = "Sets success or failure from the JSON body. See also `/success` (with proof files) and `/fail`.")
     @PostMapping("/{id}/result")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> updateResult(
@@ -104,6 +112,8 @@ public class DeliveryController {
         return ApiResponse.ok(DeliveryResponse.from(delivery));
     }
 
+    @Operation(summary = "Record a successful delivery with proof files",
+            description = "Multipart: JSON part `request` and file part `files`.")
     @PostMapping(value = "/{id}/success", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> recordSuccess(
@@ -117,6 +127,7 @@ public class DeliveryController {
                 deliveryService.recordSuccess(id, request.deliveredAt(), files, userId)));
     }
 
+    @Operation(summary = "Record a failed delivery with a reason")
     @PostMapping("/{id}/fail")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> recordFailure(
@@ -129,6 +140,7 @@ public class DeliveryController {
                 deliveryService.recordFailure(id, request.reason(), userId)));
     }
 
+    @Operation(summary = "Get delivery by ID")
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<DeliveryResponse> getDeliveryDetail(@PathVariable Long id) {

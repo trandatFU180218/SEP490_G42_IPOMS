@@ -19,4 +19,11 @@ public class ReassignSalesRequest {
 
     @NotNull
     private Integer version;
+
+    /**
+     * UC-AC-04: id of the Sales assignment that was current when the form opened (null when the dealer had none). The
+     * server refuses the change (STALE_DATA, MSG-AC-09) when another reassignment has happened since, even by the same
+     * user, because that does not always change the dealer version.
+     */
+    private Long currentAssignmentId;
 }

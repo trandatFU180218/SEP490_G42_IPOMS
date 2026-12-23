@@ -8,6 +8,7 @@ import '@fontsource-variable/manrope'
 import '@/styles/globals.css'
 import '@/styles/station.css'
 import '@/styles/reference.css'
+import '@/styles/ui-trial.css'
 
 // Retire the former optional colour preference; CSS now owns the single Enterprise theme.
 try { localStorage.removeItem('ipoms.ui.palette') } catch { /* Storage is optional. */ }

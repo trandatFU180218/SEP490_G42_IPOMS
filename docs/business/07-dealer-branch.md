@@ -544,6 +544,41 @@ Step 4.2_Invalid input 1. System shows an error under the invalid field: • A r
 
 ---
 
+## UC-SL-18 Update Warranty Request
+
+> ⚠ **UC mới (SRS bản 08/12, BE develop 3447217).** SRS còn lỗi, cần báo nhóm sửa; code làm theo BE:
+> - **Luồng chính trong SRS chép nhầm** từ UC huỷ yêu cầu thanh toán ("Cancel Request", MSG-SL-61…). Luồng dưới đây viết lại theo phần mô tả, GBR-SL-35 và BE.
+> - **AWAITING_QC:** SRS / GBR-SL-35 chỉ cho thêm ảnh/video; BE cho thêm cả ghi chú (nối vào mô tả) lẫn ảnh. FE theo BE.
+> - **Người sửa:** mô tả và GBR-SL-35 ghi "only the Sales in charge", actor ghi Sales, Dealer, Branch; BE cho cả ba (Dealer theo đại lý, Branch theo chi nhánh, Sales theo đại lý đang được giao).
+
+**Actor chính:** Sales, Dealer, Branch
+
+**Actor phụ:** None
+
+**Mô tả:** Allows the Sales in charge to correct a warranty request of an assigned dealer before CS/Lab reviews it, after confirming with the dealer outside the system, and to add photos or videos while the request waits for QC. Once QC has recorded the warranty result, the request is read-only.
+
+**Tiền điều kiện:** User has signed in with the Sales, Dealer or Branch role (UC-AU-01). The warranty request is within the user's data scope. Request status is Submitted, or request status is Accepted and processing status is Awaiting QC.
+
+**Luồng chính (viết lại theo BE, SRS chép nhầm):**
+
+1. User opens the order detail and the warranty request (UC-SL-16), then selects "Update Request Information".
+2. System displays the fields that can be updated:
+   - Submitted: order item (of the same order), affected eye (R, L or both, only eyes the item has), defect group, description (≤ 255 characters), add photos or videos. Saved photos are not removed; at least one photo or video must remain.
+   - Accepted + Awaiting QC, before QC records a result: an additional note and added photos or videos; what was submitted cannot be edited or removed.
+3. User updates the information and selects "Save".
+4. System rechecks permission, data scope, request status, processing status and version, validates the input, and saves. An order item and eye can have only one open request (WARRANTY_REQUEST_OPEN).
+5. System shows MSG-CM-17 and displays the updated request.
+
+**Ngoại lệ:**
+
+- Status changed while the form was open, or QC has already recorded the result: `WARRANTY_REQUEST_UPDATE_NOT_ALLOWED`; stale version: 409. Nothing is saved; the request is reloaded.
+- Request outside the user's scope: 404 `RESOURCE_NOT_FOUND`.
+- Missing or invalid input: MSG-CM-02 / MSG-CM-03 / MSG-CM-08 under the field.
+
+**Hậu điều kiện (trạng thái sau):** Request status and processing status are not changed. The ticket, the original order and the warranty period are not changed.
+
+**Luật được tham chiếu:** GBR-SL-35 (sau khi gửi: Submitted sửa toàn bộ, Awaiting QC chỉ thêm ảnh/video, QC có kết quả thì chỉ đọc).
+
 ## Phụ lục: toàn bộ GBR / MSG của actor này (Report 3, mục V)
 
 ### GBR-DE

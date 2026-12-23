@@ -623,6 +623,10 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     tất cả. Cần thêm `docker/init-db/17-…` và `docs/db/workbench/17-…` (viết dạng chạy lại được, kèm cột `tint_type` ở bảng `_aud`),
     rồi sinh lại `ipoms-schema-full.sql` / `ipoms-data-demo.sql` bằng `build_demo_data.py`. Trên máy đã vá DB dev và demo bằng một script
     tương đương (05/12); Railway cần chạy trước khi deploy.
+    **Cập nhật 07/12 (develop a04a2eaa): phần lớn đã xử lý.** `docs/db/ipoms-data-demo7.sql` chạy lại được, gom đủ 4 migration trên (kể cả
+    `additional_service_aud.tint_type`) cùng migration 14, 15, xoá mềm `warranty_ticket` và seed 8 dịch vụ; DB đang chạy (kể cả Railway) chỉ
+    cần chạy file này. Đã chạy trên DB dev và demo ở máy 07/12, BE khởi động bình thường. Còn lại: `docker/init-db` vẫn dừng ở 16 (volume
+    Docker mới vẫn thiếu cột, phải chạy tay demo7) và `docs/db/README.md` mới hướng dẫn tới demo5, chưa nhắc demo6 / demo7.
 71. **Sửa yêu cầu bảo hành vẫn xoá được ảnh / video đã lưu (05/12, UC-CS-06, người dùng chốt 30/11: bằng chứng không xoá):** FE đã bỏ
     nút xoá và không gửi `removeMediaIds` (develop ce42882e, `editableFields` có `TODO(CHECK)`), nhưng `PUT /warranty-requests/{id}` vẫn
     xoá các file có trong `removeMediaIds` khi yêu cầu còn SUBMITTED. Gọi thẳng API thì xoá được. Cần BE từ chối `removeMediaIds` (400) hoặc
@@ -633,8 +637,86 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     `calculateTotal`, nhưng màn chi tiết đơn chỉ thấy đơn giá nên "Phí dịch vụ" (`OrderDetailPage`) cộng mỗi dịch vụ một lần, thấp hơn số
     BE đã tính. Cần thêm `quantity` và `lineTotal` (giá đã chốt × số lượng) vào `OrderAdditionalServiceResponse`; FE đã khai báo sẵn hai
     field này trong `OrderServiceDto` và dùng ngay khi có.
+    **Đơn 67 (`/orders/67`, 08/12):** dialog xác minh bảo hành cho thấy tròng SV 1.60, mỗi mắt R/L đều SPH +2.00 và CYL +2.00.
+    CYL của hai mắt vượt dải −6.00 đến 0.00. Theo `RxOrderServiceImpl`, dịch vụ `990106` được tính theo số mắt vượt, nên thành tiền
+    là 275.000 ₫ × 2 = 550.000 ₫. **Tổng giá lẻ 2.750.000 ₫ khớp cách tính hiện tại.** Sai lệch nằm ở màn chi tiết: dòng dịch vụ
+    chỉ hiện 275.000 ₫ và ô “Phí dịch vụ” hiện 1.275.000 ₫ thay vì 1.550.000 ₫. `GET /api/v1/rx-orders/67` cần trả
+    `quantity: 2` và `lineTotal: 550000` cho dịch vụ `990106` trong `items[].services`. Đã đối chiếu mã và chạy kiểm tra cục bộ
+    với thông số trên, gồm ca đối chứng một mắt vượt. Chưa gọi được API của bản ghi thật để đọc payload.
+    **Mục D, Case 9 (08/12, UC-DE-13) – đơn `DLR-HN-001_CN-01-sales-2612-002` (`/orders/68`):** danh sách hiện đúng giá cặp
+    800.000 ₫. Mở “Sửa đơn” mà chưa đổi gì, form hiện 900.000 ₫ (450.000 ₫ × 2 chiếc), lệch 100.000 ₫. Danh sách đọc
+    `retailTotal` từ BE. Phần tạm tính trong `RxOrderFormPage` lấy giá chiếc nhân tổng số mắt; BE ghép mắt phải/trái thành cặp,
+    dùng giá cặp cho phần ghép được và giá chiếc cho mắt còn dư (`RxOrderServiceImpl.buildItems` / `priceItem`). Case 9 là sai lệch
+    ở giá tròng tạm tính trên form. Đơn 67 là sai lệch ở thành tiền dịch vụ hiển thị trên chi tiết. Khi kiểm tra Case 9, đối chiếu
+    giá tạm tính với kết quả gửi lại cho cả đơn một cặp và đơn một mắt.
 73. **OpenAPI (`/v3/api-docs`) gộp nhầm các record lồng cùng tên (05/12):** springdoc đặt tên schema theo tên class ngắn, nên
     `CreateShipmentRequest.Item`, `DeliveryResponse.Item`, `PriceListResponse.Item` chung một schema `Item` (mang field của bảng giá), và
     `PaymentAllocationPreview.Row`, `BlankImportResultResponse.Row` chung schema `Row`. Mã Java khớp FE, nhưng ai so hợp đồng theo
     `docs/prompts/check-contract.md` sẽ thấy lệch giả. Đề xuất `springdoc.use-fqn=true` hoặc đổi tên record (`ShipmentItem`, `PriceListItem`,
     `AllocationRow`…), hoặc `@Schema(name = …)`.
+74. **Gửi yêu cầu bảo hành cho đơn chưa có phiếu: yêu cầu nằm ngoài phiếu (07/12, develop 7b96bbb6, UC-SL-11, UC-CS-04, file 00 §5):**
+    commit "fix warranty ticket flow" bỏ đoạn tự tạo phiếu trong `WarrantyRequestServiceImpl` (tạo yêu cầu) nhưng không thêm bước chặn.
+    Đơn Success Delivery chưa có phiếu (CS đã xoá mềm phiếu chưa có yêu cầu, hoặc đơn giao trước khi có phiếu tự tạo) vẫn nhận yêu cầu, và
+    `WarrantyRequestResponse` trả `ticketId` / `ticketCode` = null. Màn CS dựa vào phiếu: hàng đợi yêu cầu mở `/tickets/null`
+    (`WarrantyRequestQueuePage`), hộp thoại xử lý không tải được phiếu (`WarrantyRequestDialogs`). File 00: mỗi đơn 1 phiếu, request thuộc
+    phiếu. Đề xuất BE từ chối khi đơn chưa có phiếu còn hiệu lực, mã lỗi riêng (ví dụ `WARRANTY_TICKET_NOT_FOUND`, message "Đơn chưa có phiếu
+    bảo hành, liên hệ CS để tạo phiếu"); FE sẽ hiện lỗi này trên form gửi yêu cầu. Nếu cố ý cho tạo yêu cầu không có phiếu thì báo để FE cho
+    `ticketId` null và mở thẳng trang yêu cầu.
+75. **Lọc danh mục tròng theo khả dụng chạy sau phân trang (08/12, `LensProductServiceImpl.search`, UC-SA-11, UC-DR-09):** khi có
+    `availability`, BE lấy trang 20 dòng trước rồi mới lọc `AVAILABLE` / `UNAVAILABLE` trên 20 dòng đó, và trả `totalElements` = số dòng
+    còn lại, `totalPages` = 1. Admin lọc "Không bán được" chỉ thấy các dòng nằm trong trang đầu, không sang được trang sau. Đề xuất đưa
+    điều kiện khả dụng vào `LensProductSpecification` (giá null / không có phôi) để lọc trong câu truy vấn, hoặc lọc trên toàn bộ rồi mới
+    chia trang.
+76. **Response chi tiết đơn không có `discountInput` (08/12, `RxOrderResponse`, GBR-CM-15, UC-DE-13):** Sales mở lại đơn nháp / đơn bị trả
+    không biết lần trước nhập chiết khấu theo % hay theo số tiền; FE mở ở dạng % với `discountPercent` đã lưu. Tổng tiền không lệch, chỉ
+    đổi cách nhập. Đề xuất thêm `discountInput` (PERCENT / AMOUNT) vào `RxOrderResponse` cho Sales và nội bộ.
+77. **Danh sách yêu cầu thanh toán của đại lý không lọc được "Đang xem xét" (08/12, `PaymentRequestFilter.status`, UC-DE-09, GBR-DE-08/09):**
+    `status` là enum `PaymentRequestStatus` (trạng thái lưu), còn đại lý thấy trạng thái gộp `UNDER_REVIEW` = `EVIDENCE_SUBMITTED` +
+    `REJECTED`. FE gửi `status=UNDER_REVIEW` sẽ bị 400, nên tạm bỏ "Đang xem xét" khỏi bộ lọc của đại lý (ô tổng vẫn hiện, FE tự cộng hai
+    trạng thái). `summary` cũng tính theo trạng thái lưu. Đề xuất: với tài khoản đại lý, `status` nhận trạng thái theo góc nhìn đại lý
+    (hoặc thêm `statuses` nhận nhiều giá trị) và `summary` trả theo `dealerStatus`.
+78. **CS từ chối yêu cầu bảo hành không kiểm trạng thái (08/12, `WarrantyRequestServiceImpl.rejectClaim`, UC-CS-11):** khác `acceptClaim`
+    (chỉ nhận SUBMITTED), `rejectClaim` không kiểm `requestStatus`, nên gọi thẳng API vẫn chuyển được yêu cầu đã chấp nhận / đã đóng
+    sang REJECTED_BY_CS và ghi đè `closedAt`. FE chỉ hiện nút khi SUBMITTED. Đề xuất: chỉ nhận SUBMITTED, khác → 409
+    `WARRANTY_REQUEST_LOCKED` (hoặc mã trạng thái đã đổi), kiểm cả `version` như các hành động khác.
+    Thêm: `RejectClaimRequest.rejectReason` không có `@Size(max = 255)` trong khi cột `cs_reject_reason` dài 255: gọi API với lý do dài hơn
+    sẽ lỗi DB (500) thay vì 400.
+79. **Lỗi không trả tham số riêng, FE phải chèn câu tiếng Anh hoặc bỏ thông tin (08/12, `ErrorResponse`, nhiều UC):** `ErrorResponse` chỉ có
+    `code` + `message` đã ghép sẵn (tiếng Anh), không có các tham số. Các màn cần tham số để hiện câu tiếng Việt:
+    - `OVER_LIMIT_CONFIRMATION_REQUIRED` (MSG-CM-06, form RX và dialog sửa lại có tính phí của CS): mắt, |SPH| + |CYL|, giới hạn, loại
+      tròng, chiết suất, dịch vụ. FE đang hiện câu tiếng Anh dạng chữ nhỏ dưới câu hỏi tiếng Việt.
+    - `WARRANTY_REQUEST_OPEN` (MSG-SL-47): mã yêu cầu đang mở. FE bỏ mã khỏi câu báo.
+    - `CREDIT_REQUEST_PENDING` (MSG-SL-32), `DISCOUNT_REQUEST_PENDING` (MSG-SL-37): BE ném không kèm mã đề xuất đang chờ, nên FE không
+      nói được đó là đề xuất nào.
+    - `PAYMENT_REQUEST_STATE_CHANGED`, `PAYMENT_EVIDENCE_NOT_ACCEPTED` (MSG-SL-59), `WARRANTY_REQUEST_LOCKED` (MSG-SL-54): trạng thái
+      hiện tại. FE báo "trạng thái đã thay đổi" rồi tải lại bản ghi.
+    Đề xuất: thêm `args` (danh sách tham số theo thứ tự trong messages.properties) vào `ErrorResponse`; FE dịch theo `code` và điền `args`.
+80. **Message viết cứng trong service, trái quy ước error-handling (08/12):** khoảng 55 chỗ `new AppException(ErrorCode.X, "câu tiếng
+    Anh")` trong `service/`, ví dụ `OrderOperationServiceImpl.rejectOrder` ("Close reason is required (max 255 characters).",
+    `VALIDATION_FAILED`), `WarrantyRequestServiceImpl.acceptClaim` / `rejectClaim` ("Claim is not in submitted status", "Reject reason
+    is required", `BAD_REQUEST`), xoá phiếu bảo hành (`BAD_REQUEST` khi thiếu lý do). Quy ước: message chỉ ở `messages.properties`, mỗi
+    trường hợp một `ErrorCode` riêng. Do dùng mã chung `BAD_REQUEST`, FE chỉ hiện được câu chung "Yêu cầu không hợp lệ". Lệnh tìm:
+    `grep -rn 'AppException(ErrorCode\.[A-Z_]*, "' backend/src/main/java/vn/ipoms/service`.
+81. **Tạo yêu cầu thanh toán cho đại lý không Active trả `FORBIDDEN` (08/12, `PaymentRequestServiceImpl.createPaymentRequest`, UC-SL-07):**
+    đề xuất tăng hạn mức / chiết khấu cùng trường hợp trả 409 `DEALER_NOT_ACTIVE`. Trả `FORBIDDEN` khiến FE báo "không có quyền" thay vì
+    "đại lý không còn hoạt động". Đề xuất dùng `DEALER_NOT_ACTIVE` cho thống nhất.
+82. **Ảnh chứng minh giao hàng không giới hạn số file (08/12, `DeliveryServiceImpl`, UC-CS-03, DR-14):** BE kiểm loại (JPG / PNG / WEBP)
+    và dung lượng (≤ 10 MB / file) nhưng không kiểm số file; FE giới hạn 5. Cần chốt số tối đa và để BE kiểm giống FE (gọi thẳng API
+    gửi được bao nhiêu file cũng nhận).
+83. **Mục D, Case 10 (08/12, UC-CS-04) – dialog “Tạo ticket bảo hành” liệt kê đơn đã có ticket:** đơn có mã kết thúc
+    `2612-001` vẫn chọn được dù đã có ticket `WT-2612-003`. Tiền điều kiện 3 của UC-CS-04 yêu cầu đơn không có ticket chưa xóa.
+    `CreateTicketDialog` lấy `GET /api/v1/rx-orders?statusCodes=SUCCESS_DELIVERY` và hiển thị toàn bộ kết quả. Cần BE cung cấp
+    bộ lọc hoặc danh sách đơn đủ điều kiện trước khi phân trang: đơn gốc đã giao thành công, có ngày giao và không có ticket chưa xóa.
+    Giữ kiểm tra khi tạo để trả 409 `WARRANTY_TICKET_EXISTS` (MSG-CS-06) nếu ticket được tạo sau lúc tải danh sách. Nhánh hiện tại
+    đã có kiểm tra 409 trong `WarrantyTicketServiceImpl.lockOrderWithoutTicket`.
+84. **Mục D, bổ sung ca tái hiện cho Case 8 (08/12, UC-DE-01) – đơn `/orders/69` gửi được khi ADD trống:** theo ghi nhận,
+    sản phẩm là tròng Progressive. Report 3 v1.7, bảng trường “IV. RX data (per item)”, yêu cầu ADD cho Bifocal và Progressive.
+    `OrderEyeRequest.addPower` hiện cho phép `null`; kiểm tra bước 0,25 cũng chấp nhận `null`. Cần BE kiểm tra ADD theo loại tròng
+    và từng mắt có số lượng > 0 trong cả `/rx-orders/submit` và `/rx-orders/{id}/resubmit`, trả lỗi tại ô ADD tương ứng khi thiếu.
+    Kiểm tra lại Progressive/Bifocal thiếu ADD, cùng ca đối chứng Single Vision thiếu ADD và đơn chỉ đặt một mắt.
+85. **Mục D, Case 12 (08/12, UC-DE-01/13) – CYL dương và phí vượt thông số:** GBR-CM-13 cho nhập giá trị có dấu `+`/`−`.
+    GBR-CM-02 xét giới hạn kỹ thuật riêng. Với SV 1.60 có dải CYL −6.00 đến 0.00, `CYL +2.00` vượt cận trên ngay cả khi SPH
+    và Mcomp còn trong dải. FE cảnh báo và tính tạm phí theo số mắt; BE so trực tiếp CYL có dấu với giới hạn cấu hình và yêu cầu
+    xác nhận vượt thông số trước khi lưu. **PENDING nghiệp vụ:** nhà máy muốn chỉ nhận dạng CYL âm, nhận cả hai dạng và chuẩn hóa
+    trước khi kiểm tra giới hạn/tính phí, hay nhận nguyên dạng và đánh giá theo dải cấu hình? Nếu chuẩn hóa, cần chốt cách xử lý
+    đồng bộ SPH/CYL/AXIS ở cả luồng gửi mới và gửi lại trước khi sửa rule. Không tự đổi dấu CYL.

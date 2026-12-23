@@ -48,6 +48,7 @@ import vn.ipoms.dto.request.order.RxOrderFilter;
 
 
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
+import vn.ipoms.dto.request.order.WithdrawRxOrderRequest;
 
 import vn.ipoms.dto.request.order.DecideRecallRequest;
 import vn.ipoms.dto.request.order.ResubmitRxOrderRequest;
@@ -459,6 +460,55 @@ public class RxOrderServiceImpl implements RxOrderService {
         submitOrder(order, request, userId, fromStatus);
         rxOrderRepository.flush();
         return detailMapper.toDetail(order, true, canEditDiscount);
+    }
+
+    @Override
+    @Transactional
+    public RxOrderResponse withdrawReturnedOrder(Long id, WithdrawRxOrderRequest request) {
+        Long userId = currentUserId();
+        boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
+        boolean dealerAccount = SecurityUtils.hasRole(RoleCode.DEALER.name());
+        boolean sales = SecurityUtils.hasRole(RoleCode.SALES.name());
+
+        if ((!branch && !dealerAccount && !sales)
+                || (branch && SecurityUtils.getCurrentBranchScope().isEmpty())
+                || ((branch || dealerAccount) && SecurityUtils.getCurrentDealerScope().isEmpty())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(id)
+                .orElseThrow(ResourceNotFoundException::new);
+        // UC-DE-13 step 6.1: an order outside the branch, dealer or assigned dealers is refused with MSG-CM-23.
+        try {
+            accessScope.findVisibleOrder(id, userId);
+        } catch (ResourceNotFoundException exception) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        if (!OrderStatusCode.RETURNED.getId().equals(order.getOrderStatus().getId())) {
+            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
+        }
+        if (request.version() != null && !request.version().equals(order.getVersion())) {
+            throw new AppException(ErrorCode.STALE_DATA);
+        }
+
+        String reason = request.reason().strip();
+        order.setCloseReason(reason);
+        order.setHoldCredit(false);
+        order.setHoldDiscount(false);
+        order.setHoldReason(null);
+        // A returned order has no open request any more; closed here too so that a withdrawn order never keeps one.
+        approvalRequestRepository.findFirstByRxOrderIdAndRequestTypeAndStatus(
+                        id, ApprovalRequestType.ORDER_DISCOUNT, ApprovalStatus.PENDING)
+                .ifPresent(approval -> approval.setStatus(ApprovalStatus.CLOSED));
+        creditRequestRepository.findFirstByRxOrderIdAndStatus(id, ApprovalStatus.PENDING)
+                .ifPresent(credit -> {
+                    credit.setStatus(ApprovalStatus.CLOSED);
+                    credit.setDecisionNote("The order was withdrawn.");
+                });
+
+        orderOperationService.withdrawOrder(order, reason, userId);
+        rxOrderRepository.flush();
+        return detailMapper.toDetail(order, true, sales && !branch && !dealerAccount);
     }
 
 

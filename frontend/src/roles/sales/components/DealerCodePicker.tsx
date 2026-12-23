@@ -1,7 +1,7 @@
-import { Spinner } from '@heroui/react'
-import { useState } from 'react'
+import { Description, FieldError, Input, Label, Spinner, TextField } from '@heroui/react'
+import { CircleX } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextInput } from '@/components/common/FormFields'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { ApiError } from '@/services/apiClient'
@@ -15,13 +15,29 @@ export interface PickedDealer {
 
 /**
  * Dealer of a Sales order (UC-DE-01 flow 1.1, BE GET /dealers/by-code, develop 3ca57b3): one input; only the exact, full code of
- * a dealer assigned to the Sales finds it (no suggestions while typing). The match is offered as a one-line dropdown; choosing it
- * opens the form. Unknown code or a dealer of another Sales → 404 (not found); dealer not Active → 409.
+ * a dealer assigned to the Sales finds it (no suggestions while typing). User 15/12: the match drops down right under the input
+ * (like a combobox, over the fields below); click or Enter picks it and the open form takes the dealer in place.
+ * Unknown code or a dealer of another Sales → 404 (not found); dealer not Active → 409.
  */
-export function DealerCodePicker({ selected, onSelect }: { selected: PickedDealer | null; onSelect: (dealer: PickedDealer) => void }) {
+export function DealerCodePicker({
+  selected,
+  onSelect,
+}: {
+  selected: PickedDealer | null
+  onSelect: (dealer: PickedDealer) => void | Promise<void>
+}) {
   const { t } = useTranslation('orders')
   const errorMessage = useApiErrorMessage()
+  const listId = useId()
   const [code, setCode] = useState(selected?.dealerCode ?? '')
+  const [open, setOpen] = useState(false)
+  const [picking, setPicking] = useState(false)
+  // Dealer chosen outside the input (?dealerId=, or another dealer confirmed): show its code.
+  const [shownId, setShownId] = useState(selected?.id ?? null)
+  if ((selected?.id ?? null) !== shownId) {
+    setShownId(selected?.id ?? null)
+    if (selected) setCode(selected.dealerCode)
+  }
   const typed = useDebounce(code.trim(), 400)
   const isSelected = !!selected && typed.toLowerCase() === selected.dealerCode.toLowerCase()
   const lookup = useDealerByCode(isSelected ? '' : typed)
@@ -34,43 +50,105 @@ export function DealerCodePicker({ selected, onSelect }: { selected: PickedDeale
         : status === 'RESOURCE_NOT_FOUND'
           ? t('sales.dealerNotFound')
           : errorMessage(lookup.error)
-  const match = !isSelected && lookup.data ? lookup.data : null
+  const match = !isSelected && lookup.data && lookup.data.dealerCode.toLowerCase() === typed.toLowerCase() ? lookup.data : null
+  const searching = !!typed && !isSelected && lookup.isFetching
+  const showList = open && (!!match || searching)
+
+  const pick = async () => {
+    if (!match || picking) return
+    setPicking(true)
+    try {
+      await onSelect({ id: match.id, dealerCode: match.dealerCode, dealerName: match.dealerName })
+      setCode(match.dealerCode)
+      setOpen(false)
+    } finally {
+      setPicking(false)
+    }
+  }
 
   return (
-    <div className="relative grid gap-1">
-      <TextInput
-        label={t('sales.dealerCode')}
-        value={code}
-        isRequired
-        placeholder={t('sales.dealerCodePlaceholder')}
-        maxLength={20}
-        description={error || selected ? undefined : t('sales.dealerCodeHint')}
-        error={error}
-        forceError
-        onChange={setCode}
-      />
-      {typed && !isSelected && lookup.isFetching && (
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Spinner size="sm" />
-          {t('sales.dealerSearching')}
-        </span>
-      )}
-      {match && (
-        <div role="listbox" aria-label={t('sales.dealerFound')} className="rounded-md border border-border bg-surface shadow-sm">
+    <TextField
+      className="grid min-w-0 content-start gap-1.5"
+      value={code}
+      onChange={value => {
+        setCode(value)
+        setOpen(true)
+      }}
+      isInvalid={!!error}
+      isRequired
+      validationBehavior="aria"
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onKeyDown={event => {
+        if (event.key === 'Enter' && match) {
+          event.preventDefault()
+          void pick()
+        } else if (event.key === 'Escape') setOpen(false)
+      }}
+    >
+      <Label className="text-sm font-medium">{t('sales.dealerCode')}</Label>
+      <div className="relative">
+        <Input
+          maxLength={20}
+          placeholder={t('sales.dealerCodePlaceholder')}
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          className="w-full min-w-0 pr-9"
+        />
+        {code && (
           <button
             type="button"
-            role="option"
-            aria-selected={false}
-            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-default focus-visible:bg-default"
-            onClick={() => onSelect({ id: match.id, dealerCode: match.dealerCode, dealerName: match.dealerName })}
+            aria-label={t('sales.clearDealerCode')}
+            className="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded-full text-danger hover:bg-danger-soft"
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => {
+              setCode('')
+              setOpen(true)
+            }}
           >
-            <span>
-              <span className="font-semibold tabular-nums">{match.dealerCode}</span> · {match.dealerName}
-            </span>
-            <span className="text-xs text-brand">{t('sales.dealerFound')}</span>
+            <CircleX className="size-4" aria-hidden />
           </button>
-        </div>
+        )}
+        {showList && (
+          <div
+            id={listId}
+            role="listbox"
+            aria-label={t('sales.dealerFound')}
+            className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-md border border-border bg-surface py-1 shadow-lg"
+          >
+            {match ? (
+              <button
+                type="button"
+                role="option"
+                aria-selected
+                disabled={picking}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-default focus-visible:bg-default disabled:opacity-70"
+                // Keep the focus in the input so its blur does not close the list before the click.
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => void pick()}
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-semibold tabular-nums">{match.dealerCode}</span> — {match.dealerName}
+                  {match.address && <span className="text-muted-foreground"> · {match.address}</span>}
+                </span>
+                {picking && <Spinner size="sm" />}
+              </button>
+            ) : (
+              <span className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+                <Spinner size="sm" />
+                {t('sales.dealerSearching')}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      {error ? (
+        <FieldError className="text-xs">{error}</FieldError>
+      ) : (
+        !selected && <Description className="text-xs leading-snug text-[#475569]">{t('sales.dealerCodeHint')}</Description>
       )}
-    </div>
+    </TextField>
   )
 }

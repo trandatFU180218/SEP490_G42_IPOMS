@@ -33,6 +33,8 @@ public class QcFailRequest {
     @NotNull
     private Long responsibleStageId;
 
+    private Long responsibleWorkerId;
+
     private String description;
     private Long qcEmployeeId;
 }

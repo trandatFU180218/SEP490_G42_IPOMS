@@ -13,8 +13,8 @@ import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
-import vn.ipoms.service.production.ProcessLogService;
 import vn.ipoms.service.production.StageExecutionPolicy;
+import vn.ipoms.service.production.ProcessLogService;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -81,11 +81,9 @@ public class ProcessLogServiceImpl implements ProcessLogService {
         if (e.getStartedAt() != null && e.getCompletedAt() != null) {
             duration = Duration.between(e.getStartedAt(), e.getCompletedAt()).toMinutes();
         }
-        int standardMinutes = StageExecutionPolicy.standardMinutes(e);
-        boolean isFast = StageExecutionPolicy.isFastFinish(e)
-                || (e.getStatus() == StageExecutionStatus.FINISHED
-                    && (e.getStartedAt() == null || e.getCompletedAt() == null)
-                    && (duration < standardMinutes / 2));
+        // Read what was stored at completion; never recomputed, so an SC-18 change leaves past runs as they were.
+        Integer standardMinutes = e.getStdMinutesApplied();
+        boolean isFast = e.getStatus() == StageExecutionStatus.FINISHED && e.isFlagged();
 
         String stageCode = e.getStage() != null ? switch (e.getStage().getStageNo()) {
             case 1 -> "PREPARATION";
@@ -123,8 +121,9 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 ? jobLensRepository.findByProductionJobId(e.getProductionJob().getId()).size()
                 : 2;
         if (lensCount == 0) lensCount = 2;
+        int processedCount = StageExecutionPolicy.eyeCount(e, lensCount);
 
-        int okQty = (e.getStatus() == StageExecutionStatus.FINISHED) ? lensCount : 0;
+        int okQty = (e.getStatus() == StageExecutionStatus.FINISHED) ? processedCount : 0;
         int ngQty = (e.getNgQty() != null && e.getNgQty() > 0)
                 ? e.getNgQty()
                 : ((e.getStatus() == StageExecutionStatus.STOPPED) ? 1 : 0);
@@ -135,6 +134,7 @@ public class ProcessLogServiceImpl implements ProcessLogService {
                 .jobNumber(jobNo)
                 .orderCode(orderCode)
                 .stage(stageResp)
+                .eye(e.getEye())
                 .worker(workerResp)
                 .startedAt(e.getStartedAt())
                 .finishedAt(e.getCompletedAt())

@@ -1,5 +1,7 @@
 package vn.ipoms.controller.finance;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import vn.ipoms.dto.request.finance.CancelPaymentRequest;
 import java.math.BigDecimal;
 import java.util.List;
@@ -10,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -39,6 +44,7 @@ import vn.ipoms.service.finance.PaymentRequestService;
 import vn.ipoms.util.AppConstants;
 import vn.ipoms.util.DateTimeUtils;
 
+@Tag(name = "Payment Requests", description = "Payment requests, evidence and reconciliation")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/payment-requests")
 @RequiredArgsConstructor
@@ -46,6 +52,7 @@ import vn.ipoms.util.DateTimeUtils;
 public class PaymentRequestController {
     private final PaymentRequestService service;
 
+    @Operation(summary = "Create a payment request")
     @PostMapping
     @PreAuthorize("hasRole('SALES')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -54,6 +61,7 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.createPaymentRequest(request));
     }
 
+    @Operation(summary = "Submit payment evidence files")
     @PostMapping(value = "/{id}/evidence", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<PaymentRequestDetailResponse> submitEvidence(
@@ -62,6 +70,7 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.submitEvidence(id, files));
     }
 
+    @Operation(summary = "Cancel a payment request")
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<PaymentRequestResponse> cancelPaymentRequest(
@@ -69,17 +78,37 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.cancelPaymentRequest(id, request));
     }
 
+    @Operation(summary = "List payment requests (paged, filterable)")
     @GetMapping
     public ApiResponse<PaymentRequestPageResponse> list(@Valid PaymentRequestFilter filter,
-            @PageableDefault(sort = "evidenceSubmittedAt", direction = Sort.Direction.ASC) Pageable pageable) {
+            @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE, sort = "evidenceSubmittedAt",
+                    direction = Sort.Direction.ASC) Pageable pageable) {
         return ApiResponse.ok(service.getRequests(filter, pageable));
     }
 
+    @Operation(summary = "Get payment request by ID")
     @GetMapping("/{id}")
     public ApiResponse<PaymentRequestResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(service.getRequest(id));
     }
 
+    /** Receipt file (UC-AC-09): streamed after the same scope check as the detail; no public URL. */
+    @Operation(summary = "Get an evidence file of a payment request",
+            description = "Streams the file inline after the same data-scope check as the detail endpoint.")
+    @GetMapping("/{id}/evidence/{fileId}")
+    public ResponseEntity<Resource> evidence(@PathVariable Long id, @PathVariable Long fileId) {
+        var file = service.loadEvidence(id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(file.content());
+    }
+
+    @Operation(summary = "Preview payment allocation",
+            description = "Shows how `actualAmount` would be allocated for this payment request.")
     @GetMapping("/{id}/allocation-preview")
     @PreAuthorize("hasAuthority('PAYMENT_RECONCILE')")
     public ApiResponse<PaymentAllocationPreview> preview(@PathVariable Long id,
@@ -87,6 +116,7 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.preview(id, actualAmount));
     }
 
+    @Operation(summary = "Confirm a payment request")
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('PAYMENT_RECONCILE')")
     public ApiResponse<PaymentRequestResponse> confirm(@PathVariable Long id,
@@ -94,6 +124,7 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.confirm(id, request));
     }
 
+    @Operation(summary = "Reject a payment request")
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAuthority('PAYMENT_RECONCILE')")
     public ApiResponse<PaymentRequestResponse> reject(@PathVariable Long id,
@@ -101,6 +132,7 @@ public class PaymentRequestController {
         return ApiResponse.ok(service.reject(id, request));
     }
 
+    @Operation(summary = "Export payment requests to Excel")
     @GetMapping(value = "/export",
             produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     @PreAuthorize("hasAuthority('PAYMENT_EXPORT')")

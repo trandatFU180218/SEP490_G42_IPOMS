@@ -66,7 +66,7 @@ export function CreditLimitRequestPage() {
         ? tc('validation.max', { max: CREDIT_LIMIT_REASON_MAX })
         : null,
   }
-  const blocked = data.status !== 'ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: data.status }) : null
+  const blocked = data.status !== 'ACTIVE' ? t('requests.notActive', { dealer: data.dealerName, status: t(`accountStatus.${data.status}`, { ns: 'dealer' }) }) : null
 
   const save = () =>
     create.mutate(
@@ -81,9 +81,9 @@ export function CreditLimitRequestPage() {
           const code = error instanceof ApiError ? error.code : ''
           setBanner(
             code === 'CREDIT_REQUEST_PENDING'
-              ? t('creditLimit.pending', { dealer: data.dealerName, code: (error as ApiError).message })
+              ? t('creditLimit.pending', { dealer: data.dealerName })
               : code === 'DEALER_NOT_ACTIVE'
-                ? t('requests.notActive', { dealer: data.dealerName, status: (error as ApiError).message })
+                ? t('requests.notActiveNow', { dealer: data.dealerName })
                 : code === 'VALIDATION_FAILED'
                   ? t('creditLimit.range', { min: formatCurrency(data.creditLimit), max: formatCurrency(max) })
                   : code === 'RESOURCE_NOT_FOUND' || code === 'FORBIDDEN'

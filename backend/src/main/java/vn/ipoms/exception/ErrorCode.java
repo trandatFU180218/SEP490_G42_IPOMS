@@ -51,14 +51,18 @@ public enum ErrorCode {
     ORDER_NOT_READY(HttpStatus.CONFLICT, "ERR-ORDER-NOT-READY"),
     SETUP_LOCKED(HttpStatus.CONFLICT, "ERR-SETUP-LOCKED"),
     SETUP_INCOMPLETE(HttpStatus.BAD_REQUEST, "ERR-SETUP-INCOMPLETE"),
+    NO_SUGGESTED_BLANK(HttpStatus.BAD_REQUEST, "ERR-NO-SUGGESTED-BLANK"),
     // args: {0} jobNo
     JOB_NUMBER_IN_USE(HttpStatus.CONFLICT, "MSG-LL-03"),
     ORDER_QUANTITY_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-38"),
+    LENS_NOT_AVAILABLE(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-46"),
     // args: {0} line number. TODO(CHECK): no SRS message code yet.
     MIRROR_COLOR_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-MIRROR-COLOR-REQUIRED"),
     // args: {0} eye, {1} |SPH| + |CYL|, {2} limit, {3} lens type, {4} index, {5} service name
     OVER_LIMIT_CONFIRMATION_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-06"),
     STALE_DATA(HttpStatus.CONFLICT, "ERR-STALE-DATA"),
+    SURFACE_NOT_FINISHED(HttpStatus.CONFLICT, "ERR-SURFACE-NOT-FINISHED"),
+    JOB_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-JOB-STATE-CHANGED"),
     DEFAULT_ROLE_IMMUTABLE(HttpStatus.CONFLICT, "ERR-DEFAULT-ROLE-IMMUTABLE"),
     INVALID_ROLE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-ROLE-BASE"),
     ROLE_PERMISSION_OUTSIDE_BASE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-ROLE-PERMISSION-OUTSIDE-BASE"),
@@ -80,13 +84,26 @@ public enum ErrorCode {
     CATALOG_IMPORT_HAS_ERRORS(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-CATALOG-IMPORT-HAS-ERRORS"),
     FILE_STORAGE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "ERR-FILE-STORAGE"),
     EXCEL_PROCESSING_ERROR(HttpStatus.BAD_REQUEST, "ERR-EXCEL-PROCESSING"),
+    /** The start date is later than the end date. */
+    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "MSG-CM-39"),
+    /** UC-LL-11 Exc 5.2: worker statistics cover at most 12 months. */
+    REPORT_RANGE_TOO_LONG(HttpStatus.BAD_REQUEST, "ERR-REPORT-RANGE-TOO-LONG"),
     EXPORT_NO_DATA(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-AC-30"),
     EXPORT_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-AC-31"),
     EXPORT_FILE_CREATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MSG-AC-32"),
     NO_CHANGES(HttpStatus.BAD_REQUEST, "ERR-NO-CHANGES"),
     DEALER_STATUS_NOT_ALLOWED(HttpStatus.CONFLICT, "ERR-DEALER-STATUS-NOT-ALLOWED"),
+    /** UC-AC-14 Exc 7.4: the Director rejected the dealer meanwhile; shown as MSG-CM-24. */
+    DEALER_REJECTED(HttpStatus.CONFLICT, "MSG-CM-24"),
+    /** UC-AC-14 precondition: the dealer code is no longer provisional (already Verified). */
+    DEALER_CODE_VERIFIED(HttpStatus.CONFLICT, "ERR-DEALER-CODE-VERIFIED"),
     INVALID_SALES_EMPLOYEE(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-INVALID-SALES-EMPLOYEE"),
-    CREDIT_REQUEST_STATE_CHANGED(HttpStatus.CONFLICT, "ERR-CREDIT-REQUEST-STATE-CHANGED"),
+    /** UC-AC-07 Exc 5.1: decided by another user or closed by the system; args: object, status, user, time. */
+    CREDIT_REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "MSG-AC-22"),
+    /** UC-AC-07 Exc 5.2: the held order was cancelled, returned or released; the request is closed. args: order code, status. */
+    CREDIT_REQUEST_ORDER_NOT_HELD(HttpStatus.CONFLICT, "MSG-AC-24"),
+    /** GBR-AC-04: a raise is approved only for an Active dealer; shown as MSG-CM-24. */
+    CREDIT_REQUEST_DEALER_NOT_ACTIVE(HttpStatus.CONFLICT, "MSG-CM-24"),
     AMOUNT_ABOVE_DEBT(HttpStatus.CONFLICT, "MSG-SL-18"),
     BANK_ACCOUNT_NOT_SET(HttpStatus.CONFLICT, "MSG-SL-21"),
     PAYMENT_EVIDENCE_REQUIRED(HttpStatus.BAD_REQUEST, "MSG-CM-02"),

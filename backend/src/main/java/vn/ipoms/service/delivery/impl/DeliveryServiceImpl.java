@@ -41,6 +41,7 @@ import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.delivery.DeliveryService;
 import vn.ipoms.service.order.OrderStateMachineService;
 import vn.ipoms.service.production.CancelledOrderLine;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.warranty.WarrantyTicketService;
 import vn.ipoms.service.finance.PrepaymentAllocationService;
 import vn.ipoms.util.DateTimeUtils;
@@ -145,12 +146,12 @@ public class DeliveryServiceImpl implements DeliveryService {
      */
     private void requireDeliverable(OrderItem item, OrderStatusCode orderStatus) {
         List<JobLens> lenses = jobLensRepository.findByProductionJobOrderItemId(item.getId());
-        List<JobLens> active = lenses.stream().filter(lens -> lens.getProductionJob().isJobActive()).toList();
+        List<JobLens> effective = StageExecutionPolicy.effectiveLenses(lenses);
         if (CancelledOrderLine.isCancelled(lenses)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
         if (orderStatus != OrderStatusCode.READY_TO_DELIVERY
-                && (active.isEmpty() || !active.stream().allMatch(lens -> DELIVERABLE_LENS.contains(lens.getLensStatus())))) {
+                && (effective.isEmpty() || !effective.stream().allMatch(lens -> DELIVERABLE_LENS.contains(lens.getLensStatus())))) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
     }
@@ -220,7 +221,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         for (RxOrder order : orders) {
             Long orderId = order.getId();
             OrderStatusCode settled = settleOrderStatus(orderId, "Shipment successfully delivered",
-                    "Shipment delivered; pairs of a failed shipment are still to be sent", confirmedByUserId);
+                    "Shipment delivered; some pairs are still to be sent", confirmedByUserId);
             if (settled != OrderStatusCode.SUCCESS_DELIVERY) {
                 continue;
             }
@@ -257,17 +258,20 @@ public class DeliveryServiceImpl implements DeliveryService {
 
     /**
      * UC-CS-03 / DR-13: order status after a delivery result. Every pair delivered (cancelled lines excluded) → Success
-     * Delivery; otherwise another delivery still on the way → On Delivering; otherwise (pairs of a failed delivery left)
-     * → Fail Delivery. Same status → no change. Returns the status of the order after the call.
+     * Delivery; otherwise another delivery still on the way → On Delivering; otherwise pairs of a failed delivery left
+     * → Fail Delivery; otherwise the pairs left were never sent → On Delivering (Step 10.1). Same status → no change.
+     * Returns the status of the order after the call.
      */
     private OrderStatusCode settleOrderStatus(Long orderId, String deliveredReason, String notDeliveredReason,
             Long actorUserId) {
         OrderStatusCode target;
         String reason;
-        if (undeliveredLineIds(orderId).isEmpty()) {
+        List<Long> undelivered = undeliveredLineIds(orderId);
+        if (undelivered.isEmpty()) {
             target = OrderStatusCode.SUCCESS_DELIVERY;
             reason = deliveredReason;
-        } else if (deliveryItemRepository.countDeliveriesByOrderIdAndStatus(orderId, DeliveryStatus.ON_DELIVERING) > 0) {
+        } else if (deliveryItemRepository.countDeliveriesByOrderIdAndStatus(orderId, DeliveryStatus.ON_DELIVERING) > 0
+                || !deliveryItemRepository.existsByOrderItemIdInAndDeliveryStatus(undelivered, DeliveryStatus.FAILED)) {
             target = OrderStatusCode.ON_DELIVERING;
             reason = notDeliveredReason;
         } else {

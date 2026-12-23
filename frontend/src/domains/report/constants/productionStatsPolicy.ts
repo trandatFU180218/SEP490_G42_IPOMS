@@ -5,9 +5,12 @@ import { formatNumber, formatPercent } from '@/utils/format'
 export * from '@/constants/productionStatsRules'
 
 /** A figure of one period: a count, or a rate in % (null = nothing to compute from). */
-export type FigureKey = 'lenses' | 'batches' | 'remakes' | 'yield' | 'time' | 'fastScans' | 'ngQty' | 'defectRate' | 'produced'
-export const FIGURE_METRIC: Record<FigureKey, ProductionMetric> = {
-  lenses: 'output', batches: 'output', remakes: 'remakes', yield: 'yield', time: 'time', fastScans: 'fast', ngQty: 'ng', defectRate: 'ng', produced: 'produced',
+export type FigureKey = 'lenses' | 'batches' | 'original' | 'rework' | 'remakes' | 'yield' | 'time' | 'fastScans' | 'ngQty'
+  | 'attributedDefects' | 'defectRate' | 'produced'
+/** Source records behind a figure; null = no stage-record list (attributed defects come from defect reports). */
+export const FIGURE_METRIC: Record<FigureKey, ProductionMetric | null> = {
+  lenses: 'output', batches: 'output', original: 'original', rework: 'rework', remakes: 'remakes', yield: 'yield', time: 'time',
+  fastScans: 'fast', ngQty: 'ng', attributedDefects: null, defectRate: 'ng', produced: 'produced',
 }
 
 export function figureValue(figures: ProductionFigures, key: FigureKey): number | null {

@@ -1,4 +1,4 @@
-import { http } from '@/services/apiClient'
+import { apiClient, http } from '@/services/apiClient'
 import type { PageResponse } from '@/types/api'
 import type {
   DefectCodeFilter,
@@ -46,6 +46,10 @@ export const defectApi = {
   /** Lab Leader: defect reports waiting for a decision, and the decision log (UC-LL-04/06/08). */
   getDefectReports: ({ statusCodes, ...filter }: DefectReportFilter) =>
     http.get<PageResponse<DefectReportDetailDto>>('/defect-reports', { params: { ...filter, statusCodes: statusCodes?.join(',') } }),
+  // GET /api/v1/defect-reports/{id}/photos/{photoId} | KHỚP BE | UC-QC-04
+  /** File of one defect photo, read with the token as a Blob. */
+  getPhoto: async (reportId: number, photoId: number): Promise<Blob> =>
+    (await apiClient.get<Blob>(`/defect-reports/${reportId}/photos/${photoId}`, { responseType: 'blob' })).data,
   // POST /api/v1/defect-reports/{reportId}/disposition | KHỚP BE | UC-LL-05, GBR-LL-18, GBR-CM-26, GBR-LL-21
   /**
    * Lab Leader decision: new blank, correct the same lens, or reject. The server sets the JOB state.

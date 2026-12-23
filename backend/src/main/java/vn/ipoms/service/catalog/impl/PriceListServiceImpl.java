@@ -124,12 +124,17 @@ public class PriceListServiceImpl implements PriceListService {
         repository.saveAll(due);
     }
 
+    /**
+     * Also run by the nightly job, where nobody is signed in: the prices are recorded as changed by the person who
+     * published the list, or by nobody when the list has no publisher.
+     */
     private void applyPrices(PriceList list) {
+        Long publisherId = list.getPublishedBy() == null ? null : list.getPublishedBy().getId();
         for (PriceListItem item : list.getItems()) {
             if (item.getLensProduct() != null) {
                 item.getLensProduct().setRetailPricePair(item.getRetailPricePair());
                 item.getLensProduct().setRetailPricePiece(item.getRetailPricePiece());
-                item.getLensProduct().setUpdatedBy(currentUserId());
+                item.getLensProduct().setUpdatedBy(publisherId);
                 lensProductRepository.save(item.getLensProduct());
             } else if (item.getAdditionalService() != null) {
                 var service = item.getAdditionalService();
@@ -141,7 +146,7 @@ public class PriceListServiceImpl implements PriceListService {
                             : item.getRetailPricePiece();
                 };
                 service.setRetailPrice(price);
-                service.setUpdatedBy(currentUserId());
+                service.setUpdatedBy(publisherId);
                 additionalServiceRepository.save(service);
             }
         }

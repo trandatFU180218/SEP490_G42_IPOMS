@@ -32,6 +32,7 @@ import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.service.production.JobOperationService;
+import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.production.WorkerStationService;
 import vn.ipoms.service.quality.QcInspectionService;
 
@@ -171,8 +172,8 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse startJob(Long id, Long userId) {
-        Long employeeId = resolveEmployeeId(userId);
-        workerStationService.startJob(id, employeeId);
+        requireEmployeeOf(userId);
+        workerStationService.startJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return mapToJobResponse(updated);
@@ -181,8 +182,8 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse completeJob(Long id, Long userId) {
-        Long employeeId = resolveEmployeeId(userId);
-        workerStationService.completeJob(id, employeeId);
+        requireEmployeeOf(userId);
+        workerStationService.completeJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
         return mapToJobResponse(updated);
@@ -191,8 +192,8 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse qcPass(Long id, Long userId, Map<String, Object> body) {
-        Long employeeId = resolveEmployeeId(userId);
-        ProductionJob updated = qcInspectionService.passJobQc(id, employeeId, body);
+        Employee inspector = requireEmployeeOf(userId);
+        ProductionJob updated = qcInspectionService.passJobQc(id, inspector.getId(), body);
         return mapToJobResponse(updated);
     }
 
@@ -226,14 +227,15 @@ public class JobOperationServiceImpl implements JobOperationService {
         return responses;
     }
 
-    private Long resolveEmployeeId(Long userId) {
-        Employee employee = employeeRepository.findByUserId(userId)
-                .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
-        return employee != null ? employee.getId() : 1L;
+    /** The employee linked to the signed-in account; an account without one may not record factory work. */
+    private Employee requireEmployeeOf(Long userId) {
+        return employeeRepository.findByUserId(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
     }
 
     private JobResponse mapToJobResponse(ProductionJob job) {
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
         StageExecution current = executions.stream()
                 .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
@@ -254,12 +256,17 @@ public class JobOperationServiceImpl implements JobOperationService {
         }
 
         List<JobLens> jobLenses = jobLensRepository.findByProductionJobId(job.getId());
-        boolean hasWaitingQc1 = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC1);
-        boolean hasWaitingQc2 = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
-        boolean hasConfirmedFail = jobLenses.stream()
+        List<JobLens> activeJobLenses = jobLenses.stream()
+                .filter(StageExecutionPolicy::isActionableLens)
+                .toList();
+        List<JobLens> statusSourceLenses = activeJobLenses.isEmpty() ? jobLenses : activeJobLenses;
+        boolean hasWaitingQc1 = statusSourceLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC1);
+        boolean hasWaitingQc2 = statusSourceLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
+        boolean hasConfirmedFail = statusSourceLenses.stream()
                 .anyMatch(l -> l.getLensStatus() == LensStatus.FAIL_1 || l.getLensStatus() == LensStatus.FAIL_2);
         boolean hasCancelled = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.CANCELLED);
-        boolean hasRemade = jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REMADE);
+        boolean hasRemade = activeJobLenses.isEmpty()
+                && jobLenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.REMADE);
 
         List<DefectReport> defectReports = defectReportRepository
                 .findByProductionJobIdOrderByReportedAtDesc(job.getId());
@@ -300,9 +307,16 @@ public class JobOperationServiceImpl implements JobOperationService {
                 .name(current.getWorker().getFullName())
                 .build() : null;
 
-        List<String> eyes = job.getOrderItem() != null && job.getOrderItem().getEyes() != null
-                ? job.getOrderItem().getEyes().stream().map(e -> e.getSide() != null ? e.getSide().name() : "L").toList()
-                : List.of("R", "L");
+        List<String> eyes = !jobLenses.isEmpty()
+                ? jobLenses.stream()
+                        .map(l -> l.getOrderEye() != null && l.getOrderEye().getSide() != null
+                                ? l.getOrderEye().getSide().name()
+                                : "L")
+                        .distinct()
+                        .toList()
+                : (job.getOrderItem() != null && job.getOrderItem().getEyes() != null
+                        ? job.getOrderItem().getEyes().stream().map(e -> e.getSide() != null ? e.getSide().name() : "L").toList()
+                        : List.of("R", "L"));
 
         String lensName = job.getOrderItem() != null && job.getOrderItem().getLensProduct() != null
                 ? job.getOrderItem().getLensProduct().getNameDaisy()
@@ -420,7 +434,8 @@ public class JobOperationServiceImpl implements JobOperationService {
 
     private JobDetailResponse mapToJobDetailResponse(ProductionJob job) {
         JobResponse base = mapToJobResponse(job);
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        List<StageExecution> executions = StageExecutionPolicy.latestBySeq(
+                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
 
         List<JobPrescriptionEyeResponse> prescription = new ArrayList<>();
         if (job.getOrderItem() != null && job.getOrderItem().getEyes() != null) {
@@ -454,6 +469,7 @@ public class JobOperationServiceImpl implements JobOperationService {
         List<Long> routeStageIds = executions.stream()
                 .filter(e -> e.getStage() != null)
                 .map(e -> e.getStage().getId())
+                .distinct()
                 .toList();
 
         String blankCode = jobLensRepository.findByProductionJobId(job.getId()).stream()

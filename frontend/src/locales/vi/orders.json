@@ -101,7 +101,9 @@
       "designName": "Thiết kế",
       "visualPriorityName": "Vùng nhìn",
       "coatingName": "Lớp phủ",
-      "polarxName": "Đổi màu / Polar X",
+      "polarxName": "Đổi màu/Polar X",
+      "polarxNote": "mặc định mạ Hydro Diamond",
+      "notAvailable": "Mặt hàng này không kinh doanh",
       "colorName": "Màu tròng",
       "search": "Tìm tên / mã tròng",
       "quickChoose": "Chọn nhanh sản phẩm",
@@ -111,10 +113,10 @@
     "eye": {
       "title": "Thông số mắt",
       "side": "Mắt (Eye)",
-      "sph": "Độ cầu (SPH)",
-      "cyl": "Độ loạn (CYL)",
-      "axis": "Trục (AXIS)",
-      "addPower": "Độ lão (ADD)",
+      "sph": "Độ cầu\n(SPH)",
+      "cyl": "Độ loạn\n(CYL)",
+      "axis": "Trục\n(AXIS)",
+      "addPower": "Độ lão\n(ADD)",
       "pdFar": "PD xa",
       "pdNear": "PD gần",
       "decentration": "Lệch tâm (Decentration)",
@@ -139,16 +141,16 @@
     "frame": {
       "title": "Gọng và lắp kính",
       "frameType": "Loại gọng",
-      "a": "A · Rộng gọng (mm)",
-      "b": "B · Cao gọng (mm)",
-      "c": "C · Cầu gọng (mm)",
-      "d": "D · Đường chéo (mm)",
-      "fhR": "FH (R) · Cao lắp (mm)",
-      "fhL": "FH (L) · Cao lắp (mm)",
-      "bvd": "BVD (mm)",
-      "pantoscopicTilt": "Panto (°)",
-      "zTilt": "Z-tilt (°)",
-      "lensShape": "Kiểu dáng gọng"
+      "a": "A - Chiều rộng gọng\n(mm)",
+      "b": "B - Chiều cao gọng\n(mm)",
+      "c": "C - Cầu gọng\n(mm)",
+      "d": "D - Đường chéo lớn nhất\n(mm)",
+      "fhR": "FH - Chiều cao lắp tròng\nMP (R): mm",
+      "fhL": "FH - Chiều cao lắp tròng\nMT (L): mm",
+      "bvd": "BVD - Khoảng cách đỉnh (mm)",
+      "pantoscopicTilt": "Panto - Độ nghiêng tròng (Độ)",
+      "zTilt": "Ztilt - Độ cong khung (Độ)",
+      "lensShape": "Kiểu dáng gọng kính"
     },
     "frameTypes": {
       "FULL_RIM": "Khung nguyên",
@@ -162,14 +164,17 @@
       "density": "Độ đậm (%)",
       "none": "Không nhuộm",
       "notAvailable": "Tròng {{feature}} không nhuộm màu.",
-      "type": "Kiểu nhuộm",
+      "type": "Nhuộm màu (Tinting)",
       "colorHint": "VD: Grey / TINT-001",
       "types": {
         "__none__": "Không nhuộm",
-        "SOLID": "Một màu (Solid)",
-        "GRADIENT": "Chuyển sắc (Gradient)",
-        "SAMPLE": "Theo mẫu gửi nhà máy",
-        "PHOTO": "Theo ảnh gửi nhà máy"
+        "SOLID": "1 Màu (Solid)",
+        "GRADIENT": "2 Màu (Gradient)",
+        "SAMPLE": "Theo mẫu màu gửi về nhà máy",
+        "PHOTO": "Theo ảnh chụp qua nhóm đặt hàng"
+      },
+      "typeNotes": {
+        "SAMPLE": "ảnh gửi trực tiếp cho bộ phận nhận đơn"
       }
     },
     "tintColors": {
@@ -285,7 +290,9 @@
     "configProgress": "Chọn theo thứ tự từ trên xuống; mục chỉ còn một lựa chọn được tự điền.",
     "resetConfig": "Chọn lại cấu hình",
     "tintBlocked": "Không áp dụng khi đã chọn Đổi màu",
-    "selectTint": "Chọn nhuộm màu",
+    "selectTint": "– Chọn nhuộm màu –",
+    "selectFrameType": "– Chọn loại gọng –",
+    "selectLensShape": "– Chọn kiểu dáng –",
     "solidOnly": "Chỉ áp dụng cho Solid/Gradient",
     "affectedEyes": "{{count}} mắt vượt giới hạn",
     "serviceRetailNote": "Giá thanh toán do hệ thống xử lý khi lưu đơn.",
@@ -338,7 +345,7 @@
       "SMART_MCOMP": "Tự tính theo số mắt vượt Mcomp khi chọn SMART THIN: 1.60 dưới -20; 1.67 dưới -22; 1.74 dưới -24. Tự chọn thêm dịch vụ vượt thông số kỹ thuật.",
       "BLUE_RELAX": "Chỉ áp dụng khi đã chọn tính năng tròng đổi màu.",
       "OVER_LIMIT": "Chỉ chọn khi SPH, CYL hoặc Mcomp vượt giới hạn. Tính 275.000 VNĐ/mắt vượt, không tính theo số lỗi.",
-      "RUSH": "Phí 500.000 VNĐ/đơn, không áp dụng chiết khấu. Cộng nguyên phí sau chiết khấu."
+      "RUSH": "Phí 500.000 VNĐ/đơn. Chiết khấu theo % tính cả phí này; nhập tổng theo số tiền thì cộng nguyên phí."
     },
     "steps": {
       "general": "Thông tin chung",
@@ -361,14 +368,14 @@
       "AMOUNT": "Tự nhập tổng tiền sau chiết khấu",
       "GIFT": "Hàng tặng (giá 0)"
     },
-    "netAmount": "Tổng tiền đơn sau chiết khấu",
+    "netAmount": "Tiền tròng + dịch vụ sau chiết khấu (chưa gồm phí theo đơn)",
     "giftLabel": "Giá kinh doanh",
     "giftValue": "Hàng tặng: 0 ₫",
     "orderTotal": "Tổng sau chiết khấu (ước tính)",
     "equivalentDiscount": "Chiết khấu tương đương",
     "discountRange": "Chiết khấu phải là số từ 0 đến 100, tối đa 2 số lẻ.",
     "netAmountInvalid": "Nhập tổng tiền là số nguyên đồng, không âm.",
-    "netAboveRetail": "Tổng sau chiết khấu không được lớn hơn tổng giá lẻ ({{amount}}).",
+    "netAboveRetail": "Số tiền sau chiết khấu không được lớn hơn giá lẻ của tròng + dịch vụ ({{amount}}).",
     "discountReasonTitle": "Chiết khấu vượt mức cho phép",
     "discountReason": "Lý do chiết khấu đặc biệt",
     "discountReasonMessage": "Chiết khấu {{percent}}% vượt mức chiết khấu mặc định của đại lý. Vui lòng nhập lý do; đơn sẽ được gửi cho Giám đốc duyệt.",
@@ -399,8 +406,8 @@
       "taxCode": "Nhập mã số thuế",
       "address": "Nhập địa chỉ nhận hàng",
       "corridorHelp": "Số nguyên từ 0 đến 127 (mm).",
-      "tilt": "VD: 8",
-      "bvd": "VD: 12.0",
+      "tilt": "Độ",
+      "bvd": "mm",
       "mirror": "VD: Xanh dương",
       "mirrorOnly": "Chọn dịch vụ tráng gương để nhập",
       "daisy": "Nhập mã dịch vụ",
@@ -412,6 +419,7 @@
     }
   },
   "detail": {
+    "tabDetail": "Chi tiết đơn",
     "timeline": {
       "title": "Tiến độ sản xuất",
       "done": "Hoàn thành",
@@ -516,6 +524,7 @@
     "title": "Sửa đơn {{code}}",
     "description": "Sửa các thông tin CS yêu cầu rồi gửi lại. Mã đơn, ngày đặt, đại lý, chi nhánh và Sales không đổi được.",
     "backToOrder": "Về chi tiết đơn",
+    "salesDiscountOnly": "Đơn có chiết khấu riêng do Sales nhập, tài khoản đại lý không gửi lại được. Liên hệ Sales phụ trách để sửa và gửi lại đơn.",
     "notReturned": "Đơn {{code}} không sửa được nữa vì đang ở trạng thái {{status}}.",
     "resubmit": "Gửi lại đơn",
     "resubmitted": "Đã gửi lại đơn {{code}}.",
@@ -540,6 +549,7 @@
     "changeDealerConfirm": "Đổi đại lý",
     "dealerCode": "Mã đại lý",
     "dealerCodePlaceholder": "Nhập đầy đủ mã đại lý",
+    "clearDealerCode": "Xoá mã đại lý",
     "dealerCodeHint": "Gõ đúng và đủ mã đại lý bạn phụ trách, rồi chọn để điền thông tin.",
     "dealerSearching": "Đang tìm đại lý…",
     "dealerNotFound": "Không tìm thấy đại lý có mã này trong danh sách bạn phụ trách.",
@@ -604,6 +614,15 @@
     },
     "urgentYes": "Gấp",
     "urgentNo": "Thường"
+  },
+  "withdraw": {
+    "action": "Rút đơn",
+    "title": "Rút đơn {{code}}",
+    "message": "Rút đơn {{code}}? Đơn sẽ chuyển sang Đã hủy và không khôi phục được.",
+    "reason": "Lý do rút đơn",
+    "reasonRequired": "Vui lòng nhập lý do rút đơn.",
+    "back": "Quay lại",
+    "done": "Đã rút đơn {{code}}."
   },
   "recall": {
     "title": "Yêu cầu thu hồi đơn {{code}}",

@@ -65,6 +65,8 @@ export const SENDABLE_ITEM_STATES = ['NOT_SENT', 'FAILED'] as const
 
 /** UC-DE-13 / GBR-DE-12: a returned order can be edited and resubmitted only while it is "Returned for Clarification". */
 export const EDITABLE_RETURNED_STATUS: OrderStatus = 'RETURNED'
+/** GBR-DE-12: reason of the entrant who withdraws a returned order, required. */
+export const WITHDRAW_REASON_MAX = 255
 
 /**
  * Business price of an order placed by a Sales (UC-DE-01 flow 1.1, GBR-CM-15/19):
@@ -85,12 +87,24 @@ export const DISCOUNT_REASON_MAX = 255
 /** Upper bound of a money amount on the order (Zenoptic businessPricing: 9,999,999,999.99 VND). */
 export const ORDER_AMOUNT_MAX = 9_999_999_999
 
-/** Order total and equivalent discount % (2 decimals) of a Sales order from its retail total (GBR-CM-15). */
-export function salesOrderTotal(mode: BusinessPriceMode, retailTotal: number, value: number | null): { total: number; discountPercent: number } {
+/**
+ * Order total and equivalent discount % (2 decimals) of a Sales order, as RxOrderServiceImpl.calculateTotal (develop 86b6907):
+ * - PERCENT: the % applies to the whole retail total, order-level fees (e.g. rush fee) included;
+ * - AMOUNT: the amount is the lenses + line services after discount (at most their retail total); order-level fees are
+ *   added in full and the % is counted on the retail total without them.
+ * `retailTotal` includes the order-level fees, `orderFee` is their sum.
+ */
+export function salesOrderTotal(
+  mode: BusinessPriceMode,
+  retailTotal: number,
+  value: number | null,
+  orderFee = 0,
+): { total: number; discountPercent: number } {
   if (mode === 'GIFT') return { total: 0, discountPercent: 100 }
   if (mode === 'AMOUNT') {
-    const total = value ?? retailTotal
-    return { total, discountPercent: retailTotal > 0 ? Math.round((1 - total / retailTotal) * 10000) / 100 : 0 }
+    const base = retailTotal - orderFee
+    const subtotal = value ?? base
+    return { total: subtotal + orderFee, discountPercent: base > 0 ? Math.round((1 - subtotal / base) * 10000) / 100 : 0 }
   }
   const percent = value ?? 0
   return { total: Math.round(retailTotal * (1 - percent / 100)), discountPercent: percent }

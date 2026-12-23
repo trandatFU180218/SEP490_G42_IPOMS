@@ -34,6 +34,8 @@ interface QcReportFormProps {
   arCoated: boolean
   /** Eye fixed by the per-eye QC results (the FAIL eyes); the picker is then read only. */
   fixedEye?: DefectEye
+  /** UC-QC-02 (MSG-QC-04): responsible worker is required for QC defect reports; optional for worker reports (GBR-QC-07). */
+  requireResponsible?: boolean
   /** Photos are attached when creating the report. */
   allowPhotos: boolean
   submitLabel: string
@@ -51,7 +53,7 @@ interface QcReportFormProps {
  * qc_recommendation REWORK / REMAKE required (GBR-QC-09, the Lab Leader decides); photos optional (GBR-QC-08).
  */
 export function QcReportForm(props: QcReportFormProps) {
-  const { stages, suggestResponsible, initial, arCoated, fixedEye, allowPhotos, submitLabel, isPending, error, failureCount, onSubmit, onCancel } = props
+  const { stages, suggestResponsible, initial, arCoated, fixedEye, requireResponsible = false, allowPhotos, submitLabel, isPending, error, failureCount, onSubmit, onCancel } = props
   const { t } = useTranslation('quality')
   const { t: tc } = useTranslation()
   const errorMessage = useApiErrorMessage()
@@ -78,6 +80,7 @@ export function QcReportForm(props: QcReportFormProps) {
     code: codeId === null ? 'defect.validation.codeRequired' : null,
     eye: eye === null ? 'defect.validation.eyeRequired' : null,
     origin: originStageId === null ? 'qc.validation.originRequired' : null,
+    responsible: requireResponsible && responsibleId === null ? 'qc.validation.responsibleRequired' : null,
     description: description.length > DESCRIPTION_MAX_LENGTH ? 'defect.validation.descriptionTooLong' : null,
     recommendation: rec === null || (arCoated && rec === DISPOSITION.REWORK) ? 'qc.validation.recommendationRequired' : null,
   }
@@ -135,7 +138,10 @@ export function QcReportForm(props: QcReportFormProps) {
         selectedKey={responsibleId !== null ? String(responsibleId) : null}
         onSelectionChange={next => setResponsibleId(next == null ? null : Number(next))}
         onInputChange={text => { if (!text.trim()) setResponsibleId(null) }}>
-        <Label id="qc-responsible-label">{t('defect.responsible')}</Label>
+        <Label id="qc-responsible-label">
+          {t('defect.responsible')}
+          {requireResponsible && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}
+        </Label>
         <ComboBox.InputGroup>
           <Input placeholder={t('defect.choose')} />
           <ComboBox.Trigger />
@@ -151,6 +157,7 @@ export function QcReportForm(props: QcReportFormProps) {
           </ListBox>
         </ComboBox.Popover>
       </ComboBox>
+      {show('responsible') && <p role="alert" className="text-sm text-destructive">{show('responsible')}</p>}
       {employees.error && <p role="alert" className="text-xs text-destructive">{errorMessage(employees.error)}</p>}
       <p className="text-xs text-muted-foreground">{t('qc.suggestHint')}</p>
     </div>

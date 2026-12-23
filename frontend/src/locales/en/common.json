@@ -21,6 +21,7 @@
   "underConstructionDescription": "Content will appear here when this feature is available.",
   "errors": {
     "STALE_DATA": "The data has changed. Please reload the page and try again.",
+    "SURFACE_NOT_FINISHED": "Stage 2 of this eye is not finished.",
     "WARRANTY_OLD_LENS_REQUIRED_FOR_FREE": "This lens already has an earlier warranty request. It can be approved free of charge only after the old lens is received at the lab.",
     "OPTIMISTIC_LOCK": "Someone else changed this record. Please reload the page and try again.",
     "NETWORK_ERROR": "Unable to connect to the server. Please try again.",
@@ -49,6 +50,12 @@
     "BLANK_NOT_SUGGESTED": "The selected blank is not suggested for this lens.",
     "SETUP_INCOMPLETE": "Complete the JOB number, blank and route of every lens pair.",
     "JOB_STATE_CHANGED": "The JOB status changed. The list was reloaded; please try again.",
+    "RECALL_PRODUCTION_STARTED": "The order is already in production and can no longer be recalled. Please contact CS for support.",
+    "RECALL_ALREADY_PENDING": "The order already has a recall request in progress.",
+    "ORDER_STATUS_CHANGE_NOT_ALLOWED": "This action is not allowed in the current status of the order. Please reload the order.",
+    "WARRANTY_REQUEST_UPDATE_NOT_ALLOWED": "This warranty request has changed and can no longer be updated. Please reload the request.",
+    "ORDER_QUANTITY_REQUIRED": "At least one eye must have a quantity greater than 0.",
+    "LENS_NOT_AVAILABLE": "This item is not available",
     "JOB_OWNER_ONLY": "Only the worker who started this stage can complete it.",
     "AR_COATED_ONCE": "This lens has already been AR-coated and cannot be coated again.",
     "BATCH_NOT_ALLOWED": "The selected JOBs cannot be processed as one batch.",
@@ -84,7 +91,7 @@
     "SERVICE_PROTECTED": "The over-limit processing service is required and cannot be deactivated or deleted.",
     "QC_STEP_REQUIRED": "QC steps are mandatory and cannot be deactivated.",
     "DEFECT_CODE_USED": "The defect code has been used: only its name can change. Deactivate it and add a new code.",
-    "PARAMETER_AFFECTS_DEALERS": "Some dealers are outside the new limit.",
+    "PARAMETER_AFFECTED_DEALERS_CONFIRMATION_REQUIRED": "Some dealers are outside the new limit.",
     "UNAUTHORIZED": "Your session has expired. Please sign in again.",
     "INVALID_TOKEN": "Your session is not valid. Please sign in again.",
     "BAD_REQUEST": "The request is not valid. Please check the information.",
@@ -96,7 +103,9 @@
     "INTERNAL_ERROR": "The server ran into an error. Please try again later.",
     "CREDIT_REQUEST_PENDING": "The dealer already has a pending credit limit request.",
     "RECALL_PENDING": "The order has a recall request waiting for CS.",
-    "CREDIT_REQUEST_STATE_CHANGED": "This credit request has already been decided or is no longer pending (the order is no longer on hold). The page has been reloaded.",
+    "CREDIT_REQUEST_ALREADY_DECIDED": "This credit request has already been decided or closed by another user. The page has been reloaded.",
+    "CREDIT_REQUEST_ORDER_NOT_HELD": "The order is no longer on hold. The request has been closed.",
+    "CREDIT_REQUEST_DEALER_NOT_ACTIVE": "The record does not exist or you do not have access to it.",
     "ORDER_NOT_FOUND": "Order not found.",
     "JOB_NOT_FOUND": "JOB not found.",
     "CHANGE_REQUEST_PENDING": "This order has a pending change request. Production cannot start until CS decides.",
@@ -104,12 +113,15 @@
     "ORDER_STATUS_CHANGED": "The order status has changed. The screen has been refreshed.",
     "ROUTE_IN_USE": "The route is the only route of a coating. Move the coating to another route first.",
     "EXPORT_NO_DATA": "There is no data to export for the selected filters.",
+    "INVALID_DATE_RANGE": "The start date cannot be later than the end date.",
+    "REPORT_RANGE_TOO_LONG": "Worker statistics cover at most 12 months. Please narrow the date range.",
     "EXPORT_LIMIT_EXCEEDED": "The export contains too many rows. Narrow the filters and try again.",
     "EXPORT_FILE_CREATION_FAILED": "The file could not be created. Please try again.",
     "PAYMENT_REQUEST_STATE_CHANGED": "The payment request has changed status. Please reload the page.",
     "PAYMENT_EVIDENCE_NOT_ACCEPTED": "Evidence can no longer be submitted for this payment request because its status has changed. Please reload the page.",
-    "PAYMENT_SELF_DECISION": "The person who recorded the payment cannot confirm or reject it.",
+    "PAYMENT_SELF_DECISION": "The person who submitted the evidence cannot confirm or reject the payment.",
     "DEALER_CODE_VERIFIED": "The dealer code is already verified. Please reload the page.",
+    "DEALER_REJECTED": "The record does not exist or you do not have access to it.",
     "DEALER_STATUS_NOT_ALLOWED": "The dealer is no longer in a status that allows this action.",
     "MIRROR_COLOR_REQUIRED": "Please enter the mirror colour for the mirror coating service.",
     "ORDER_ON_HOLD": "The order is on hold for a credit or discount request. Resolve that request first."
@@ -158,5 +170,6 @@
   "datePicker": {
     "open": "Open calendar for {{field}}"
   },
-  "noValue": "None"
+  "noValue": "None",
+  "search": "Search"
 }

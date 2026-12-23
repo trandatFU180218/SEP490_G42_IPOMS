@@ -208,8 +208,10 @@ function WarrantyOrderForm({ request, onClose }: { request: WarrantyRequestDetai
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Description>
-              {question.kind === 'credit' ? t('chargeable.creditAsk') : t('chargeable.overLimitAsk', { detail: question.detail ?? '' })}
+              {question.kind === 'credit' ? t('chargeable.creditAsk') : t('chargeable.overLimitAsk')}
             </Alert.Description>
+            {/* MSG-CM-06 carries the figures (eye, |SPH| + |CYL|, limit) in the server's language: shown as a technical detail, as in the RX form. */}
+            {question.kind === 'overLimit' && question.detail && <p className="mt-2 text-xs text-muted">{question.detail}</p>}
           </Alert.Content>
         </Alert>
       )}

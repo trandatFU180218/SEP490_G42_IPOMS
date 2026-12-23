@@ -101,8 +101,12 @@ export const toTechnicalLimitAdmin = (row: TechnicalLimitDto): TechnicalLimitAdm
   isActive: row.active, version: row.version,
 })
 
-/** GET /technical-limits returns one list: lens type, index and paging are applied here. */
+/**
+ * GET /technical-limits returns one list: lens type, index and paging are applied here. For the Admin the BE also returns
+ * the soft-deleted rows (active = false); there is no reactivation, so they are left out like deleted records.
+ */
 export const toTechnicalLimitPage = (rows: TechnicalLimitDto[], filter: TechnicalLimitFilter) => pageOf(rows
+  .filter(row => row.active)
   .filter(row => filter.lensTypeId == null || row.lensTypeId === filter.lensTypeId)
   .filter(row => filter.refractiveIndexId == null || row.refractiveIndexId === filter.refractiveIndexId)
   .map(toTechnicalLimitAdmin), filter.page, filter.size)

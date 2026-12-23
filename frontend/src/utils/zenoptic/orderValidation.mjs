@@ -10,6 +10,9 @@ const phonePattern = /^[0-9+ ]{8,15}$/;
 const signedDiopterPattern = /^(?:0(?:\.00)?|[+-]\d{1,2}\.\d{2})$/;
 const positiveDiopterPattern = /^(?:0(?:\.00)?|\+\d{1,2}\.\d{2})$/;
 
+/** Names of the bifocal / progressive lens types (lens_type BF, PAL), English or Vietnamese: ADD is required. */
+const addRequiredLensPattern = /bifocal|progressive|hai tròng|đa tròng/i;
+
 const isEmpty = (value) => value === '' || value === null || value === undefined;
 
 /**
@@ -151,6 +154,9 @@ export function getOrderFieldErrors(data, { requireSalesStaff = false } = {}) {
       if (isEmpty(data[`${eye}_cyl`])) setError(`${eye}_cyl`, 'CYL là bắt buộc (nhập 0 nếu không loạn).');
       if (!isEmpty(data[`${eye}_cyl`]) && Number(data[`${eye}_cyl`]) !== 0 && isEmpty(data[`${eye}_axis`])) {
         setError(`${eye}_axis`, 'AXIS là bắt buộc khi CYL khác 0.');
+      }
+      if (addRequiredLensPattern.test(String(data.lens_type || '')) && (isEmpty(data[`${eye}_add`]) || Number(data[`${eye}_add`]) === 0)) {
+        setError(`${eye}_add`, 'ADD là bắt buộc (lớn hơn 0) với tròng hai tròng và đa tròng.');
       }
     }
     ['pd_far', 'pd_near', 'decentration', 'base_curve'].forEach((key) => {

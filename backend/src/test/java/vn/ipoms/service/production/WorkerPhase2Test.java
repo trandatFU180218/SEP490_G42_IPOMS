@@ -85,6 +85,7 @@ class WorkerPhase2Test {
     @Mock private ProductionJobRepository productionJobRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private OrderStateMachineService orderStateMachineService;
+    @Mock private vn.ipoms.repository.production.ProductionStepRepository productionStepRepository;
 
     @Mock private DefectReportRepository defectReportRepository;
     @Mock private DefectCodeRepository defectCodeRepository;
@@ -117,11 +118,9 @@ class WorkerPhase2Test {
     }
 
     private void authenticate(Long userId, String role) {
-        var auth = new UsernamePasswordAuthenticationToken(
-                userId,
-                "token",
-                List.of(new SimpleGrantedAuthority("ROLE_" + role))
-        );
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        var principal = vn.ipoms.security.UserPrincipal.builder().id(userId).authorities(authorities).build();
+        var auth = new UsernamePasswordAuthenticationToken(principal, "token", authorities);
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
@@ -130,7 +129,7 @@ class WorkerPhase2Test {
     void test1ClickComplete() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
@@ -159,7 +158,7 @@ class WorkerPhase2Test {
     void testGateG1_SequentialExecutionBlocked() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
@@ -190,7 +189,7 @@ class WorkerPhase2Test {
     void testGateG3_Qc1PassRequiredBeforeStage3() {
         WorkerStationServiceImpl service = new WorkerStationServiceImpl(
                 employeeRepository, stageExecutionRepository, jobLensRepository,
-                productionJobRepository, passwordEncoder, orderStateMachineService
+                productionJobRepository, passwordEncoder, orderStateMachineService, productionStepRepository
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").build();
@@ -240,7 +239,7 @@ class WorkerPhase2Test {
                 defectReportRepository, labDispositionRepository, productionJobRepository,
                 jobLensRepository, stageExecutionRepository, productionStageRepository,
                 defectCodeRepository, employeeRepository, userRepository,
-                qcInspectionRepository, attachmentRepository
+                qcInspectionRepository, attachmentRepository, null
         );
 
         ProductionJob job = ProductionJob.builder().id(10L).jobNo("JOB-001").status(ProductionJobStatus.ACTIVE).build();

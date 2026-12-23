@@ -1,6 +1,6 @@
 import { Button, Modal } from '@heroui/react'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/utils/cn'
 
@@ -25,6 +25,22 @@ export interface DialogFrameProps {
   busy?: boolean
   /** Changes not saved yet. When omitted, any input / selection made inside the dialog counts. */
   dirty?: boolean
+  /**
+   * Form dialog that a click on the backdrop may close: the click goes through the same Cancel path as the close button
+   * and DialogCancelButton (asks before discarding changes).
+   */
+  dismissible?: boolean
+  /** Text of the discard question (e.g. MSG-AC-08); the generic one otherwise. */
+  discardMessage?: ReactNode
+}
+
+/** Cancel path of the dialog around (asks before discarding changes of a form); undefined outside a dialog. */
+const DialogCloseContext = createContext<(() => void) | undefined>(undefined)
+
+/** Footer "Close" / "Cancel" button that closes like the X button and Esc: one Cancel path for every way out. */
+export function DialogCancelButton({ children, isDisabled }: { children: ReactNode; isDisabled?: boolean }) {
+  const requestClose = useContext(DialogCloseContext)
+  return <Button variant="outline" isDisabled={isDisabled} onPress={() => requestClose?.()}>{children}</Button>
 }
 
 /** Elements whose activation changes a value without an input / change event (react-aria Select, RadioGroup...). */
@@ -41,7 +57,7 @@ const FOCUS_AFTER_CLOSE_MS = 320
  * react-aria (HeroUI Modal) gives Escape, focus trap, focus restore, aria-labelledby from the heading, scroll lock, and
  * stacking: a dialog opened from another one is on top and Escape closes the top one only.
  */
-export function DialogFrame({ open, onClose, title, subtitle, children, size = 'lg', footer, form = false, busy = false, dirty }: DialogFrameProps) {
+export function DialogFrame({ open, onClose, title, subtitle, children, size = 'lg', footer, form = false, busy = false, dirty, dismissible = false, discardMessage }: DialogFrameProps) {
   const { t } = useTranslation()
   const { t: tp } = useTranslation('profile')
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -96,7 +112,7 @@ export function DialogFrame({ open, onClose, title, subtitle, children, size = '
   }
 
   return <>
-    <Modal.Backdrop isOpen={open} onOpenChange={value => { if (!value) requestClose() }} isDismissable={!form && !busy} isKeyboardDismissDisabled={busy}>
+    <Modal.Backdrop isOpen={open} onOpenChange={value => { if (!value) requestClose() }} isDismissable={(!form || dismissible) && !busy} isKeyboardDismissDisabled={busy}>
       <Modal.Container placement="center" className="app-dialog-container">
         <Modal.Dialog className={cn('app-dialog', `app-dialog--${size}`)}>
           <div ref={dialogRef} className="app-dialog__frame" onChangeCapture={markTouched} onInputCapture={markTouched} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture}>
@@ -107,8 +123,10 @@ export function DialogFrame({ open, onClose, title, subtitle, children, size = '
               </div>
               <Modal.CloseTrigger className="app-dialog__close" aria-label={t('close')} isDisabled={busy}><X aria-hidden="true" size={20} /></Modal.CloseTrigger>
             </header>
-            <div className="app-dialog__body">{children}</div>
-            {footer && <footer className="app-dialog__footer">{footer}</footer>}
+            <DialogCloseContext.Provider value={requestClose}>
+              <div className="app-dialog__body">{children}</div>
+              {footer && <footer className="app-dialog__footer">{footer}</footer>}
+            </DialogCloseContext.Provider>
           </div>
         </Modal.Dialog>
       </Modal.Container>
@@ -118,7 +136,7 @@ export function DialogFrame({ open, onClose, title, subtitle, children, size = '
         <Button variant="outline" autoFocus onPress={() => setDiscarding(false)}>{tp('cancel')}</Button>
         <Button variant="danger" onPress={() => { setDiscarding(false); onClose() }}>{tp('discardConfirm')}</Button>
       </>}>
-      <p className="text-sm text-muted-foreground">{tp('discardHelp')}</p>
+      <p className="text-sm text-muted-foreground">{discardMessage ?? tp('discardHelp')}</p>
     </DialogFrame>}
   </>
 }

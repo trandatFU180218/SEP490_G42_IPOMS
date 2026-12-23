@@ -10,14 +10,17 @@ import java.util.Optional;
 
 public interface StageExecutionRepository extends JpaRepository<StageExecution, Long> {
 
-    @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch"})
+    @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch", "labDisposition"})
     List<StageExecution> findByProductionJobIdOrderBySeqAsc(Long productionJobId);
+
+    @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch", "labDisposition"})
+    List<StageExecution> findByProductionJobIdOrderBySeqAscIdAsc(Long productionJobId);
 
     @EntityGraph(attributePaths = {"stage"})
     List<StageExecution> findByProductionJobIdInOrderBySeqAscIdAsc(List<Long> jobIds);
 
-    @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch"})
-    Optional<StageExecution> findByProductionJobIdAndSeq(Long productionJobId, Integer seq);
+    @EntityGraph(attributePaths = {"stage", "worker", "coatingBatch", "labDisposition"})
+    Optional<StageExecution> findFirstByProductionJobIdAndSeqOrderByIdDesc(Long productionJobId, Integer seq);
 
     @EntityGraph(attributePaths = {"stage", "worker"})
     List<StageExecution> findByCoatingBatchId(Long coatingBatchId);

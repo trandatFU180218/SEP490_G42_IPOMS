@@ -15,6 +15,7 @@ import type { SystemParameterResponse } from '@/types/production'
 import { formatNumber } from '@/utils/format'
 import {
   AFFECTS_DEALERS,
+  affectedDealerCount,
   PARAMETER_GROUP_OF,
   PARAMETER_GROUPS,
   PARAMETER_REASON_MAX,
@@ -163,7 +164,7 @@ function ParameterDialog({ parameter, onClose }: { parameter: SystemParameterRes
         },
         onError: error => {
           if (error instanceof ApiError && error.code === AFFECTS_DEALERS) {
-            setAffected(Number(error.fieldErrors[0]?.message ?? 0))
+            setAffected(affectedDealerCount(error.message))
             return
           }
           setServerError(errorMessage(error))

@@ -25,6 +25,9 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <springdoc.version>2.5.0</springdoc.version>
         <poi.version>5.2.5</poi.version>
+        <cloudinary.version>2.7.0</cloudinary.version>
+        <!-- Overrides the Boot 3.3 version: older ones cannot talk to Docker Engine 29 (API 1.44+). -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>
@@ -114,6 +117,15 @@
             <version>${poi.version}</version>
         </dependency>
 
+        <!-- Cloudinary SDK in tests only: FileStorageServiceTest checks that CloudinaryFileStore signs requests and delivery
+             URLs exactly as the official SDK does. The store itself calls the REST API with the JDK HTTP client. -->
+        <dependency>
+            <groupId>com.cloudinary</groupId>
+            <artifactId>cloudinary-core</artifactId>
+            <version>${cloudinary.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- MySQL 8.4 is the approved V11 production schema target. -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -146,6 +158,12 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Report figures are tested on real MySQL: their SQL uses functions H2 does not have. Without Docker they fail. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>mysql</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -186,6 +204,27 @@
                         </exclude>
                     </excludes>
                 </configuration>
+            </plugin>
+            <!-- Coverage report of `mvnw verify`: the site/jacoco folder of the build output. No threshold. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

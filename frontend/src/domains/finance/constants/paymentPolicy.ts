@@ -1,6 +1,6 @@
 import { ATTACHMENT_MAX_BYTES } from '@/constants/systemParams'
 import type { StatusTone } from '@/components/common/StatusBadge'
-import type { ApprovalRequestStatus, DealerPaymentStatus, PaymentRequestStatus } from '@/types/finance'
+import type { ApprovalRequestStatus, DealerPaymentStatus, PaymentRequestStatus, PaymentRequestSummaryRow } from '@/types/finance'
 
 /**
  * Payment request rules (Report 3 CR-07). The factory bank account comes from the system settings (GBR-SL-14), read with
@@ -10,6 +10,23 @@ import type { ApprovalRequestStatus, DealerPaymentStatus, PaymentRequestStatus }
 /** Statuses in the order shown in the summary tiles and filters: Sales view (GBR-SL-18) and dealer view (GBR-DE-09). */
 export const PAYMENT_REQUEST_STATUSES: readonly PaymentRequestStatus[] = ['WAITING_EVIDENCE', 'EVIDENCE_SUBMITTED', 'CONFIRMED', 'REJECTED', 'CANCELLED']
 export const DEALER_PAYMENT_STATUSES: readonly DealerPaymentStatus[] = ['WAITING_EVIDENCE', 'UNDER_REVIEW', 'CONFIRMED', 'CANCELLED']
+
+/** Dealer view of a stored status (GBR-DE-09): evidence submitted and rejected are both Under review, as the server's dealerStatus. */
+export const toDealerPaymentStatus = (status: PaymentRequestStatus | DealerPaymentStatus): DealerPaymentStatus =>
+  status === 'EVIDENCE_SUBMITTED' || status === 'REJECTED' ? 'UNDER_REVIEW' : status
+
+/** Dealer summary tiles: the server counts by stored status, so Under review = evidence submitted + rejected. */
+export const toDealerPaymentSummary = (rows: readonly PaymentRequestSummaryRow[]): PaymentRequestSummaryRow[] =>
+  DEALER_PAYMENT_STATUSES.map(status => {
+    const matching = rows.filter(row => toDealerPaymentStatus(row.status) === status)
+    return { status, count: matching.reduce((sum, row) => sum + row.count, 0), amount: matching.reduce((sum, row) => sum + row.amount, 0) }
+  })
+
+/**
+ * Dealer statuses the list can filter on. BE PaymentRequestFilter.status takes one stored status, so Under review (evidence
+ * submitted + rejected) cannot be filtered yet (docs/be-missing-for-review.md). // PENDING
+ */
+export const DEALER_FILTERABLE_PAYMENT_STATUSES: readonly Exclude<DealerPaymentStatus, 'UNDER_REVIEW'>[] = ['WAITING_EVIDENCE', 'CONFIRMED', 'CANCELLED']
 
 export const PAYMENT_STATUS_TONE: Record<PaymentRequestStatus | DealerPaymentStatus, StatusTone> = {
   WAITING_EVIDENCE: 'warning', EVIDENCE_SUBMITTED: 'info', UNDER_REVIEW: 'info', CONFIRMED: 'success', REJECTED: 'danger', CANCELLED: 'neutral',

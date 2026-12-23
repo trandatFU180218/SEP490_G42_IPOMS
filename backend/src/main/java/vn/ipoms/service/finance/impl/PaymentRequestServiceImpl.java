@@ -82,6 +82,12 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
     private static final String FACTORY_BANK_ACCOUNT_NAME = "FACTORY_BANK_ACCOUNT_NAME";
 
     private static final int MAX_EVIDENCE_FILES = 5;
+    private static final java.util.Set<String> SORTABLE = java.util.Set.of(
+            "requestCode", "dealer.name", "requestAmount", "transferContent", "evidenceSubmittedAt", "status",
+            "createdAt");
+    /** Media types accepted for a receipt (validateEvidenceFile); only these are served back. */
+    private static final java.util.Set<String> EVIDENCE_MEDIA_TYPES = java.util.Set.of(
+            "image/jpeg", "image/png", "application/pdf");
     private static final long MAX_EVIDENCE_FILE_SIZE = 5L * 1024 * 1024;
     /** GBR-AC-11: export limit of the payment request list. */
     private static final int MAX_EXPORT_ROWS = 10_000;
@@ -368,6 +374,8 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     @Override
     public PaymentRequestPageResponse getRequests(PaymentRequestFilter filter, Pageable pageable) {
+        // UC-AC-08 (and the Sales / dealer lists): sortable columns of the Payment Request List.
+        vn.ipoms.util.SortRules.allowOnly(pageable, SORTABLE);
         var page = PageResponse.from(paymentRequestRepository.findAll(
                 visibleRequests(filter), pageable), this::toResponse);
         PaymentRequestFilter summaryFilter = copyWithoutStatus(filter);
@@ -386,6 +394,33 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
 
     @Override
     public PaymentRequestResponse getRequest(Long id) {
+        PaymentRequest request = findVisible(id);
+        PaymentCancellationAudit.Cancellation cancellation =
+                !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
+                        ? storedCancellation(request)
+                        : null;
+        return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
+    }
+
+    @Override
+    public EvidenceContent loadEvidence(Long id, Long fileId) {
+        // GBR-DE-09: receipts are handled between the Sales and Accounting only; dealer, branch and Director accounts
+        // are refused (403). A Sales reads the requests of the dealers currently assigned (404 otherwise, MSG-CM-24).
+        if (!SecurityUtils.hasRole("ACCOUNTANT") && !SecurityUtils.hasRole("SALES")) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+        PaymentRequest request = findVisible(id);
+        var file = attachmentRepository.findByIdAndPaymentRequestId(fileId, request.getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        String mediaType = file.getMimeType();
+        if (mediaType == null || !EVIDENCE_MEDIA_TYPES.contains(mediaType.toLowerCase(Locale.ROOT))) {
+            throw new ResourceNotFoundException();
+        }
+        return new EvidenceContent(fileStorageService.load(file.getFileUrl()), file.getFileName(), mediaType);
+    }
+
+    /** The request when the caller may open it (UC-AC-09, GBR-SL-17); outside the scope it does not exist (MSG-CM-24). */
+    private PaymentRequest findVisible(Long id) {
         PaymentRequest request = find(id);
         Long dealerId = request.getDealer().getId();
         if (SecurityUtils.hasRole("SALES")
@@ -397,11 +432,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 && SecurityUtils.getCurrentDealerScope().filter(dealerId::equals).isEmpty()) {
             throw new ResourceNotFoundException();
         }
-        PaymentCancellationAudit.Cancellation cancellation =
-                !isDealerAccount() && request.getStatus() == PaymentRequestStatus.CANCELLED
-                        ? storedCancellation(request)
-                        : null;
-        return toResponse(request, cancellation, findFactoryBankAccount().orElse(null));
+        return request;
     }
 
     @Override
@@ -461,7 +492,13 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         // GBR-AC-16: the lower debt may bring held orders back within the limit (same transaction).
         List<String> releasedOrderCodes = creditCalculationService.releaseHeldOrders(dealerId).stream()
                 .map(RxOrder::getOrderCode).toList();
-        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes).build();
+        // UC-AC-10 Alt 8.2: overdue orders whose balance this payment brings to 0 lose their overdue warning.
+        List<PaymentRequestResponse.Allocation> overduePaid = plan.stream()
+                .filter(row -> row.overdueDays() > 0 && row.owedAfter().signum() == 0)
+                .map(row -> new PaymentRequestResponse.Allocation(row.orderId(), row.orderCode(), row.amount()))
+                .toList();
+        return toResponse(payment).toBuilder().releasedOrderCodes(releasedOrderCodes)
+                .overduePaidOrders(overduePaid).build();
     }
 
     @Override
@@ -488,14 +525,14 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (page.getTotalElements() > MAX_EXPORT_ROWS) {
             throw new AppException(ErrorCode.EXPORT_LIMIT_EXCEEDED);
         }
-        // UC-AC-11: Sales = the Sales who created the request; Decided by = the Accountant who decided.
+        // UC-AC-11: Sales = the Sales who submitted the evidence (UC-AC-08); Decided by = the Accountant who decided.
         // Both show the employee full name (one lookup per user); a decider without employee shows the username.
         java.util.Map<Long, java.util.Optional<String>> fullNames = new java.util.HashMap<>();
         java.util.function.Function<Long, java.util.Optional<String>> fullName = userId -> fullNames.computeIfAbsent(
                 userId, id -> employeeRepository.findByUserId(id).map(Employee::getFullName));
         List<List<Object>> rows = page.stream().map(p -> java.util.Arrays.<Object>asList(
                 p.getRequestCode(), p.getDealer().getDealerCode(), p.getDealer().getName(),
-                p.getCreatedBy() == null ? "" : fullName.apply(p.getCreatedBy()).orElse(""),
+                salesUserId(p) == null ? "" : fullName.apply(salesUserId(p)).orElse(""),
                 p.getRequestAmount(), p.getActualAmount(), p.getStatus(),
                 p.getEvidenceSubmittedAt(), p.getReceivedDate(), p.getBankRef() == null ? "" : p.getBankRef(),
                 p.getTransferContent(),
@@ -625,18 +662,19 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         BigDecimal unallocated = payment.getActualAmount() == null ? BigDecimal.ZERO
                 : payment.getActualAmount().subtract(allocated).max(BigDecimal.ZERO);
         var creator = userRepository.findById(payment.getCreatedBy()).orElse(null);
-        var sales = employeeRepository.findByUserId(payment.getCreatedBy()).orElse(null);
+        var sales = employeeRepository.findByUserId(salesUserId(payment)).orElse(null);
         String creatorName = creator == null ? String.valueOf(payment.getCreatedBy()) : creator.getUsername();
-        List<PaymentRequestResponse.Evidence> evidences = evidence(payment);
+        // GBR-DE-09: a dealer / branch account never receives evidence files, rejection or cancellation reasons, the
+        // canceller, nor the internal note; it follows the result through dealerStatus.
+        boolean dealerView = isDealerAccount();
+        List<PaymentRequestResponse.Evidence> evidences = dealerView ? List.of() : evidence(payment);
         Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
         boolean canDecide = payment.getStatus() == PaymentRequestStatus.EVIDENCE_SUBMITTED
-                && currentUserId != null && !currentUserId.equals(payment.getCreatedBy())
-                && (payment.getEvidenceSubmittedBy() == null
-                    || !currentUserId.equals(payment.getEvidenceSubmittedBy().getId()));
+                && currentUserId != null && !isEvidenceSubmitter(payment, currentUserId);
         return PaymentRequestResponse.builder().id(payment.getId()).requestCode(payment.getRequestCode())
                 .dealerId(payment.getDealer().getId()).dealerCode(payment.getDealer().getDealerCode())
                 .dealerName(payment.getDealer().getName()).amount(payment.getRequestAmount())
-                .transferContent(payment.getTransferContent()).note(payment.getNote())
+                .transferContent(payment.getTransferContent()).note(dealerView ? null : payment.getNote())
                 .bankAccount(bankAccount)
                 .status(payment.getStatus()).dealerStatus(dealerStatus(payment.getStatus()))
                 .salesName(sales == null ? creatorName : sales.getFullName())
@@ -647,10 +685,10 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .bankRef(payment.getBankRef())
                 .confirmedBy(payment.getDecidedBy() == null ? null : payment.getDecidedBy().getUsername())
                 .confirmedAt(payment.getStatus() == PaymentRequestStatus.CONFIRMED ? payment.getDecidedAt() : null)
-                .rejectReason(payment.getRejectReason()).cancelledAt(payment.getCancelledAt())
-                .cancelledBy(cancellation == null || cancellation.userId() == null ? null
+                .rejectReason(dealerView ? null : payment.getRejectReason()).cancelledAt(payment.getCancelledAt())
+                .cancelledBy(dealerView || cancellation == null || cancellation.userId() == null ? null
                         : userRepository.findById(cancellation.userId()).map(user -> user.getUsername()).orElse(null))
-                .cancelReason(cancellation == null ? null : cancellation.reason())
+                .cancelReason(dealerView || cancellation == null ? null : cancellation.reason())
                 .canDecide(canDecide).evidences(evidences).allocations(allocations)
                 .unallocated(unallocated).version(payment.getVersion()).build();
     }
@@ -661,7 +699,7 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 .findByPaymentRequestId(payment.getId()).stream()
                 .map(file -> new PaymentRequestResponse.EvidenceFile(file.getId(), file.getFileName(),
                         "application/pdf".equalsIgnoreCase(file.getMimeType()) ? "PDF" : "IMAGE",
-                        file.getFileUrl()))
+                        evidenceUrl(payment.getId(), file.getId())))
                 .toList();
         boolean rejected = payment.getStatus() == PaymentRequestStatus.REJECTED;
         return List.of(new PaymentRequestResponse.Evidence(payment.getId(),
@@ -673,6 +711,19 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
                 rejected && payment.getDecidedBy() != null ? payment.getDecidedBy().getUsername() : null,
                 rejected ? payment.getDecidedAt() : null,
                 rejected ? payment.getRejectReason() : null));
+    }
+
+    /**
+     * Sales of a payment request in the lists and the export (UC-AC-08, UC-AC-11): the user who submitted the evidence,
+     * or the creator while no evidence has been submitted. Same person as the salesEmployeeId filter.
+     */
+    private static Long salesUserId(PaymentRequest payment) {
+        return payment.getEvidenceSubmittedBy() != null ? payment.getEvidenceSubmittedBy().getId() : payment.getCreatedBy();
+    }
+
+    /** Download path of a receipt; the storage path on the server is never sent (UC-AC-09). */
+    private static String evidenceUrl(Long requestId, Long fileId) {
+        return vn.ipoms.util.AppConstants.API_V1 + "/payment-requests/" + requestId + "/evidence/" + fileId;
     }
 
     private String dealerStatus(PaymentRequestStatus status) {
@@ -709,11 +760,14 @@ public class PaymentRequestServiceImpl implements PaymentRequestService {
         if (payment.getStatus() != PaymentRequestStatus.EVIDENCE_SUBMITTED) {
             throw new AppException(ErrorCode.PAYMENT_REQUEST_STATE_CHANGED);
         }
-        Long current = currentUserId();
-        if (current.equals(payment.getCreatedBy()) || (payment.getEvidenceSubmittedBy() != null
-                && current.equals(payment.getEvidenceSubmittedBy().getId()))) {
+        // GBR-AC-09 / UC-AC-10 Exc 6.1: only the person who submitted the evidence cannot decide it (MSG-AC-28).
+        if (isEvidenceSubmitter(payment, currentUserId())) {
             throw new AppException(ErrorCode.PAYMENT_SELF_DECISION);
         }
+    }
+
+    private static boolean isEvidenceSubmitter(PaymentRequest payment, Long userId) {
+        return payment.getEvidenceSubmittedBy() != null && userId.equals(payment.getEvidenceSubmittedBy().getId());
     }
 
     private PaymentAllocationPreview.CreditSnapshot snapshot(BigDecimal debt, BigDecimal used,

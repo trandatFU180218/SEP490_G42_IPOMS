@@ -17,11 +17,16 @@ import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import type { DealerPaymentStatus, PaymentRequestResponse } from '@/types/finance'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { PaymentStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
-import { DEALER_PAYMENT_STATUSES, PAYMENT_KEYWORD_MAX, PAYMENT_STATUS_TONE } from '@/domains/finance/constants/paymentPolicy'
+import {
+  DEALER_FILTERABLE_PAYMENT_STATUSES, DEALER_PAYMENT_STATUSES, PAYMENT_KEYWORD_MAX, PAYMENT_STATUS_TONE, toDealerPaymentSummary,
+} from '@/domains/finance/constants/paymentPolicy'
 import { usePaymentRequests } from '@/domains/finance/hooks/usePaymentRequests'
 import { currentMonthRange } from '@/domains/finance/utils/paymentDates'
 
 const ALL = 'ALL'
+/** Under review cannot be filtered yet (BE takes one stored status, DEALER_FILTERABLE_PAYMENT_STATUSES). // PENDING */
+type FilterStatus = (typeof DEALER_FILTERABLE_PAYMENT_STATUSES)[number] | typeof ALL
+const isFilterable = (state: DealerPaymentStatus): state is Exclude<FilterStatus, typeof ALL> => state !== 'UNDER_REVIEW'
 const STATUS_ICON = { WAITING_EVIDENCE: Clock3, UNDER_REVIEW: SearchCheck, CONFIRMED: CircleCheck, CANCELLED: Ban } as const
 
 /**
@@ -37,10 +42,10 @@ export function PaymentListPage() {
   const fromCredit = (useLocation().state as { waiting?: boolean } | null)?.waiting === true
   const month = currentMonthRange()
   const initial = fromCredit
-    ? { from: '', to: '', status: 'WAITING_EVIDENCE' as DealerPaymentStatus }
-    : { from: month.from, to: month.to, status: ALL as DealerPaymentStatus | typeof ALL }
+    ? { from: '', to: '', status: 'WAITING_EVIDENCE' as FilterStatus }
+    : { from: month.from, to: month.to, status: ALL as FilterStatus }
   const [keyword, setKeyword] = useState('')
-  const [status, setStatus] = useState<DealerPaymentStatus | typeof ALL>(initial.status)
+  const [status, setStatus] = useState<FilterStatus>(initial.status)
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
   const [page, setPage] = useState(0)
@@ -54,6 +59,7 @@ export function PaymentListPage() {
     size: 20,
   }
   const { data, isLoading, isFetching, error, errorUpdatedAt } = usePaymentRequests(filter, !rangeError)
+  const summary = data && toDealerPaymentSummary(data.summary)
   const changed = keyword !== '' || status !== ALL || from !== month.from || to !== month.to
   const clear = () => {
     setKeyword('')
@@ -92,7 +98,7 @@ export function PaymentListPage() {
       {error && <FeedbackNotice status="danger" message={errorMessage(error)} eventKey={errorUpdatedAt} />}
       <StatStrip label={t('list.summary')}>
         {DEALER_PAYMENT_STATUSES.map(state => {
-          const row = data?.summary.find(item => item.status === state)
+          const row = summary?.find(item => item.status === state)
           return (
             <StatTile
               key={state}
@@ -101,10 +107,10 @@ export function PaymentListPage() {
               icon={STATUS_ICON[state]}
               hint={row ? t('list.count', { count: row.count }) : undefined}
               selected={status === state}
-              onPress={() => {
+              onPress={isFilterable(state) ? () => {
                 setStatus(status === state ? ALL : state)
                 setPage(0)
-              }}
+              } : undefined}
             />
           )
         })}
@@ -124,12 +130,12 @@ export function PaymentListPage() {
           label={t('columns.status')}
           value={status}
           onChange={value => {
-            setStatus(value as DealerPaymentStatus | typeof ALL)
+            setStatus(value as FilterStatus)
             setPage(0)
           }}
           options={[
             { id: ALL, label: t('allStatuses') },
-            ...DEALER_PAYMENT_STATUSES.map(id => ({ id, label: t(`status.${id}`), tone: PAYMENT_STATUS_TONE[id] })),
+            ...DEALER_FILTERABLE_PAYMENT_STATUSES.map(id => ({ id, label: t(`status.${id}`), tone: PAYMENT_STATUS_TONE[id] })),
           ]}
         />
         <DateInput

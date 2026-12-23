@@ -1,5 +1,7 @@
 package vn.ipoms.controller.dealer;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +25,7 @@ import vn.ipoms.dto.response.dealer.CreatedAccountResponse;
 import vn.ipoms.service.dealer.DealerService;
 import vn.ipoms.util.AppConstants;
 
+@Tag(name = "Branches", description = "Dealer branches and their accounts")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/branches")
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class BranchController {
 
     private final DealerService dealerService;
 
+    @Operation(summary = "List branches (paged, filterable)")
     @GetMapping
     @PreAuthorize("hasAnyRole('DEALER', 'SALES', 'ACCOUNTANT', 'DIRECTOR')")
     public ApiResponse<PageResponse<BranchListItemResponse>> getBranches(
@@ -39,6 +43,7 @@ public class BranchController {
         return ApiResponse.ok(dealerService.getBranchPage(filter, pageable));
     }
 
+    @Operation(summary = "Create a branch with its account")
     @PostMapping
     @PreAuthorize("hasRole('SALES')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -47,6 +52,7 @@ public class BranchController {
         return ApiResponse.ok(dealerService.createBranch(request));
     }
 
+    @Operation(summary = "Issue a temporary password for a branch account")
     @PostMapping("/{id}/temporary-password")
     @PreAuthorize("hasRole('SALES')")
     public ApiResponse<CreatedAccountResponse<BranchListItemResponse>> issueBranchTemporaryPassword(
@@ -54,12 +60,14 @@ public class BranchController {
         return ApiResponse.ok(dealerService.issueBranchTemporaryPassword(branchId));
     }
 
+    @Operation(summary = "Get branch by ID")
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('DEALER')")
     public ApiResponse<BranchListItemResponse> getBranchDetail(@PathVariable("id") Long branchId) {
         return ApiResponse.ok(dealerService.getBranchDetail(branchId));
     }
 
+    @Operation(summary = "Get the order summary of a branch")
     @GetMapping("/{id}/order-summary")
     @PreAuthorize("hasRole('DEALER')")
     public ApiResponse<BranchOrderSummaryResponse> getBranchOrderSummary(

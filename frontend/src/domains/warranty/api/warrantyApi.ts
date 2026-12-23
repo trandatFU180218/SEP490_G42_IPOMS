@@ -88,7 +88,7 @@ export const warrantyApi = {
   accept: (requestId: number) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/accept`)),
   // POST /api/v1/warranty-requests/{requestId}/reject | KHỚP BE (develop 20d264d: RejectClaimRequest {rejectReason}; chỉ CS) | UC-CS-11
   reject: (requestId: number, reason: string) => detail(http.post<WarrantyRequestDetailDto>(`${REQUESTS}/${requestId}/reject`, { rejectReason: reason })),
-  // PUT /api/v1/warranty-requests/{requestId} | KHỚP BE (develop e64bb85: multipart "request" = {version, itemId, eye, defectGroup, description, appendNote, removeMediaIds} + "files"; chỉ CS; appendNote từ develop bc9c631; FE không gửi removeMediaIds, BE vẫn nhận và xoá: be-missing 71) | UC-CS-06
+  // PUT /api/v1/warranty-requests/{requestId} | KHỚP BE (develop 3447217: multipart "request" = {version (bắt buộc), itemId, eye, defectGroup, description, appendNote, removeMediaIds} + "files"; SALES/DEALER/BRANCH sửa đủ khi SUBMITTED, ghi chú + ảnh khi AWAITING_QC; CS chỉ appendNote, không ảnh, cần có ticket; FE không gửi removeMediaIds: be-missing 71) | UC-CS-06, UC-SL-18
   update: async (requestId: number, body: UpdateWarrantyRequest): Promise<WarrantyRequestDetail> => {
     const { addMedia, ...request } = toUpdate(body)
     const form = new FormData()

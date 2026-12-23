@@ -25,6 +25,7 @@ import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.delivery.DeliveryItemRepository;
 import vn.ipoms.repository.production.ProductionJobRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
 /** Production progress per item and deliveries of an RX order, shown on the order detail. */
 @Component
@@ -125,17 +126,18 @@ public class RxOrderProgressLoader {
     /** The stage in process; else the stopped stage of a stopped job; else the next one; else the last. */
     private StageExecution selectDisplayedStage(
             ProductionJob job, List<StageExecution> executions) {
-        return executions.stream()
+        List<StageExecution> latest = StageExecutionPolicy.latestBySeq(executions);
+        return latest.stream()
                 .filter(execution -> execution.getStatus() == StageExecutionStatus.IN_PROCESS)
                 .findFirst()
                 .or(() -> job.getStatus() == ProductionJobStatus.STOPPED
-                        ? executions.stream()
+                        ? latest.stream()
                                 .filter(execution -> execution.getStatus() == StageExecutionStatus.STOPPED)
                                 .findFirst()
                         : Optional.empty())
-                .or(() -> executions.stream()
+                .or(() -> latest.stream()
                         .filter(execution -> execution.getStatus() == StageExecutionStatus.NOT_STARTED)
                         .findFirst())
-                .orElse(executions.isEmpty() ? null : executions.getLast());
+                .orElse(latest.isEmpty() ? null : latest.getLast());
     }
 }

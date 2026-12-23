@@ -133,17 +133,33 @@ export function isOpenRequest(request: RequestState): boolean {
  * Saved photos / videos are evidence and are never removed (user 30/11). TODO(CHECK): the BE still deletes the ones a
  * PUT lists in removeMediaIds while SUBMITTED; it has to refuse them too (be-missing 71).
  */
-export function editableFields(request: RequestState & { qc: unknown }) {
+/** Who edits a request (BE develop 3447217): the requester (Sales / Dealer / Branch, UC-SL-18) or CS (UC-CS-06). */
+export type WarrantyEditor = 'REQUESTER' | 'CS'
+
+type EditableState = RequestState & { qc: unknown; ticketId?: number | null }
+
+/**
+ * What may change, by editor (BE develop 3447217; file 00 still lets CS edit everything: BE is followed).
+ * Requester: Submitted → item, eyes, defect group, description, photos; Accepted + Awaiting QC before QC → note + photos.
+ * CS: only a note appended to the description (no photo), while Submitted or Awaiting QC, and only when the order has a
+ * ticket (no ticket → BE 404, be-missing 74).
+ */
+export function editableFields(request: EditableState, editor: WarrantyEditor) {
   const submitted = request.requestStatus === WARRANTY_REQUEST_STATUS.SUBMITTED
-  const awaitingQc = request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.AWAITING_QC && !request.qc
+  const accepted = request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.AWAITING_QC
+  if (editor === 'CS') {
+    const note = (submitted || accepted) && request.ticketId != null
+    return { item: false, eyes: false, group: false, description: false, appendNote: note, addMedia: false }
+  }
+  const awaitingQc = accepted && !request.qc
   return {
     item: submitted, eyes: submitted, group: submitted, description: submitted,
     appendNote: awaitingQc, addMedia: submitted || awaitingQc,
   }
 }
 
-export function canUpdateRequestInfo(request: RequestState & { qc: unknown }): boolean {
-  return Object.values(editableFields(request)).some(Boolean)
+export function canUpdateRequestInfo(request: EditableState, editor: WarrantyEditor): boolean {
+  return Object.values(editableFields(request, editor)).some(Boolean)
 }
 
 /** Old lens statuses CS may record next (UC-CS-06 steps 7.1 / 7.3). Only CS records them. */
