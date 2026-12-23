@@ -68,7 +68,8 @@ import vn.ipoms.service.order.impl.RxOrderServiceImpl;
 /**
  * GBR-SA-01: a priced finished lens without a blank in the current conversion table cannot be submitted, neither as a
  * new order nor when a Returned order is sent again (UC-DE-13 step 6, GBR-DE-12). A "-BH" warranty order keeps the
- * lens of the original order, so it is exempt when it is created and when it is sent again.
+ * lens of the original order, so it is exempt when CS creates it; nobody sends a Returned "-BH" order again
+ * (ReturnedWarrantyOrderTest).
  * The step right after the lens checks throws {@link PastLensCheck}, so an accepted order is recognised by it.
  */
 @ExtendWith(MockitoExtension.class)
@@ -168,14 +169,6 @@ class LensWithoutBlankOrderTest {
 
         assertPasses(() -> service.submitWarrantyOrder(5L, new CreateWarrantyOrderRequest(
                 DiscountInput.PERCENT, BigDecimal.ZERO, null, false, null, false)));
-    }
-
-    @Test
-    void returnedWarrantyOrderIsSentAgainWithALensWithoutBlank() {
-        lens(0);
-        returnedOrder(WarrantyRequest.builder().id(5L).processingStatus(WarrantyProcessingStatus.CHARGEABLE).build());
-
-        assertPasses(() -> service.resubmitReturnedOrder(ORDER_ID, resubmission()));
     }
 
     private void assertPasses(ThrowingCallable call) {

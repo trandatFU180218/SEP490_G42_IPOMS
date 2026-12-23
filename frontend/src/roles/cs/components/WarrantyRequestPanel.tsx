@@ -1,6 +1,9 @@
 import { Button } from '@heroui/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, generatePath } from 'react-router'
+import { ROUTES } from '@/constants/routes'
+import { ORDER_STATUS } from '@/types/order'
 import { FeedbackNotice } from '@/components/common/FeedbackNotice'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { isConflictError } from '@/services/apiClient'
@@ -112,6 +115,13 @@ export function WarrantyRequestPanel({ requestId }: { requestId: number }) {
       {request.warrantyOrder && (
         <p className="rounded-md border border-border p-3 text-sm">
           {t('chargeable.linkedOrder', { code: request.warrantyOrder.orderCode })}
+          {/* UC-CS-14 step 8.1: the order detail shows why it was returned and lets CS withdraw it. */}
+          {request.warrantyOrder.status === ORDER_STATUS.RETURNED && <>
+            {' · '}{t('chargeable.linkedOrderReturned')}{' '}
+            <Link className="order-code--link hover:underline" to={generatePath(ROUTES.ORDER_DETAIL, { orderId: String(request.warrantyOrder.id) })}>
+              {t('chargeable.openOrder')}
+            </Link>
+          </>}
         </p>
       )}
       {request.release && (

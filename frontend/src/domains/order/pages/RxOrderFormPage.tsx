@@ -15,7 +15,7 @@ import {
   CUSTOMER_NAME_MAX,
   CUSTOMER_PHONE_MAX,
   DISCOUNT_REASON_MAX,
-  EDITABLE_RETURNED_STATUS,
+  canEntrantHandleReturned,
   ORDER_NOTE_MAX,
   STORE_STAFF_MAX,
   ORDER_AMOUNT_MAX,
@@ -98,8 +98,8 @@ export function RxOrderFormPage({ salesDealerId, dealerSlot }: { salesDealerId?:
         </Button>
       </>
     )
-  // MSG-DE-23: đơn không còn ở trạng thái bị trả về (đã có người xử lý) thì không cho sửa.
-  if (order.data && mode === 'returned' && order.data.status !== EDITABLE_RETURNED_STATUS)
+  // MSG-DE-23: đơn không còn ở trạng thái bị trả về (đã có người xử lý) thì không cho sửa; đơn -BH do CS xử lý (UC-CS-14).
+  if (order.data && mode === 'returned' && !canEntrantHandleReturned(order.data))
     return (
       <>
         <PageHeader

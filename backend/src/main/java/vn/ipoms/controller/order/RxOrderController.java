@@ -132,9 +132,13 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
     }
 
-    /** UC-DE-13 step 3.2: Dealer, Branch or Sales withdraws a returned order instead of resubmitting it. */
+    /**
+     * UC-DE-13 step 3.2: Dealer, Branch or Sales withdraws a returned order instead of resubmitting it. A returned
+     * "-BH" warranty order is withdrawn by CS only (UC-CS-14 step 8.1); its request stays Chargeable.
+     */
     @Operation(summary = "Withdraw a returned order",
-            description = "Withdraws the order instead of resubmitting it (UC-DE-13).")
+            description = "Withdraws the order instead of resubmitting it (UC-DE-13). "
+                    + "A \"-BH\" warranty order: CS only (UC-CS-14); Dealer, Branch and Sales get 403.")
     @PostMapping("/{id}/withdraw")
     public ApiResponse<RxOrderResponse> withdrawReturnedOrder(
             @PathVariable Long id,

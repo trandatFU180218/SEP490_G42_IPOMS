@@ -419,6 +419,7 @@ public class RxOrderServiceImpl implements RxOrderService {
         } catch (ResourceNotFoundException exception) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
+        requireNotWarrantyOrder(order);
 
         if (!Objects.equals(request.getVersion(), order.getVersion())) {
             throw new AppException(ErrorCode.STALE_DATA);
@@ -469,20 +470,30 @@ public class RxOrderServiceImpl implements RxOrderService {
         boolean branch = SecurityUtils.hasRole(RoleCode.BRANCH.name());
         boolean dealerAccount = SecurityUtils.hasRole(RoleCode.DEALER.name());
         boolean sales = SecurityUtils.hasRole(RoleCode.SALES.name());
+        boolean customerService = SecurityUtils.hasRole(RoleCode.CS.name()) && !branch && !dealerAccount && !sales;
 
-        if ((!branch && !dealerAccount && !sales)
+        if (!customerService
+                && ((!branch && !dealerAccount && !sales)
                 || (branch && SecurityUtils.getCurrentBranchScope().isEmpty())
-                || ((branch || dealerAccount) && SecurityUtils.getCurrentDealerScope().isEmpty())) {
+                || ((branch || dealerAccount) && SecurityUtils.getCurrentDealerScope().isEmpty()))) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalseForUpdate(id)
                 .orElseThrow(ResourceNotFoundException::new);
-        // UC-DE-13 step 6.1: an order outside the branch, dealer or assigned dealers is refused with MSG-CM-23.
-        try {
-            accessScope.findVisibleOrder(id, userId);
-        } catch (ResourceNotFoundException exception) {
-            throw new AppException(ErrorCode.FORBIDDEN);
+        if (customerService) {
+            // UC-CS-14 step 8.1: CS withdraws only a "-BH" warranty order; the entrant withdraws the others.
+            if (order.getWarrantyRequest() == null) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+        } else {
+            // UC-DE-13 step 6.1: an order outside the branch, dealer or assigned dealers is refused with MSG-CM-23.
+            try {
+                accessScope.findVisibleOrder(id, userId);
+            } catch (ResourceNotFoundException exception) {
+                throw new AppException(ErrorCode.FORBIDDEN);
+            }
+            requireNotWarrantyOrder(order);
         }
         if (!OrderStatusCode.RETURNED.getId().equals(order.getOrderStatus().getId())) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
@@ -506,9 +517,24 @@ public class RxOrderServiceImpl implements RxOrderService {
                     credit.setDecisionNote("The order was withdrawn.");
                 });
 
-        orderOperationService.withdrawOrder(order, reason, userId);
+        if (customerService) {
+            // The warranty request stays Chargeable with no live warranty order: CS creates the next "-BH" (step 1.1).
+            orderStateMachineService.transition(id, OrderStatusCode.CANCELLED, reason, userId);
+        } else {
+            orderOperationService.withdrawOrder(order, reason, userId);
+        }
         rxOrderRepository.flush();
-        return detailMapper.toDetail(order, true, sales && !branch && !dealerAccount);
+        return detailMapper.toDetail(order, !customerService, sales && !branch && !dealerAccount);
+    }
+
+    /**
+     * A "-BH" warranty order is handled by CS (UC-CS-14): Dealer, Branch and Sales neither resubmit nor withdraw it,
+     * whoever returned it (Director, Accountant or CS).
+     */
+    private static void requireNotWarrantyOrder(RxOrder order) {
+        if (order.getWarrantyRequest() != null) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
     }
 
 
