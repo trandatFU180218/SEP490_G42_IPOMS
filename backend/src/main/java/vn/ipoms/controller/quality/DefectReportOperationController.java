@@ -69,7 +69,7 @@ public class DefectReportOperationController {
     }
 
     @Operation(summary = "Decide the disposition of a defect report",
-            description = "`decision`: `REMAKE` or `NEW_BLANK` creates a remake; `REWORK` or `SAME_LENS` sends the lens back to a stage; `REJECTED` or `CANCELLED` rejects it. Any other value is refused.")
+            description = "`decision`: `REMAKE` or `NEW_BLANK` creates a remake on the LensWare `jobNumber` the Lab Leader records (required, 400 when blank);`REWORK` or `SAME_LENS` sends the lens back to a stage; `REJECTED` or `CANCELLED` rejects it. Any other value is refused.")
     @PostMapping("/{id}/disposition")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> decideDisposition(
@@ -78,9 +78,8 @@ public class DefectReportOperationController {
         Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         String dec = request.getDecision();
         if ("NEW_BLANK".equalsIgnoreCase(dec) || "REMAKE".equalsIgnoreCase(dec)) {
-            String newJobNo = request.getJobNumber() != null && !request.getJobNumber().isBlank()
-                    ? request.getJobNumber() : "RMK-" + System.currentTimeMillis() % 100000;
-            labDispositionService.executeRemake(id, newJobNo, request.getBlankId(), request.getStageIds(), request.getEye(), request.getReason(), userId);
+            labDispositionService.executeRemake(id, request.getJobNumber(), request.getBlankId(), request.getStageIds(),
+                    request.getEye(), request.getReason(), userId);
         } else if ("SAME_LENS".equalsIgnoreCase(dec) || "REWORK".equalsIgnoreCase(dec)) {
             Long returnStageId = request.getReworkStageId() != null ? request.getReworkStageId() : 2L;
             labDispositionService.executeRework(id, returnStageId, request.getEye(), request.getReason(), userId);

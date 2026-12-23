@@ -20,6 +20,7 @@ import vn.ipoms.entity.quality.DefectReport;
 import vn.ipoms.entity.quality.LabDisposition;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.catalog.BlankRepository;
@@ -196,6 +197,8 @@ public class LabDispositionServiceImpl implements LabDispositionService {
     @Override
     @Transactional
     public LabDisposition executeRemake(Long defectReportId, String newJobNo, Long blankId, List<Long> stageIds, String eye, String reason, Long labLeaderUserId) {
+        requireJobNumber(newJobNo);
+
         DefectReport report = defectReportRepository.findById(defectReportId)
                 .orElseThrow(ResourceNotFoundException::new);
         requireItemNotCancelled(report);
@@ -367,6 +370,17 @@ public class LabDispositionServiceImpl implements LabDispositionService {
             }
         }
         return List.copyOf(itemJobs.values());
+    }
+
+    /**
+     * A remake runs on the LensWare JOB number the Lab Leader records (GBR-LL-18, GBR-LL-26); IPOMS never makes one up.
+     * Checked before anything is read or changed, so a refused decision leaves the report undecided.
+     */
+    private static void requireJobNumber(String jobNumber) {
+        if (jobNumber == null || jobNumber.isBlank()) {
+            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED,
+                    List.of(new ErrorResponse.FieldViolation("jobNumber", "The jobNumber field is required.")));
+        }
     }
 
     /** A cancelled item is final (Table 2.11): no Rework, Remake or second Cancelled on any of its reports. */

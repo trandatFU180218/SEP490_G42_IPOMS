@@ -16,7 +16,6 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
 import vn.ipoms.dto.request.order.RejectOrderRequest;
 import vn.ipoms.dto.request.order.SetOrderStagesRequest;
-import vn.ipoms.dto.request.order.TransitionStatusRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
@@ -26,7 +25,6 @@ import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.order.CannotProduceReport;
-import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.RxOrderStage;
@@ -132,21 +130,6 @@ public class LabOrderOperationController {
             return ApiResponse.ok(suggested.stream().map(OrderStageResponse::from).toList());
         }
         return ApiResponse.ok(stages.stream().map(OrderStageResponse::from).toList());
-    }
-
-    @Operation(summary = "Transition an order to another status")
-    @PostMapping("/{id}/transition")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<OrderStatusHistoryResponse> transitionStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody TransitionStatusRequest request) {
-        OrderStatusHistory history = orderStateMachineService.transition(
-                id,
-                request.getTargetStatus(),
-                request.getReason(),
-                currentUserId()
-        );
-        return ApiResponse.ok(OrderStatusHistoryResponse.from(history));
     }
 
     @Operation(summary = "List valid next statuses of an order")
