@@ -39,7 +39,8 @@ import vn.ipoms.service.finance.CreditCalculationService;
  * GBR-CM-19: a discount entered by Sales, or by CS on a chargeable "-BH" order, is accepted up to the
  * MAX_DISCOUNT_PERCENT parameter; above it the order needs a reason and waits for the Director, and the
  * approval request stores that maximum. An order the dealer or branch places itself carries the dealer's
- * default discount and is never sent to the Director for it.
+ * default discount and is never sent to the Director for it; when Sales sends it again the limit is the
+ * higher of the maximum and that default.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -138,6 +139,44 @@ class RxOrderHoldPolicyDiscountTest {
         assertThat(order.isHoldDiscount()).isFalse();
     }
 
+    /*
+     * UC-DE-13 steps 2.1 and 6.1: Sales sends again a Returned order the dealer or branch placed and may change its
+     * discount. The order keeps its source, so the limit is the higher of the maximum and the dealer's default.
+     */
+
+    @ParameterizedTest
+    @EnumSource(value = OrderSource.class, names = {"DEALER", "BRANCH"})
+    void salesResubmittingADealerOrderWithinTheMaximumIsAccepted(OrderSource source) {
+        RxOrder order = dealerOrder(source, "40", "50");
+
+        policy.checkDiscount(order, request(null));
+
+        assertThat(order.isHoldDiscount()).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderSource.class, names = {"DEALER", "BRANCH"})
+    void salesResubmittingADealerOrderAboveTheMaximumNeedsAReason(OrderSource source) {
+        RxOrder order = dealerOrder(source, "40", "66");
+
+        assertThatThrownBy(() -> policy.checkDiscount(order, request(null)))
+                .isInstanceOfSatisfying(AppException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.DISCOUNT_APPROVAL_REASON_REQUIRED);
+                    assertThat(exception.getDetails()).containsEntry("permittedPct", new BigDecimal("65"));
+                });
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderSource.class, names = {"DEALER", "BRANCH"})
+    void salesKeepingAnApprovedDefaultAboveTheMaximumIsAccepted(OrderSource source) {
+        RxOrder order = dealerOrder(source, "70", "70");
+
+        BigDecimal permitted = policy.checkDiscount(order, request(null));
+
+        assertThat(order.isHoldDiscount()).isFalse();
+        assertThat(permitted).isEqualByComparingTo("70");
+    }
+
     @Test
     void warrantyOrderCopyingADealerSourceIsStillCheckedAgainstTheMaximum() {
         RxOrder order = order(EnteredDiscountOrder.WARRANTY, "66");
@@ -155,6 +194,11 @@ class RxOrderHoldPolicyDiscountTest {
         }
         // A "-BH" order copies the source of its original order, which a dealer may have placed.
         return builder.orderSource(OrderSource.DEALER).warrantyRequest(new WarrantyRequest()).build();
+    }
+
+    private RxOrder dealerOrder(OrderSource source, String dealerDefault, String discount) {
+        Dealer dealer = Dealer.builder().defaultDiscountPct(new BigDecimal(dealerDefault)).build();
+        return RxOrder.builder().dealer(dealer).orderSource(source).discountPct(new BigDecimal(discount)).build();
     }
 
     private SubmitRxOrderRequest request(String reason) {

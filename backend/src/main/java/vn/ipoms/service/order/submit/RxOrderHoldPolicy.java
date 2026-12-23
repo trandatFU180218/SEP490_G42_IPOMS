@@ -138,18 +138,22 @@ public class RxOrderHoldPolicy {
 
     /**
      * A discount typed by Sales, or by CS on a "-BH" warranty order (UC-CS-14), is permitted up to
-     * MAX_DISCOUNT_PERCENT. An order the dealer or branch places itself carries the dealer's default
-     * discount, so it keeps that default as its limit and is never held for it. A "-BH" order copies the
-     * source of its original order, so it is recognised by its warranty request first.
+     * MAX_DISCOUNT_PERCENT. A "-BH" order copies the source of its original order, so it is recognised by
+     * its warranty request first.
+     * An order the dealer or branch placed is permitted up to the higher of the maximum and the dealer's
+     * default discount, which the Director already approved: the dealer submits it at that default and is
+     * never held, and Sales may change it when sending it again (UC-DE-13 steps 2.1, 6.1). The dealer side
+     * cannot send again a discount above the default (RxOrderServiceImpl#resubmitReturnedOrder).
      */
     private BigDecimal permittedDiscount(RxOrder order) {
-        boolean enteredDiscount = order.getWarrantyRequest() != null
+        BigDecimal maximum = decimalParameter(MAX_DISCOUNT_PERCENT);
+        boolean salesOrWarrantyOrder = order.getWarrantyRequest() != null
                 || order.getOrderSource() == OrderSource.SALES;
-        if (enteredDiscount) {
-            return decimalParameter(MAX_DISCOUNT_PERCENT);
+        if (salesOrWarrantyOrder) {
+            return maximum;
         }
 
-        return order.getDealer().getDefaultDiscountPct();
+        return maximum.max(order.getDealer().getDefaultDiscountPct());
     }
 
     private BigDecimal decimalParameter(String key) {
