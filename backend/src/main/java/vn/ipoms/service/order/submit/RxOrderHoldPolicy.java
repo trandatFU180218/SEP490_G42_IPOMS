@@ -13,6 +13,7 @@ import vn.ipoms.entity.dealer.Dealer;
 import vn.ipoms.entity.enums.ApprovalRequestType;
 import vn.ipoms.entity.enums.CodeType;
 import vn.ipoms.entity.enums.CreditRequestType;
+import vn.ipoms.entity.enums.OrderSource;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
@@ -25,7 +26,7 @@ import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.util.StringUtils;
 
 /**
- * Holds of a submitted RX order: discount above the dealer's default (Director, GBR-CM-19) and
+ * Holds of a submitted RX order: discount above the permitted maximum (Director, GBR-CM-19) and
  * credit used reaching the limit (Accountant or Director, GBR-CM-17). The two holds are independent.
  */
 @Component
@@ -33,6 +34,7 @@ import vn.ipoms.util.StringUtils;
 public class RxOrderHoldPolicy {
 
     private static final String CREDIT_WARNING_PERCENT = "CREDIT_WARNING_PERCENT";
+    private static final String MAX_DISCOUNT_PERCENT = "MAX_DISCOUNT_PERCENT";
     private static final String WARNING_CREDIT_NEAR_LIMIT = "MSG-CM-33";
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -50,12 +52,11 @@ public class RxOrderHoldPolicy {
     }
 
     /**
-     * A discount above the dealer's own default discount waits for the Director (GBR-CM-19).
-     * Returns the permitted value, i.e. the dealer's default discount. Without a reason: 422 MSG-CM-22,
-     * details: requestedPct, permittedPct.
+     * GBR-CM-19: a discount above the permitted value waits for the Director. Returns the permitted value,
+     * stored on the approval request. Without a reason: 422 MSG-CM-22, details: requestedPct, permittedPct.
      */
     public BigDecimal checkDiscount(RxOrder order, SubmitRxOrderRequest request) {
-        BigDecimal permitted = order.getDealer().getDefaultDiscountPct();
+        BigDecimal permitted = permittedDiscount(order);
         if (order.getDiscountPct().compareTo(permitted) > 0) {
             String reason = StringUtils.trimToNull(request.getDiscountApprovalReason());
             if (reason == null) {
@@ -133,6 +134,22 @@ public class RxOrderHoldPolicy {
                 .snapOverdueAmount(figures.overdueAmount())
                 .build());
         return saved.getRequestCode();
+    }
+
+    /**
+     * A discount typed by Sales, or by CS on a "-BH" warranty order (UC-CS-14), is permitted up to
+     * MAX_DISCOUNT_PERCENT. An order the dealer or branch places itself carries the dealer's default
+     * discount, so it keeps that default as its limit and is never held for it. A "-BH" order copies the
+     * source of its original order, so it is recognised by its warranty request first.
+     */
+    private BigDecimal permittedDiscount(RxOrder order) {
+        boolean enteredDiscount = order.getWarrantyRequest() != null
+                || order.getOrderSource() == OrderSource.SALES;
+        if (enteredDiscount) {
+            return decimalParameter(MAX_DISCOUNT_PERCENT);
+        }
+
+        return order.getDealer().getDefaultDiscountPct();
     }
 
     private BigDecimal decimalParameter(String key) {
