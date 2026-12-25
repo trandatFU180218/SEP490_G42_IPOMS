@@ -21,7 +21,6 @@
   },
   "columns": {
     "orderCode": "Order code",
-    "customer": "Customer",
     "items": "Lens pairs",
     "dueDate": "Due date",
     "status": "Status",
@@ -186,8 +185,6 @@
     "draftSavedBy": "Saved by {{by}} at {{at}}",
     "noDraft": "Not saved yet",
     "note": "Order note",
-    "contactAddress": "Delivery / contact address",
-    "contactAddressDefault": "Branch / head office address",
     "mirrorColor": "Mirror colour: {{color}}",
     "photos": "Product photos",
     "photoUnavailable": "Photo {{name}} could not be loaded",

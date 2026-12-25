@@ -134,16 +134,29 @@ public class RxOrderDetailMapper {
     }
 
     /**
-     * Factory view of an order: drops the dealer, the Sales and the end customer (GBR-05). The customer name stays
-     * hidden while the Lab policy SHOW_CUSTOMER_NAME is pending; the order code still carries the dealer code.
+     * Factory view of an order (GBR-CM-05): no dealer or branch, no Sales, no end customer or address (decision
+     * 25/12), no credit hold and no name of who asked for a recall. The order code stays (it carries the dealer code)
+     * and so does each recall request with its status, so the Lab Leader still sees that a recall waits.
      */
     public static void hideCommercialParties(RxOrderResponse response) {
+        response.setDealerId(null);
+        response.setDealerCode(null);
         response.setDealerName(null);
         response.setDealerTaxCode(null);
+        response.setBranchId(null);
+        response.setBranchName(null);
         response.setSalesName(null);
         response.setCustomerName(null);
         response.setCustomerPhone(null);
+        response.setContactAddress(null);
         response.setStoreStaffName(null);
+        response.setHoldCredit(false);
+        if (response.getRecallRequests() != null) {
+            response.getRecallRequests().forEach(recall -> {
+                recall.setRequestedByName(null);
+                recall.setDecidedByName(null);
+            });
+        }
     }
 
     private String latestReturnReason(RxOrder order) {

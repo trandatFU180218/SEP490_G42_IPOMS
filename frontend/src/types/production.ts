@@ -45,7 +45,6 @@ export interface LabOrderSummaryResponse {
   id: number
   orderCode: string
   status: LabOrderStatus
-  customerName: string
   /** rx_order.is_urgent (DB V11): urgent order, flagged "due soon" on the Lab / Worker screens. */
   isUrgent: boolean
   dueDate: string | null
@@ -168,23 +167,20 @@ export interface ProductionSetupItemDraft {
 export interface RecallInfoResponse {
   status: RecallRequestStatus
   reason: string
-  requestedBy: string
   requestedAt: string
 }
 
+/** Lab view: no customer name, address or recall requester (GBR-CM-05, decision 25/12). */
 export interface ProductionSetupResponse {
   orderId: number
   orderCode: string
   status: LabOrderStatus
-  customerName: string
   dueDate: string | null
   note: string | null
   expectedBlankDate: string | null
   waitingBlankNote: string | null
   cannotProduce: CannotProduceResponse | null
   recall: RecallInfoResponse | null
-  /** rx_order.contact_address (V12); null = address of the branch / head office. TODO(BE THIẾU FIELD): not in the BE setup DTO. */
-  contactAddress?: string | null
   /** Product photos of the order (attachment.rx_order_id, V12). TODO(BE THIẾU FIELD): not in the BE setup DTO. */
   photos?: OrderPhotoRef[]
   items: ProductionSetupItemResponse[]

@@ -181,16 +181,9 @@ public class LabOrderServiceImpl implements LabOrderService {
                     }
                     return true;
                 })
-                .filter(o -> {
-                    if (searchPattern != null) {
-                        boolean matchCode = o.getOrderCode() != null
-                                && o.getOrderCode().toLowerCase().contains(searchPattern);
-                        boolean matchCust = o.getCustomerName() != null
-                                && o.getCustomerName().toLowerCase().contains(searchPattern);
-                        return matchCode || matchCust;
-                    }
-                    return true;
-                })
+                // By order code only: the Lab Leader does not see the end customer (GBR-CM-05, decision 25/12).
+                .filter(o -> searchPattern == null
+                        || (o.getOrderCode() != null && o.getOrderCode().toLowerCase().contains(searchPattern)))
                 .map(this::mapToLabSummary)
                 .sorted((a, b) -> {
                     if (cancelSort != null) {
@@ -458,7 +451,6 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .id(o.getId())
                 .orderCode(o.getOrderCode())
                 .status(statusCode)
-                .customerName(o.getCustomerName() != null ? o.getCustomerName() : "")
                 .isUrgent(o.isUrgent())
                 .dueDate(dueDate)
                 .itemCount(itemCount)
@@ -588,7 +580,6 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .map(r -> ProductionSetupResponse.RecallInfoDto.builder()
                         .status(r.getStatus().name())
                         .reason(r.getReason())
-                        .requestedBy(resolveUserDisplayName(r.getRequestedBy(), "Dealer"))
                         .requestedAt(r.getRequestedAt())
                         .build())
                 .orElse(null);
@@ -597,10 +588,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .orderId(o.getId())
                 .orderCode(o.getOrderCode())
                 .status(summary.getStatus())
-                .customerName(o.getCustomerName())
                 .dueDate(summary.getDueDate())
                 .note(o.getNote())
-                .contactAddress(o.getContactAddress())
                 .photos(photos)
                 .expectedBlankDate(summary.getExpectedBlankDate())
                 .waitingBlankNote(summary.getWaitingBlankNote())
