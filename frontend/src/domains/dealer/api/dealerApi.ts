@@ -16,7 +16,7 @@ export const dealerApi = {
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
   getDealers: ({ statuses, ...filter }: DealerFilter) =>
     http.get<PageResponse<DealerResponse>>('/dealers', { params: { ...filter, statuses: statuses?.length ? statuses.join(',') : undefined } }),
-  // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address) | UC-DE-01, GBR-CM-11
+  // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address; không có defaultDiscountPct, Branch không có creditLimit / paymentTermDays) | UC-DE-01, GBR-CM-11, GBR-CM-08, GBR-DE-04
   /** Dealer of the signed-in dealer / branch account (order header, GBR-CM-11). */
   getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
   // GET /api/v1/dealers/{dealerId}/branches | KHỚP BE (develop 20d264d: BranchResponse có branchCode, address) | UC-DE-01, GBR-CM-11

@@ -21,6 +21,7 @@ import vn.ipoms.repository.account.UserRepository;
 import vn.ipoms.repository.approval.ApprovalRequestRepository;
 import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
+import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.finance.CreditCalculationService;
 import vn.ipoms.util.StringUtils;
@@ -76,7 +77,9 @@ public class RxOrderHoldPolicy {
      * DR-22). When credit used including this order reaches the limit, the order is held for the
      * Accountant or the Director; a held order is not counted in open orders until released.
      * Returns the figures before this order for the credit request snapshot. Without the caller's confirmation:
-     * 422 MSG-CM-34, details: creditLimit, currentDebt, openOrders, prepayment, orderTotal, creditUsedAfter.
+     * 422 MSG-CM-34, details: creditLimit, currentDebt, openOrders, prepayment, orderTotal, creditUsedAfter. A Dealer
+     * or Branch account gets no details: a Branch sees no debt or credit (GBR-DE-04) and the order total after discount
+     * is not shown on dealer screens (GBR-CM-08).
      */
     public CreditFigures checkCredit(RxOrder order, SubmitRxOrderRequest request, List<String> warningCodes) {
         Dealer dealer = order.getDealer();
@@ -87,6 +90,9 @@ public class RxOrderHoldPolicy {
                 .subtract(credit.prepayment()).max(BigDecimal.ZERO);
         if (usedAfter.compareTo(dealer.getCreditLimit()) >= 0) {
             if (!request.isCreditApprovalConfirmed()) {
+                if (SecurityUtils.getCurrentDealerScope().isPresent()) {
+                    throw new AppException(ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
+                }
                 Map<String, Object> details = new LinkedHashMap<>();
                 details.put("creditLimit", dealer.getCreditLimit());
                 details.put("currentDebt", currentDebt);

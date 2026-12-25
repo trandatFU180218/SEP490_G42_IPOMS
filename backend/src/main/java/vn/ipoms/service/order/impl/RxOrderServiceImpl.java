@@ -855,7 +855,9 @@ public class RxOrderServiceImpl implements RxOrderService {
         // Lab Leader (UC-LL-02) and QC (user 29/11): no price, discount, dealer, Sales or customer contact (GBR-05, file 00 s.2).
         boolean factoryView = SecurityUtils.hasRole(RoleCode.LAB_LEADER.name()) || SecurityUtils.hasRole(RoleCode.QC.name());
         boolean showRetail = !csView && !factoryView;
-        RxOrderResponse response = detailMapper.toDetail(order, showRetail, showRetail);
+        // GBR-CM-08 / CM-25: a Dealer or Branch account sees the retail prices only, as on the order list.
+        boolean showTotal = showRetail && SecurityUtils.getCurrentDealerScope().isEmpty();
+        RxOrderResponse response = detailMapper.toDetail(order, showRetail, showTotal);
         // FE-03 (user 30/11): the Dealer / Branch follows each lens pair by stage name and status only.
         if (SecurityUtils.hasRole(RoleCode.DEALER.name()) || SecurityUtils.hasRole(RoleCode.BRANCH.name())) {
             response.setStages(CustomerStageView.of(orderStageProgressService.getStageProgress(id)));
