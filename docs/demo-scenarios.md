@@ -11,7 +11,7 @@ theo tháng hiện tại mới có số.
 1. Sinh lại dữ liệu theo đúng ngày demo, nạp vào DB rỗng, chép ảnh vào thư mục upload (xem [docs/db/README.md](db/README.md)).
 2. Bật BE, chạy `check_demo_screens.py` (lệnh đầy đủ ở README trên) để chắc màn nào cũng có số.
 3. Đăng nhập thử từng tài khoản. Mật khẩu và PIN là bộ dùng chung của dữ liệu seed, không ghi ở đây.
-4. Mỗi dòng dưới đây dùng bản ghi riêng, làm theo thứ tự nào cũng được. Bản ghi đã bấm rồi thì dùng bản dự phòng; diễn tập
+4. Mỗi dòng dưới đây dùng bản ghi riêng, làm theo thứ tự nào cũng được, trừ các điểm ghi ở [Lưu ý khi demo](#lưu-ý-khi-demo). Bản ghi đã bấm rồi thì dùng bản dự phòng; diễn tập
    xong phải nạp lại dữ liệu.
 
 | Tài khoản | Vai trò | Ghi chú |
@@ -50,21 +50,21 @@ theo tháng hiện tại mới có số.
 | CS | `cs` | DLR-HN-001_CN-01-2612-041 | Giao hàng → tab giao thất bại → Ghi đang giao | Đang giao lần 2, hạn thanh toán vẫn tính từ lần giao đầu | DLR-HN-001_CN-01-sales-2612-046 |
 | CS | `cs` | WR-2701-017 (đơn DLR-HN-001_CN-01-2612-017) | Yêu cầu bảo hành → mở, xem ảnh → Tiếp nhận | Chuyển sang chờ QC xác minh | WR-2701-015 |
 | CS | `cs` | WR-2701-009 | Yêu cầu bảo hành → Từ chối → nhập lý do | Người gửi thấy lý do từ chối | WR-2701-002 |
-| CS | `cs` | WR-2701-013 | Mở yêu cầu đang chờ tròng cũ → ghi đã gửi → ghi Lab đã nhận | QC ghi được kết quả | WR-2701-012 |
+| CS | `cs` | WR-2701-013 | Mở yêu cầu đang chờ tròng cũ → Đại lý đã gửi tròng cũ → Lab đã nhận tròng cũ | QC ghi được kết quả | WR-2701-012 |
 | CS | `cs` | WR-2701-006 (có phí) | Mở yêu cầu → Tạo đơn bảo hành → nhập chiết khấu → Tạo đơn | Đơn `DLR-HN-001_CN-01-2611-036-BH` tính theo giá hiện hành, chờ tiếp nhận | WR-2701-007 |
 
 ## Lab Leader
 
 | Role | Tài khoản | Bản ghi | Các bước bấm | Kết quả mong đợi | Bản dự phòng |
 |---|---|---|---|---|---|
-| Lab Leader | `lablead` | DLR-HN-001_CN-01-2701-082 | Duyệt kỹ thuật Lab → mở đơn → chọn phôi được gợi ý, nhập số JOB, công đoạn → phát lệnh | Sẵn sàng sản xuất, JOB xuất hiện ở trạm | DLR-HN-001_CN-01-sales-2701-083 |
+| Lab Leader | `lablead` | DLR-HN-001_CN-01-2701-082 | Duyệt kỹ thuật Lab → mở đơn → chọn phôi được gợi ý, nhập số JOB, công đoạn → Phát lệnh sản xuất | Sẵn sàng sản xuất, JOB xuất hiện ở trạm | DLR-HN-001_CN-01-sales-2701-083 |
 | Lab Leader | `lablead` | DLR-HN-001_CN-01-sales-2701-066 | Mở đơn → Ghi nhận chờ phôi → chọn ngày dự kiến | Chờ phôi, đại lý và CS thấy ngày dự kiến | DLR-HP-004-2701-072 |
-| Lab Leader | `lablead` | DLR-HN-001_CN-01-2701-057 | Duyệt kỹ thuật Lab → đơn chờ phôi → phát lệnh | Sẵn sàng sản xuất | DLR-HN-001_CN-01-2701-031 |
+| Lab Leader | `lablead` | DLR-HN-001_CN-01-2701-057 | Duyệt kỹ thuật Lab → đơn chờ phôi → Phát lệnh sản xuất | Sẵn sàng sản xuất | DLR-HN-001_CN-01-2701-031 |
 | Lab Leader | `lablead` | DLR-HCM-002_CN-02-2701-052 | Mở đơn → Báo không sản xuất được → chọn nhóm lý do, giải thích từ 20 ký tự | CS thấy đơn cần trả cho người đặt | DLR-HN-001_CN-01-2701-042 |
 | Lab Leader | `lablead` | JOB J2701-046 (lỗi QC1) | Xử lý lỗi → mở báo cáo → Rework, chọn công đoạn 2 → Xác nhận quyết định | JOB về công đoạn 2, dòng cũ vẫn giữ | JOB J2701-039 |
 | Lab Leader | `lablead` | JOB J2701-013 (lỗi QC2 sau phủ AR) | Mở báo cáo → chỉ chọn được Remake → nhập JOB mới | JOB mới cho mắt lỗi, mắt còn lại giữ Đạt QC2 | JOB J2701-019 |
 | Lab Leader | `lablead` | JOB J2701-045 (công nhân báo) | Mở báo cáo của công nhân → chọn Rework hoặc Remake | JOB chạy tiếp hoặc có JOB mới | JOB J2701-047 |
-| Lab Leader | `lablead` | DLR-HN-001_CN-01-2612-018-BH (WR-2701-016) | Mở đơn -BH miễn phí → giữ số JOB cũ (chưa quá 30 ngày) → phát lệnh | Yêu cầu bảo hành sang đang sản xuất | DLR-HN-001_CN-01-sales-2610-006-BH (quá 30 ngày, phải nhập JOB mới) |
+| Lab Leader | `lablead` | DLR-HN-001_CN-01-2612-018-BH (WR-2701-016) | Mở đơn -BH miễn phí → giữ số JOB cũ (chưa quá 30 ngày) → Phát lệnh sản xuất | Yêu cầu bảo hành sang đang sản xuất | DLR-HN-001_CN-01-sales-2610-006-BH (quá 30 ngày, phải nhập JOB mới) |
 | Lab Leader | `lablead` | Số liệu tháng | Thống kê sản xuất, Log công đoạn / làm nhanh, Dashboard | Có số tháng này, có lượt làm nhanh bất thường | – |
 
 ## Trạm sản xuất và QC
@@ -123,7 +123,7 @@ theo tháng hiện tại mới có số.
 | Role | Tài khoản | Bản ghi | Các bước bấm | Kết quả mong đợi | Bản dự phòng |
 |---|---|---|---|---|---|
 | Admin | `admin` | Tham số `FACTORY_BANK_*` | Tham số hệ thống | Tài khoản nhận tiền là giá trị DEMO | – |
-| Admin | `admin` | Bảng giá nháp | Bảng giá → mở bản nháp → phát hành | Bản nháp hiệu lực từ đầu tháng sau, giá hiện tại chưa đổi | Tạo phiên bản mới từ file Excel |
+| Admin | `admin` | Bảng giá nháp | Bảng giá → mở bản nháp → Phát hành | Bản nháp hiệu lực từ đầu tháng sau, giá hiện tại chưa đổi | Tạo phiên bản mới từ file Excel |
 | Admin | `admin` | Nhân viên, tài khoản | Nhân viên → Thêm nhân viên → Tạo tài khoản | Tài khoản mới, mật khẩu tạm | Tạo nhân viên khác |
 
 ## Lưu ý khi demo
