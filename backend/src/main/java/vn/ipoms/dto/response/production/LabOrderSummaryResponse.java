@@ -24,7 +24,6 @@ public class LabOrderSummaryResponse {
     private Long id;
     private String orderCode;
     private String status;
-    private String customerName;
     
     @JsonProperty("isUrgent")
     private boolean isUrgent;

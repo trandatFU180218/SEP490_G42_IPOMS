@@ -26,7 +26,7 @@ import { LabOrderStatusChip } from '@/domains/production/components/LabOrderStat
 import { SetupItemCard } from '../components/SetupItemCard'
 import { TechnicalCheck } from '../components/TechnicalCheck'
 import { WaitingBlankDialog } from '@/domains/production/components/WaitingBlankDialog'
-import { isSetupLocked, suggestDia, SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
+import { isSetupLocked, suggestDia } from '@/domains/production/constants/labLeaderPolicy'
 import { orderStageIds, suggestOrderStages } from '@/domains/production/constants/orderStages'
 import { OrderStageEditor } from '@/domains/production/components/OrderStageEditor'
 import { useReleaseSetup } from '@/domains/production/hooks/useLabOrderActions'
@@ -203,12 +203,10 @@ function SetupForm({ setup, stages }: { setup: ProductionSetupResponse; stages: 
       {/* User 19/11 redesign: label / value rows in two columns, the note as a quote, the photos under it. */}
       <DetailGroups columns={2}>
         <DetailRows>
-          {SHOW_CUSTOMER_NAME && <DetailRow label={t('columns.customer')}>{setup.customerName}</DetailRow>}
           <DetailRow label={t('columns.dueDate')} numeric>{formatDate(setup.dueDate)}</DetailRow>
-          <DetailRow label={t('setup.draftInfo')}>{savedAt ? t('setup.draftSavedSession', { at: formatDateTime(savedAt) }) : setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DetailRow>
         </DetailRows>
         <DetailRows>
-          <DetailRow label={t('setup.contactAddress')}>{setup.contactAddress || t('setup.contactAddressDefault')}</DetailRow>
+          <DetailRow label={t('setup.draftInfo')}>{savedAt ? t('setup.draftSavedSession', { at: formatDateTime(savedAt) }) : setup.draft ? t('setup.draftSavedBy', { by: setup.draft.savedBy, at: formatDateTime(setup.draft.savedAt) }) : t('setup.noDraft')}</DetailRow>
         </DetailRows>
       </DetailGroups>
     </Section>

@@ -10,7 +10,6 @@ import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { ROUTES } from '@/constants/routes'
 import { LAB_ORDER_STATUS, type LabOrderStatus, type LabOrderSummaryResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
-import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { useLabOrderList, useLabOrders } from '@/domains/production/hooks/useLabOrders'
 import { LabOrderListView } from '@/domains/production/components/LabOrderListView'
 import { LabOrderStatusChip, LabOrderStatusText } from '@/domains/production/components/LabOrderStatusChip'
@@ -49,8 +48,6 @@ export function LabOrderListPage() {
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
     { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} isUrgent={order.isUrgent} dueDate={order.dueDate} status={order.status} /> },
-    // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
-    ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     { key: 'status', header: t('columns.status'), cell: order => <LabOrderStatusChip status={order.status} /> },

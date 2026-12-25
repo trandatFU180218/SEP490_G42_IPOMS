@@ -158,11 +158,9 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
         with small titled groups of label / value rows; the summary card on the right keeps status, dates, prices and a jump list. */}
     <div className="rx-layout order-detail">
       <div className="grid min-w-0 gap-5">
-        <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
-          {factoryView
-            // Factory view: only where the lenses go (the BE sends no dealer, Sales or customer data to the Lab Leader).
-            ? <DetailRows><DetailRow label={t('form.header.address')}>{order.contactAddress || '-'}</DetailRow></DetailRows>
-            : <DetailGroups>
+        {/* Factory view: no general section, the BE sends no dealer, branch, Sales, customer or address (GBR-CM-05). */}
+        {!factoryView && <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
+          <DetailGroups>
               <DetailGroup title={t('detail.groups.customer')}>
                 <DetailRow label={t('form.header.customer')}>{order.customerName}</DetailRow>
                 <DetailRow label={t('form.header.phone')} numeric>{order.contactPhone}</DetailRow>
@@ -177,8 +175,8 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
                 <DetailRow label={t('form.header.storeStaff')}>{order.storeStaffName}</DetailRow>
                 <DetailRow label={t('form.header.sales')}>{order.salesName}</DetailRow>
               </DetailGroup>
-            </DetailGroups>}
-        </Section>
+            </DetailGroups>
+        </Section>}
         {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices} showLwCode={!dealerAccount && !hasRole(user?.roles, 'SALES')}
           extra={renderItemExtra?.(order, item)} />)}
         <FittingSection order={order} showPrices={showPrices} />
@@ -226,7 +224,8 @@ function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, ext
 }) {
   const { t } = useTranslation('orders')
   const servicesTotal = order.additionalServices.reduce((sum, service) => sum + (service.lineTotal ?? service.unitPrice ?? 0), 0)
-  const links: [string, string][] = [['detail-general', t('reference.steps.general')], ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
+  const links: [string, string][] = [...(showParties ? [['detail-general', t('reference.steps.general')] as [string, string]] : []),
+    ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
     ...(showParties ? [['detail-delivery', t('delivery.title')] as [string, string]] : [])]
   return <aside className={`rx-summary order-summary${extra ? ' order-summary--extra' : ''}`} aria-label={t('detail.summaryTitle')}>
     <Section title={t('detail.summaryTitle')}>
@@ -406,7 +405,8 @@ function RecallRequests({ order }: { order: RxOrderResponse }) {
   return <Section title={t('recall.listTitle')}>
     <div className="grid gap-5">{order.recallRequests!.map(request => <div key={request.id} className="grid gap-2">
       <div className="flex flex-wrap items-center gap-3"><StatusBadge tone={RECALL_TONE[request.status]}>{t(`recall.statuses.${request.status}`)}</StatusBadge>
-        <span className="text-muted-foreground">{t('recall.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) })}</span></div>
+        {/* The Lab Leader and QC receive no requester name (GBR-CM-05): the date only. */}
+        <span className="text-muted-foreground">{request.requestedBy ? t('recall.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) }) : formatDateTime(request.requestedAt)}</span></div>
       <p><span className="text-muted-foreground">{t('recall.reason')}: </span>{request.reason}</p>
       {request.decisionNote && <p><span className="text-muted-foreground">{t('recall.decisionNote')}: </span>{request.decisionNote}</p>}
     </div>)}</div>

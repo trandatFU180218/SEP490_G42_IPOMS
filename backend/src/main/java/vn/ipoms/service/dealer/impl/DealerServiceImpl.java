@@ -402,6 +402,7 @@ public class DealerServiceImpl implements DealerService {
             response.setSalesEmployeeCode(sales.getEmployeeCode());
             response.setSalesName(sales.getFullName());
         });
+        hideFromDealerAccount(response);
         return response;
     }
 
@@ -500,8 +501,26 @@ public class DealerServiceImpl implements DealerService {
         }
         attachmentRepository.findFirstByDealerIdOrderByUploadedAtDesc(id)
                 .ifPresent(license -> response.setBusinessLicenseUrl(license.getFileUrl()));
+        hideFromDealerAccount(response);
 
         return response;
+    }
+
+    /**
+     * A dealer account reads its own dealer without the discount (GBR-CM-08: dealer screens show retail prices only);
+     * a Branch account also without the credit terms (GBR-DE-04). Internal staff keep every field.
+     */
+    private static void hideFromDealerAccount(DealerResponse response) {
+        if (SecurityUtils.getCurrentDealerScope().isEmpty()) {
+            return;
+        }
+
+        response.setDefaultDiscountPct(null);
+        response.setDiscountNote(null);
+        if (SecurityUtils.getCurrentBranchScope().isPresent()) {
+            response.setCreditLimit(null);
+            response.setPaymentTermDays(null);
+        }
     }
 
     @Override

@@ -21,7 +21,6 @@
   },
   "columns": {
     "orderCode": "Mã đơn",
-    "customer": "Khách hàng",
     "items": "Số cặp tròng",
     "dueDate": "Hạn giao",
     "status": "Trạng thái",
@@ -186,8 +185,6 @@
     "draftSavedBy": "{{by}} lưu lúc {{at}}",
     "noDraft": "Chưa lưu",
     "note": "Ghi chú đơn",
-    "contactAddress": "Địa chỉ giao / liên hệ",
-    "contactAddressDefault": "Theo địa chỉ chi nhánh / trụ sở",
     "mirrorColor": "Màu tráng gương: {{color}}",
     "photos": "Ảnh sản phẩm",
     "photoUnavailable": "Không tải được ảnh {{name}}",
