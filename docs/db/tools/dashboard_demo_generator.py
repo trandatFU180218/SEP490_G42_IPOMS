@@ -1,5 +1,7 @@
 """Generate the dashboard / statistics demo data of IPOMS as one SQL script.
 
+HISTORY: source of the old fixed-date demo set, still read by build_demo4.py. New data: demo_data_generator.py.
+
 Usage: python dashboard_demo_generator.py <lens-pool.tsv> <out.sql>
 
 The pool file lists ACTIVE lens products (daisy_code, lens type, index name, AR flag, pair price), one per line,

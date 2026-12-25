@@ -1,194 +1,230 @@
-"""Rebuild docs/db/ipoms-schema-full.sql (fixed catalogue rows) and docs/db/ipoms-data-demo.sql from the real scripts.
+"""Rebuild the demo data of IPOMS for one demo date.
 
-Usage (repo root, Docker running):  python docs/db/tools/build_demo_data.py
+Usage (repo root, Docker running):  python docs/db/tools/build_demo_data.py --demo-date 2027-01-15
+
+Writes docs/db/ipoms-data-demo.sql (load it after ipoms-schema-full.sql) and docs/demo-scenarios.md (the records of each
+demo flow). With --out-dir both go to that folder instead, so another date can be tried without touching the repo.
 
 Steps, all on a disposable MySQL 8.4 container (removed at the end):
-  1. docker/init-db/01..12
-  2. docs/db/staging/review-1.1-demo.sql (Review 1.1 orders; it checks the English step names of init-db 12, so it runs before 13)
-  3. docker/init-db/13.. (13: Vietnamese names of defect groups / codes / steps; 14..21: later migrations, 21 fills the
-     standard minutes of the steps)
-  4. docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql (services, 3.844 RX lenses),
-     then the data part of docs/db/ipoms-data-demo7.sql (service catalogue, photochromic colours and rules; its schema
-     part is already done by init-db 20)
-  5. tools/dashboard_demo_generator.py (50 orders Aug-Nov 2026 for the dashboards and statistics), then
-     docs/db/staging/demo4-blank-catalog.sql (blank list + lens -> blank conversions, made by blank_catalog_from_excel.py;
-     after the generator so the ids of its demo blanks stay the same as in ipoms-data-demo4.sql)
-  5b. rows added after the migrations get what the migrations give older rows: init-db 17 again (std_minutes_applied of
-     completed runs from the step minutes; is_flagged unchanged) and lab_disposition.eye from its defect report.
-  6. dump: the fixed catalogue rows of defect_group, defect_code, production_step go into ipoms-schema-full.sql;
-     every other row goes into ipoms-data-demo.sql (code_sequence as REPLACE so new codes skip the demo codes)
-  7. check: a fresh schema from ipoms-schema-full.sql + ipoms-data-demo.sql must equal the built DB.
+  1. docker/init-db/01.. (schema, seeds, migrations), staging/demo2-service-rules.sql, staging/demo3-rx-lens-catalog.sql
+     (services, 3.844 RX lenses), the data part of ipoms-data-demo7.sql (service catalogue, photochromic rules) and
+     staging/demo4-blank-catalog.sql (blanks + lens -> blank conversions). No order comes from these files.
+  2. tools/demo_data_generator.py: accounts, dealers, orders, production, QC, deliveries, warranty, payments, requests,
+     all dated from --demo-date. Only lenses with a compatible blank are used.
+  3. dump: the fixed catalogue rows of defect_group, defect_code, production_step go into ipoms-schema-full.sql (only
+     written when they changed); every other row goes into ipoms-data-demo.sql.
+  4. check: a fresh schema from ipoms-schema-full.sql + ipoms-data-demo.sql must equal the built DB, and no date may be
+     later than the last moment of the data, except planned dates.
+The same date always gives the same files.
 """
+import argparse
+import json
 import re
 import subprocess
 import sys
 import tempfile
 import time
 from collections import Counter
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DB = ROOT / 'docs' / 'db'
-C = 'ipoms-demo-build'
+TOOLS = DB / 'tools'
+C = 'ipoms-demo-build'          # container name; the demo date is added
+# Session clock of every build statement: older than the first order of any demo date, and fixed so the catalogue rows and
+# ipoms-schema-full.sql do not change with the demo date.
+BUILD_DATE = date(2026, 7, 1)
+CLOCK = f"SET timestamp = UNIX_TIMESTAMP('{BUILD_DATE} 08:00:00')"
 FIXED = ['code_sequence', 'defect_code', 'defect_group', 'order_status', 'production_stage', 'production_step',
          'reason_category', 'role']
 RENAMED = ['defect_group', 'defect_code', 'production_step']   # changed by init-db 13
-# Session clock of every build statement, so NOW() / CURRENT_TIMESTAMP and the daily code periods are the same on
-# every rebuild and the dumps only change when the sources change. The demo "today" of the generator is 09:00.
-BUILD_TIME = '2026-11-30 08:00:00'
-CLOCK = f"SET timestamp = UNIX_TIMESTAMP('{BUILD_TIME}')"
+PLANNED = ['rx_order.requested_date', 'rx_order.expected_date', 'rx_order.expected_blank_date', 'price_list.effective_from']
 DUMP = ['--no-create-info', '--skip-triggers', '--complete-insert', '--skip-extended-insert', '--skip-comments',
         '--skip-add-locks', '--skip-disable-keys', '--no-tablespaces', '--set-gtid-purged=OFF', '--skip-tz-utc',
         '--default-character-set=utf8mb4']
+POOL = """SELECT JSON_OBJECT('id', lp.id, 'type', lt.code, 'design', lp.lens_design_id, 'idx', lp.refractive_index_id,
+ 'ar', c.has_ar_coat, 'photo', COALESCE(cf.is_photochromic, 0), 'pair', lp.retail_price_pair, 'piece', lp.retail_price_piece,
+ 'blanks', JSON_ARRAYAGG(JSON_ARRAY(b.id, b.base, b.dia, b.add_power)))
+FROM lens_product lp JOIN lens_type lt ON lt.id = lp.lens_type_id JOIN coating c ON c.id = lp.coating_id
+LEFT JOIN color_feature cf ON cf.id = lp.color_feature_id
+JOIN lens_blank_conversion x ON x.lens_product_id = lp.id JOIN catalog_import ci ON ci.id = x.catalog_import_id AND ci.is_current = 1
+JOIN blank b ON b.id = x.blank_id AND b.base IS NOT NULL AND b.dia IS NOT NULL AND b.blank_code <> ''
+WHERE lp.status = 'ACTIVE' AND lp.retail_price_pair <= 12000000 GROUP BY lp.id ORDER BY lp.id"""
 
 
 def sh(args, stdin=None, check=True):
     res = subprocess.run(args, input=stdin, capture_output=True)
-    err = res.stderr.decode('utf8', 'replace').replace('mysql: [Warning] Using a password on the command line interface can be insecure.', '').strip()
-    err = '\n'.join(l for l in err.splitlines() if 'Using a password' not in l)
+    err = '\n'.join(l for l in res.stderr.decode('utf8', 'replace').splitlines() if 'Using a password' not in l).strip()
     if check and (res.returncode or 'ERROR' in err):
         raise SystemExit(f"failed: {' '.join(map(str, args[:6]))}\n{err}")
     return res.stdout.decode('utf8')
 
 
-def mysql(sql_file=None, db='ipoms', sql=None, extra=()):
-    args = ['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4',
-            '--init-command', CLOCK, *extra]
-    if db:
-        args.append(db)
-    if sql:
-        args += ['-e', sql]
-    print('  >>', sql_file.name if sql_file else sql[:60])
-    return sh(args, stdin=sql_file.read_bytes() if sql_file else None)
+def mysql(script, db='ipoms', extra=()):
+    return sh(['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', '--init-command', CLOCK,
+               *extra, *([db] if db else [])], stdin=script if isinstance(script, bytes) else script.encode('utf8'))
+
+
+def rows(sql, db='ipoms'):
+    return mysql(sql, db, ('-N', '-r')).replace('\r', '').splitlines()
 
 
 def dump(*args):
     return sh(['docker', 'exec', C, 'mysqldump', '-uroot', '-ptmp', *DUMP, *args])
 
 
+def inserts(db):
+    return [l for l in dump(db, *[f'--ignore-table={db}.{t}' for t in FIXED]).splitlines() if l.startswith('INSERT INTO')]
+
+
 def counts(db):
-    sql = (f"SET SESSION group_concat_max_len=1000000; SELECT group_concat(concat('select ''',table_name,''' t, count(*) n "
-           f"from `',table_name,'`') separator ' union all ') INTO @q FROM information_schema.tables WHERE table_schema='{db}' "
-           f"AND table_type='BASE TABLE'; PREPARE s FROM @q; EXECUTE s;")
-    rows = sh(['docker', 'exec', C, 'mysql', '-uroot', '-ptmp', '-N', db, '-e', sql])
-    return sorted(l for l in rows.splitlines() if l and not l.endswith('\t0'))
+    tables = rows(f"SELECT table_name FROM information_schema.tables WHERE table_schema = '{db}' AND table_type = 'BASE TABLE'", db)
+    return rows(' UNION ALL '.join(f"SELECT '{t}', COUNT(*) FROM `{t}`" for t in sorted(tables)) + ';', db)
 
 
-def main():
-    commit = source_commit()   # before this script rewrites ipoms-schema-full.sql
+def late_dates(limit):
+    """Date columns holding a value after `limit`, planned dates aside."""
+    columns = [l.split('\t') for l in rows("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'ipoms' "
+                                           "AND data_type IN ('date', 'datetime', 'timestamp') AND generation_expression = ''")]
+    checks = [f"SELECT '{t}.{c}', COUNT(*), MAX(`{c}`) FROM `{t}` WHERE `{c}` > '{limit}'" for t, c in columns
+              if f'{t}.{c}' not in PLANNED]
+    return [l for l in rows('SELECT * FROM (' + ' UNION ALL '.join(checks) + ') x (a, n, m) WHERE n > 0;')]
+
+
+def start_mysql():
     sh(['docker', 'rm', '-f', C], check=False)
     sh(['docker', 'run', '-d', '--name', C, '-e', 'MYSQL_ROOT_PASSWORD=tmp', '-e', 'TZ=Asia/Ho_Chi_Minh', 'mysql:8.4',
         '--default-time-zone=+07:00', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci'])
+    for _ in range(90):
+        # Over TCP: the temporary server of the image's first start listens on the socket only.
+        if subprocess.run(['docker', 'exec', C, 'mysql', '-h127.0.0.1', '-uroot', '-ptmp', '-e', 'select 1'], capture_output=True).returncode == 0:
+            return
+        time.sleep(1)
+    raise SystemExit('MySQL did not start')
+
+
+def parse():
+    ap = argparse.ArgumentParser(description='Rebuild the demo data for one demo date.')
+    ap.add_argument('--demo-date', required=True, type=date.fromisoformat, metavar='YYYY-MM-DD', help='day of the demo')
+    ap.add_argument('--out-dir', type=Path, help='write the two files here instead of docs/db and docs')
+    a = ap.parse_args()
+    if a.demo_date < BUILD_DATE + timedelta(days=150):
+        ap.error(f'the demo date must be {BUILD_DATE + timedelta(days=150)} or later')
+    return a
+
+
+def main():
+    global C
+    a = parse()
+    C = f'{C}-{a.demo_date:%Y%m%d}'
+    commit = source_commit()    # before this script rewrites ipoms-schema-full.sql
+    start_mysql()
     try:
-        for _ in range(60):
-            if subprocess.run(['docker', 'exec', C, 'mysql', '-uroot', '-ptmp', '-e', 'select 1'], capture_output=True).returncode == 0:
-                break
-            time.sleep(3)
-        print('1. init-db 01..12')
-        init = ROOT / 'docker' / 'init-db'
-        mysql(init / '01-init.sql', db=None)
-        for f in sorted(init.glob('*.sql')):
-            if '02' <= f.name[:2] <= '12':
-                mysql(f)
-        print('2. Review 1.1 demo')
-        demo = (DB / 'staging' / 'review-1.1-demo.sql').read_bytes()
-        sh(['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', '--init-command',
-            CLOCK + ", @IPOMS_DEMO_ENV = 'STAGING'", 'ipoms'], stdin=demo)
-        print('3. init-db 13..')
-        for f in sorted(init.glob('*.sql')):
-            if f.name[:2] >= '13':
-                mysql(f)
-        print('4. services + RX catalogue')
-        mysql(DB / 'staging' / 'demo2-service-rules.sql')
-        mysql(DB / 'staging' / 'demo3-rx-lens-catalog.sql')
-        mysql(DB / 'ipoms-data-demo7.sql')
-        print('5. dashboard demo')
-        pool = sh(['docker', 'exec', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', '-N', 'ipoms', '-e',
-                   "SELECT lp.daisy_code, lt.code, ri.name, c.has_ar_coat, lp.retail_price_pair FROM lens_product lp "
-                   "JOIN lens_type lt ON lt.id=lp.lens_type_id JOIN refractive_index ri ON ri.id=lp.refractive_index_id "
-                   "JOIN coating c ON c.id=lp.coating_id WHERE lp.status='ACTIVE' AND lp.retail_price_pair IS NOT NULL "
-                   "ORDER BY lp.daisy_code"])
+        print('1. schema, seeds, catalogue')
+        files = sorted((ROOT / 'docker' / 'init-db').glob('*.sql'))
+        files += [DB / 'staging' / 'demo2-service-rules.sql', DB / 'staging' / 'demo3-rx-lens-catalog.sql', DB / 'ipoms-data-demo7.sql',
+                  DB / 'staging' / 'demo4-blank-catalog.sql']
+        mysql(b'\nUSE ipoms;\n'.join(f.read_bytes() for f in files), db=None)
+
+        print(f'2. demo records for {a.demo_date}')
         tmp = Path(tempfile.mkdtemp(prefix='ipoms-demo-'))
-        (tmp / 'lens-pool.tsv').write_text(pool.replace('\r', ''), encoding='utf8')
-        sh([sys.executable, '-I', str(DB / 'tools' / 'dashboard_demo_generator.py'), str(tmp / 'lens-pool.tsv'),
-            str(tmp / 'dashboard-demo.sql')])
-        mysql(tmp / 'dashboard-demo.sql')
-        mysql(DB / 'staging' / 'demo4-blank-catalog.sql')
-        print('5b. migration values for the rows added after the migrations')
-        mysql(init / '17-stage-execution-std-minutes-applied.sql')
-        mysql(sql="UPDATE lab_disposition ld JOIN defect_report dr ON dr.id = ld.defect_report_id "
-                  "SET ld.eye = UPPER(TRIM(dr.eye)) WHERE UPPER(TRIM(dr.eye)) IN ('R', 'L', 'BOTH')")
+        (tmp / 'pool.jsonl').write_text('\n'.join(rows('SET SESSION group_concat_max_len = 1000000; ' + POOL + ';')), encoding='utf8')
+        print(sh([sys.executable, '-I', '-X', 'utf8', str(TOOLS / 'demo_data_generator.py'), '--demo-date', str(a.demo_date),
+                  '--pool', str(tmp / 'pool.jsonl'), '--files', str(DB / 'demo-files' / 'index.json'), '--sql', str(tmp / 'demo.sql'),
+                  '--scenarios', str(tmp / 'scenarios.json')]).rstrip())
+        mysql((tmp / 'demo.sql').read_bytes())
+        info = json.loads((tmp / 'scenarios.json').read_text(encoding='utf8'))
+        late = late_dates(info['last_moment'])
+        if late:
+            raise SystemExit('dates after the last moment of the data:\n' + '\n'.join(late))
 
-        print('6. dump')
-        renamed = [l for l in dump('ipoms', *RENAMED).splitlines() if l.startswith('INSERT INTO')]
-        schema = (DB / 'ipoms-schema-full.sql').read_text(encoding='utf8')
-        for table in RENAMED:
-            # schema-full keeps the compact form: INSERT INTO `t` VALUES (...);
-            rows = [re.sub(r'^INSERT INTO `(\w+)` \([^)]*\) VALUES', r'INSERT INTO `\1` VALUES', r)
-                    for r in renamed if r.startswith(f'INSERT INTO `{table}`')]
-            old = [l for l in schema.splitlines() if l.startswith(f'INSERT INTO `{table}`')]
-            if len(old) != len(rows):
-                raise SystemExit(f'{table}: {len(old)} rows in schema-full, {len(rows)} in DB')
-            schema = schema.replace('\n'.join(old), '\n'.join(rows))
-        
-        (DB / 'ipoms-schema-full.sql').write_text(schema, encoding='utf8', newline='\n')
-
-        data = [l for l in dump('ipoms', *[f'--ignore-table=ipoms.{t}' for t in FIXED]).splitlines() if l.startswith('INSERT INTO')]
+        print('3. dump')
+        schema = update_schema()
+        data = inserts('ipoms')
         seqs = [l for l in dump('--replace', 'ipoms', 'code_sequence').splitlines() if l.startswith('REPLACE INTO')]
-        write_demo(data, seqs, commit)
+        target = a.out_dir or DB
+        target.mkdir(parents=True, exist_ok=True)
+        write_demo(target / 'ipoms-data-demo.sql', data, seqs, commit, info)
 
-        print('7. check on a fresh schema')
-        mysql(sql='DROP DATABASE IF EXISTS ipoms_check', db=None)
-        check_schema = schema.replace('`ipoms`', '`ipoms_check`')
-        sh(['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4'],
-           stdin=check_schema.encode('utf8'))
-        sh(['docker', 'exec', '-i', C, 'mysql', '-uroot', '-ptmp', '--default-character-set=utf8mb4', 'ipoms_check'],
-           stdin=(DB / 'ipoms-data-demo.sql').read_bytes())
+        print('4. check on a fresh schema')
+        mysql(schema.replace('`ipoms`', '`ipoms_check`'), db=None)
+        mysql((target / 'ipoms-data-demo.sql').read_bytes(), 'ipoms_check')
         built, loaded = counts('ipoms'), counts('ipoms_check')
         if built != loaded:
             raise SystemExit('row counts differ between the built DB and schema-full + data-demo:\n  built only: '
                              f'{sorted(set(built) - set(loaded))}\n  loaded only: {sorted(set(loaded) - set(built))}')
-        again = [l for l in dump('ipoms_check', *[f'--ignore-table=ipoms_check.{t}' for t in FIXED]).splitlines()
-                 if l.startswith('INSERT INTO')]
-        if sorted(again) != sorted(data):
+        if sorted(inserts('ipoms_check')) != sorted(data):
             raise SystemExit('round trip of ipoms-data-demo.sql differs')
+        write_scenarios((a.out_dir or ROOT / 'docs') / 'demo-scenarios.md', info)
+        if a.out_dir:
+            (a.out_dir / 'demo-scenarios.json').write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding='utf8')
         print(f'OK: {len(data)} INSERT + {len(seqs)} REPLACE, round trip identical')
     finally:
         sh(['docker', 'rm', '-f', C], check=False)
 
 
+def update_schema():
+    """schema-full with the fixed catalogue rows renamed by the migrations, in its compact form."""
+    renamed = [l for l in dump('ipoms', *RENAMED).splitlines() if l.startswith('INSERT INTO')]
+    path = DB / 'ipoms-schema-full.sql'
+    before = schema = path.read_text(encoding='utf8')
+    for table in RENAMED:
+        new = [re.sub(r'^INSERT INTO `(\w+)` \([^)]*\) VALUES', r'INSERT INTO `\1` VALUES', r)
+               for r in renamed if r.startswith(f'INSERT INTO `{table}`')]
+        old = [l for l in schema.splitlines() if l.startswith(f'INSERT INTO `{table}`')]
+        if len(old) != len(new):
+            raise SystemExit(f'{table}: {len(old)} rows in schema-full, {len(new)} in DB')
+        schema = schema.replace('\n'.join(old), '\n'.join(new))
+    if schema != before:
+        path.write_text(schema, encoding='utf8', newline='\n')
+    return schema
+
+
+def write_scenarios(path, info):
+    """Fill docs/demo-scenarios.md: {{name.n.field}} is the n-th record of a scenario group, {{name}} a value."""
+    text = (TOOLS / 'demo-scenarios.template.md').read_text(encoding='utf8')
+
+    def value(match):
+        parts = match.group(1).split('.')
+        if len(parts) == 1:
+            return str(info[parts[0]])
+        if parts[0] == 'dealer':
+            return f"{info['dealers'][parts[1]][parts[2]]:,}".replace(',', '.')
+        return str(info['scenarios'][parts[0]][int(parts[1]) - 1][parts[2]])
+    path.write_text(re.sub(r'\{\{([\w.-]+)\}\}', value, text), encoding='utf8', newline='\n')
+
+
 def source_commit():
     head = sh(['git', '-C', str(ROOT), 'rev-parse', '--short', 'HEAD']).strip()
     dirty = sh(['git', '-C', str(ROOT), 'status', '--porcelain', '--', 'docker/init-db', 'docs/db/staging', 'docs/db/tools',
-                'docs/db/ipoms-schema-full.sql', 'docs/db/ipoms-data-demo7.sql']).strip()
+                'docs/db/ipoms-schema-full.sql', 'docs/db/ipoms-data-demo7.sql', 'docs/db/demo-files']).strip()
     return head + (' (có thay đổi chưa commit trong nguồn)' if dirty else '')
 
 
-def write_demo(rows, seqs, commit):
-    per_table = Counter(re.match(r'INSERT INTO `(\w+)`', l).group(1) for l in rows)
+def write_demo(path, data, seqs, commit, info):
+    per_table = Counter(re.match(r'INSERT INTO `(\w+)`', l).group(1) for l in data)
     listing = '\n'.join(f'--   {t:<28} {n:>5}' for t, n in sorted(per_table.items()))
+    demo, last = date.fromisoformat(info['demo_date']), datetime.fromisoformat(info['last_moment'])
     header = f"""-- =====================================================================================
 -- IPOMS – DỮ LIỆU DEMO ĐẦY ĐỦ – chạy SAU ipoms-schema-full.sql (2 file là đủ dựng DB demo)
--- Sinh bởi    : python docs/db/tools/build_demo_data.py (đừng sửa tay; sửa nguồn rồi chạy lại)
--- Từ commit   : {commit}, lệnh: python docs/db/tools/build_demo_data.py
--- Nguồn       : docker/init-db/01..21, docs/db/staging/review-1.1-demo.sql,
---               docs/db/staging/demo2-service-rules.sql, docs/db/staging/demo3-rx-lens-catalog.sql,
---               phần dữ liệu của docs/db/ipoms-data-demo7.sql (dịch vụ, màu đổi màu, luật dịch vụ),
---               docs/db/tools/dashboard_demo_generator.py (seed cố định), docs/db/staging/demo4-blank-catalog.sql
--- Schema      : nạp vào ipoms-schema-full.sql cùng commit là đủ, KHÔNG chạy thêm migration nào. Dữ liệu cũ:
---               stage_execution.eye = BOTH, lab_disposition_id = NULL; lab_disposition.eye theo mắt của báo cáo lỗi;
---               std_minutes_applied của các lần đã hoàn thành theo phút của bước (init-db 21); is_flagged giữ nguyên.
--- Nội dung    : 10 tài khoản role mẫu, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ,
---               63 đơn RX (13 đơn Review 1.1 + 50 đơn 08–11/2026) đủ trạng thái, JOB / công đoạn / QC / lỗi / làm lại,
---               giao hàng, phiếu và yêu cầu bảo hành, phiếu thanh toán + phân bổ công nợ (có đơn quá hạn),
---               danh mục phôi từ file Excel tra cứu tròng RX và phôi (870 phôi, tròng -> phôi cho 1.557 tròng RX).
---               Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ / thanh toán.
--- Đăng nhập   : tài khoản mới (dealer_hcm, branch_hcm1, …) dùng chung mật khẩu với tài khoản 'dealer'; worker mới dùng
---               PIN của 'worker'. File không chứa mật khẩu, chỉ có hash BCrypt có sẵn trong docker/init-db/01-init.sql.
+-- NGÀY DEMO   : {demo:%d/%m/%Y}. Demo ngày khác thì sinh lại:
+--               python docs/db/tools/build_demo_data.py --demo-date {demo}
+-- Từ commit   : {commit}. Đừng sửa tay; sửa nguồn rồi chạy lại.
+-- Nguồn       : docker/init-db/*.sql, docs/db/staging/demo2-service-rules.sql, demo3-rx-lens-catalog.sql,
+--               demo4-blank-catalog.sql, phần dữ liệu của docs/db/ipoms-data-demo7.sql, docs/db/tools/demo_data_generator.py
+-- Schema      : nạp vào ipoms-schema-full.sql cùng commit là đủ, KHÔNG chạy thêm migration nào.
+-- Nội dung    : {info['orders']} đơn RX, {info['jobs']} JOB, từ {date.fromisoformat(info['start']):%d/%m/%Y} tới {last:%H:%M %d/%m/%Y}; không có mốc thời gian nào sau đó,
+--               trừ ngày hẹn giao, ngày hẹn phôi, hạn thanh toán và ngày hiệu lực của bảng giá nháp.
+--               Bản ghi dùng cho từng luồng demo: docs/demo-scenarios.md (sinh cùng lệnh).
+-- Ảnh         : docs/db/demo-files/demo/*.png (tự vẽ), chép thư mục demo vào UPLOAD_DIR của BE; xem docs/db/README.md.
+-- Tài khoản nhận tiền FACTORY_BANK_* là giá trị DEMO, không phải tài khoản thật.
+-- Đăng nhập   : giữ nguyên tên đăng nhập; tài khoản đại lý / chi nhánh dùng chung mật khẩu với 'dealer', worker mới dùng PIN
+--               của 'worker'. File không chứa mật khẩu, chỉ có hash BCrypt có sẵn trong docker/init-db/01-init.sql.
 -- Chỉ dùng    : DB dev / staging / demo. KHÔNG nạp vào production.
 -- Không gồm   : 8 bảng danh mục cố định đã có trong ipoms-schema-full.sql; code_sequence được thay toàn bộ ở cuối file.
 -- Cách nạp    : mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
--- Số dòng ({len(rows)} INSERT, {len(seqs)} REPLACE code_sequence):
+-- Số dòng ({len(data)} INSERT, {len(seqs)} REPLACE code_sequence):
 {listing}
 -- =====================================================================================
 
@@ -200,10 +236,10 @@ START TRANSACTION;
 
 """
     footer = "\nCOMMIT;\nSET UNIQUE_CHECKS = 1;\nSET FOREIGN_KEY_CHECKS = 1;\n"
-    body = ('\n'.join(rows) + '\n\n-- Bộ đếm mã sau khi nạp demo: thay toàn bộ dòng của ipoms-schema-full.sql\n'
+    body = ('\n'.join(data) + '\n\n-- Bộ đếm mã sau khi nạp demo: thay toàn bộ dòng của ipoms-schema-full.sql\n'
             '-- (bộ đếm theo ngày AR / HC ở đó mang ngày sinh file schema).\nDELETE FROM code_sequence;\n'
             + '\n'.join(seqs) + '\n')
-    (DB / 'ipoms-data-demo.sql').write_text(header + body + footer, encoding='utf8', newline='\n')
+    path.write_text(header + body + footer, encoding='utf8', newline='\n')
 
 
 if __name__ == '__main__':

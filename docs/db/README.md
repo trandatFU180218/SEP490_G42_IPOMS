@@ -4,27 +4,27 @@ Bộ Workbench dùng MySQL 8.4, schema `ipoms` và múi giờ `+07:00`. Tất c�
 
 ## Đường chuẩn (từ 11/12/2026)
 
-1. **Thành viên dựng DB local (dev / demo):** [ipoms-schema-full.sql](ipoms-schema-full.sql) rồi [ipoms-data-demo.sql](ipoms-data-demo.sql). Không chạy thêm migration hay file demo nào: hai file đã có migration 17–22, dữ liệu dịch vụ của demo7 và quyền `CREDIT_REQUEST_VIEW`. Sau khi nạp: 85 bảng, 63 đơn, Thống kê thợ tháng 11/2026 ra sản lượng 180, làm nhanh 2.
+1. **Thành viên dựng DB local (dev / demo):** [ipoms-schema-full.sql](ipoms-schema-full.sql) rồi [ipoms-data-demo.sql](ipoms-data-demo.sql). Không chạy thêm migration hay file demo nào: hai file đã có migration 17–22, dữ liệu dịch vụ của demo7 và quyền `CREDIT_REQUEST_VIEW`. Dữ liệu sinh theo một ngày demo; số đơn, số JOB và khoảng ngày ghi ở đầu file data. Demo ngày khác: [sinh lại](#sinh-dữ-liệu-theo-ngày-demo).
    ```bash
    mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
    mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-demo.sql
    ```
 2. **DB đang có dữ liệu (máy thành viên, Railway):** **sao lưu trước** (`mysqldump --single-transaction --routines ipoms > ipoms-backup.sql`), rồi chạy `docker/init-db` 17 → 18 → 19 → 20 → 21 → 22 theo thứ tự trên đúng schema. Mỗi file kiểm trước khi đổi nên chạy lại không sao, không xoá dữ liệu.
-   - 17 điền `std_minutes_applied` cho các lần đã hoàn thành theo phút **đang cấu hình lúc chạy**, còn 21 mới điền phút chuẩn của các bước. Nếu DB chưa từng chạy 17, chạy **21 trước 17** (18 → 19 → 20 → 21 → 17) thì "Thời gian / định mức" của các lần cũ theo phút mới, giống bộ 2 file ở mục 1. Thứ tự này không đổi sản lượng hay số lần làm nhanh (đã kiểm 11/12: cùng 180 và 2).
+   - 17 điền `std_minutes_applied` cho các lần đã hoàn thành theo phút **đang cấu hình lúc chạy**, còn 21 mới điền phút chuẩn của các bước. Nếu DB chưa từng chạy 17, chạy **21 trước 17** (18 → 19 → 20 → 21 → 17) thì "Thời gian / định mức" của các lần cũ theo phút mới, giống bộ 2 file ở mục 1. Thứ tự này không đổi sản lượng hay số lần làm nhanh (đã kiểm 11/12 trên bộ 63 đơn cũ: cùng 180 và 2).
    - DB chưa từng chạy phần dữ liệu của demo7 (danh mục dịch vụ, luật dịch vụ) thì chạy thêm [ipoms-data-demo7.sql](ipoms-data-demo7.sql) sau 20. File không còn `USE`, nên chọn đúng schema trước.
-3. **Docker dựng mới:** `docker/init-db` 01 → 22 chạy tự động khi tạo volume. Bộ này chỉ có tài khoản, danh mục và cấu hình, **không có dữ liệu đơn**. Cần dữ liệu demo thì nạp thêm `ipoms-data-demo.sql` hoặc dùng [Chạy DB demo bằng Docker](#chạy-db-demo-bằng-docker).
+3. **Docker dựng mới:** `docker/init-db` 01 → 22 chạy tự động khi tạo volume. Bộ này chỉ có tài khoản, danh mục và cấu hình, **không có dữ liệu đơn**. **Không nạp thêm `ipoms-data-demo.sql` lên DB này**: file đó đã gồm tài khoản và danh mục nên báo trùng khoá (1062). Cần dữ liệu demo thì dựng DB riêng bằng 2 file ở mục 1, hoặc [Chạy DB demo bằng Docker](#chạy-db-demo-bằng-docker).
 4. **Quy tắc khi viết script schema mới:**
    - Chạy lại được: kiểm cột / bảng / ràng buộc trước khi thêm, không xoá dữ liệu.
    - Không viết cứng `USE`: script chạy trên schema đang chọn.
    - Thêm cùng lúc vào `docker/init-db/NN-…` (số tiếp theo), bản giống hệt trong [workbench](workbench/), và `ipoms-schema-full.sql`.
-   - Sinh lại `ipoms-data-demo.sql` bằng `python docs/db/tools/build_demo_data.py`.
+   - Sinh lại `ipoms-data-demo.sql` bằng `python docs/db/tools/build_demo_data.py --demo-date YYYY-MM-DD`.
    - Không tạo thêm `ipoms-data-demoN.sql`.
 
 ## Chọn điểm bắt đầu
 
 | Database hiện tại | Cách chạy |
 |---|---|
-| MySQL mới, chưa có bảng IPOMS | Chạy [Migrate_V11.sql](Migrate_V11.sql) một lần, sau đó chạy các file trong [workbench](workbench/) từ `02` đến `11`. |
+| MySQL mới, chưa có bảng IPOMS | Chạy [Migrate_V11.sql](Migrate_V11.sql) một lần, sau đó chạy các file trong [workbench](workbench/) từ `02` đến `22`. |
 | Đã chạy bản `Migrate_V11.sql` hiện tại, có dữ liệu của nhóm | Sao lưu schema **kèm dữ liệu**, thử trên bản sao ở một MySQL riêng và tạm dừng BE khi nâng cấp. Bắt đầu từ migration còn thiếu trong bảng bên dưới. Chạy lại baseline sẽ đụng bảng và seed đang có. |
 | Đã chạy một số migration Docker hoặc chỉnh tay | Đối chiếu `SHOW CREATE TABLE`, khóa, seed và bảng audit với **toàn bộ file** tương ứng. Bỏ qua file đã áp dụng đầy đủ. Nếu chỉ có một phần của `02`–`04`, đối chiếu từng lệnh trên bản sao trước khi áp dụng phần thiếu. `08` tự nhận biết các cột tài chính đã có đúng kiểu. |
 | DB dùng V14 hoặc baseline khác | Xác định phiên bản bảng đơn hàng, lịch sử và Worker/QC trước. Quy trình này đã kiểm tra với V11 hiện tại trong Git. |
@@ -36,7 +36,7 @@ Trong Workbench, mở từng file bằng **File → Open SQL Script** và chạy
 Hai file, nạp theo thứ tự, là đủ một DB demo (chỉ dev/staging, không nạp production):
 
 1. [ipoms-schema-full.sql](ipoms-schema-full.sql): 85 bảng và danh mục cố định (trạng thái, công đoạn, role, mã lỗi tiếng Việt theo init-db 13).
-2. [ipoms-data-demo.sql](ipoms-data-demo.sql): tài khoản mẫu theo role, 4 đại lý / 4 chi nhánh, 5 worker + 2 QC, danh mục 3.844 tròng RX và luật dịch vụ, 63 đơn RX (08–11/2026) đủ trạng thái kèm JOB, QC, lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán và công nợ (có đơn quá hạn), danh mục phôi (870 phôi, tròng → phôi cho 1.557 tròng RX). Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ.
+2. [ipoms-data-demo.sql](ipoms-data-demo.sql): tài khoản mẫu theo role, 4 đại lý / 4 chi nhánh cùng 4 đại lý mới mã tạm, 5 worker + 2 QC, danh mục 3.846 tròng và luật dịch vụ, hơn 200 đơn RX trong 4 tháng tới ngày demo, đủ trạng thái kèm JOB, QC, lỗi / làm lại, giao hàng, bảo hành, phiếu thanh toán và công nợ (trong hạn, sắp đến hạn, quá hạn, gần và vượt hạn mức), danh mục 873 phôi. Bản ghi chờ xử lý cho từng role: [docs/demo-scenarios.md](../demo-scenarios.md). Đủ số liệu cho Dashboard Director, Thống kê sản xuất, Thống kê worker, Công nợ.
 
 ```bash
 mysql --default-character-set=utf8mb4 -u<user> -p < docs/db/ipoms-schema-full.sql
@@ -65,11 +65,57 @@ mysql --default-character-set=utf8mb4 -u<user> -p ipoms < docs/db/ipoms-data-dem
 
 - Phần đơn (3 đại lý, 4 worker, QC02, 50 đơn 08–11/2026) chỉ chạy được một lần; DB có đơn tự tạo trùng mã `2608-…`–`2610-…` hoặc `2611-101` trở lên sẽ báo lỗi.
 - Phần phôi lấy từ file Excel `TRA CUU TRONG RX VA PHOI.xlsx.xlsm` (sheet `DS PHÔI`, `DS THÀNH PHẨM`; không lưu trong repo): 1 phiên bản nhập `BLANK` hiện hành, 870 phôi, 35.518 dòng tròng → phôi cho 1.557 / 3.844 tròng RX. Quy tắc ghép: cùng chiết suất + vật liệu + màu + tính năng (4 slicer chung của file Excel); tròng SV / FF PRO dùng phôi SV, tròng BF dùng phôi FT / RT đúng design. Phôi không có mã trong sheet được đặt mã `PHOI-nnnn`. SQL đã sinh nằm ở [staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql) (bộ 2 file mới cũng nạp file này).
-- Sinh lại: `python docs/db/tools/build_demo4.py` (Docker). Script dựng lại DB theo bộ file cũ, chạy demo4 và kiểm tra kết quả trùng hoàn toàn bộ 2 file mới. Khi file Excel đổi: đặt file vào `docs/db/`, chạy `python docs/db/tools/blank_catalog_from_excel.py "docs/db/TRA CUU TRONG RX VA PHOI.xlsx.xlsm" docs/db/staging/demo4-blank-catalog.sql` (cần `openpyxl`), rồi sinh lại cả hai bộ.
+- Sinh lại: `python docs/db/tools/build_demo4.py` (Docker). Script dựng lại DB theo bộ file cũ, chạy demo4 và so với bộ 2 file trước khi có ngày demo, nên không còn khớp bộ hiện tại. Khi file Excel đổi: đặt file vào `docs/db/`, chạy `python docs/db/tools/blank_catalog_from_excel.py "docs/db/TRA CUU TRONG RX VA PHOI.xlsx.xlsm" docs/db/staging/demo4-blank-catalog.sql` (cần `openpyxl`), rồi sinh lại bộ 2 file. `build_demo4.py` chỉ đúng với bộ cũ.
 
 Tài khoản mới (`dealer_hcm`, `branch_hcm1`, `branch_hcm2`, `dealer_dn`, `branch_dn1`, `dealer_hp`) dùng chung mật khẩu với tài khoản `dealer`; worker `W02`–`W05` dùng PIN của `worker`.
 
-**Sinh lại** (khi init-db, migration hoặc dữ liệu nguồn đổi; Docker phải đang chạy): `python docs/db/tools/build_demo_data.py`. Script dựng MySQL tạm, chạy init-db 01..22, [staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql), [staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), phần dữ liệu của [ipoms-data-demo7.sql](ipoms-data-demo7.sql), bộ sinh [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py) (50 đơn, seed cố định), [staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql) (phôi), chạy lại 17 và điền `lab_disposition.eye` theo báo cáo lỗi cho các dòng thêm sau migration, rồi ghi lại 2 file trên (đầu file data ghi commit nguồn và lệnh sinh) và tự kiểm tra (nạp vào schema mới phải ra đúng DB đã dựng). Đừng sửa tay 2 file; sửa nguồn rồi chạy lại.
+Cách sinh lại theo ngày demo: xem [Sinh dữ liệu theo ngày demo](#sinh-dữ-liệu-theo-ngày-demo).
+
+## Sinh dữ liệu theo ngày demo
+
+Mọi mốc thời gian trong [ipoms-data-demo.sql](ipoms-data-demo.sql) tính theo **ngày demo**. File trong repo đang sinh cho
+03/01/2027 (xem đầu file). Demo ngày khác thì chạy lại một lệnh, Docker phải đang chạy, mất khoảng 1 phút:
+
+```bash
+python docs/db/tools/build_demo_data.py --demo-date 2027-01-15
+```
+
+Lệnh ghi lại `ipoms-data-demo.sql` và [docs/demo-scenarios.md](../demo-scenarios.md) (bản ghi, các bước bấm, bản dự phòng cho
+từng role). Cùng ngày demo và cùng nguồn thì luôn ra cùng dữ liệu. Thêm `--out-dir <thư mục>` để ghi thử ra chỗ khác.
+Ngày demo sớm nhất là 28/11/2026.
+
+- **Khoảng thời gian:** 4 tháng, tới 17:30 ngày làm việc liền trước ngày demo. Demo vào đầu tháng thì tháng đó vẫn có số: xưởng
+  làm cả Chủ nhật trong tuần đầu; demo đúng ngày 1 thì có thêm ca đêm 00:10–07:00.
+- **Sau ngày demo** chỉ có ngày hẹn giao, ngày hẹn phôi, hạn thanh toán và ngày hiệu lực của bảng giá nháp.
+- **Đồng hồ máy chạy BE phải đúng ngày demo.** Nạp bộ sinh cho 03/01 rồi mở vào 20/02 thì các màn lọc tháng này sẽ trống.
+- **Tài khoản nhận tiền `FACTORY_BANK_*`** là giá trị giả ghi rõ DEMO, không chuyển tiền thật vào đó.
+
+**Ảnh** (chuyển khoản, giao hàng, bảo hành, tròng lỗi) là hình tự vẽ bằng [tools/demo_images.py](tools/demo_images.py), nằm ở
+[demo-files/demo](demo-files/demo). File SQL chỉ lưu đường dẫn `demo/<tên>.png`, nên phải chép ảnh cho BE:
+
+```bash
+mkdir -p backend/uploads && cp -r docs/db/demo-files/demo backend/uploads/     # UPLOAD_DIR mặc định là backend/uploads
+```
+
+Môi trường dùng `cloudinary` thì tải 9 ảnh lên với public id `<thư mục>/demo/<tên>` (phần này chưa thử). Thiếu ảnh thì màn vẫn
+chạy, chỉ không xem được ảnh.
+
+**Kiểm nhanh trước giờ demo** khi BE đã bật (chỉ đọc, không đổi dữ liệu):
+
+```bash
+python -X utf8 docs/db/tools/check_demo_screens.py --base http://localhost:8080 --today 2027-01-15 --password <mật khẩu demo> --pin <PIN demo>
+```
+
+Dòng cuối `every screen has data` là đủ số.
+
+Script dựng MySQL tạm, chạy init-db 01..22, [staging/demo2-service-rules.sql](staging/demo2-service-rules.sql),
+[staging/demo3-rx-lens-catalog.sql](staging/demo3-rx-lens-catalog.sql), phần dữ liệu của [ipoms-data-demo7.sql](ipoms-data-demo7.sql),
+[staging/demo4-blank-catalog.sql](staging/demo4-blank-catalog.sql), bộ sinh
+[tools/demo_data_generator.py](tools/demo_data_generator.py), rồi ghi file và tự nạp lại vào schema mới để so từng dòng. Schema đổi
+thì `ipoms-schema-full.sql` cũng được ghi lại. Đừng sửa tay các file sinh ra; sửa nguồn rồi chạy lại.
+
+[staging/review-1.1-demo.sql](staging/review-1.1-demo.sql), [tools/dashboard_demo_generator.py](tools/dashboard_demo_generator.py)
+và [tools/build_demo4.py](tools/build_demo4.py) là nguồn của bộ cũ (63 đơn, 08–11/2026), giữ làm lịch sử.
 
 ## Chạy DB demo bằng Docker
 
@@ -92,7 +138,7 @@ Cần Docker Desktop đang chạy. Các lệnh dưới chạy trong Git Bash / P
    ```bash
    docker exec ipoms_mysql_demo mysql -uipoms_user -pipoms_secret ipoms -e "SELECT (SELECT COUNT(*) FROM rx_order) orders, (SELECT COUNT(*) FROM blank) blanks, (SELECT COUNT(*) FROM lens_blank_conversion) conversions"
    ```
-   Bộ hiện tại: 63 đơn, 888 phôi, 35.521 dòng tròng → phôi.
+   Phải có 873 phôi, 35.521 dòng tròng → phôi; số đơn bằng số ghi ở đầu `ipoms-data-demo.sql`.
 5. **Nạp lại từ đầu** (sau khi kéo file SQL mới, hoặc muốn xoá dữ liệu đã thử): xoá volume demo rồi bật lại,
    container tự nạp lại 2 file.
    ```bash
@@ -153,7 +199,7 @@ FROM information_schema.tables
 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
 
 SELECT id, name, stage_id, seq FROM production_step WHERE id IN (16,17) ORDER BY id;
--- QC2: stage_id=5, seq=2. Packing: stage_id=5, seq=3.
+-- Sau migration 12: QC2 stage_id=4, seq=2. Packing stage_id=5, seq=2.
 SELECT character_maximum_length FROM information_schema.columns
 WHERE table_schema = DATABASE() AND table_name = 'order_status_history' AND column_name = 'reason';
 -- 500
@@ -165,4 +211,4 @@ SELECT last_seq FROM code_sequence WHERE code_type = 'DEALER_TMP' AND period = '
 
 ## Khi thay đổi schema lần sau
 
-Theo quy tắc ở [Đường chuẩn](#đường-chuẩn-từ-11122026), mục 4: script chạy lại được, không `USE` cứng, thêm cùng lúc vào `docker/init-db` (số tiếp theo), [workbench](workbench/) và `ipoms-schema-full.sql`, rồi sinh lại `ipoms-data-demo.sql`. Không tạo thêm `ipoms-data-demoN.sql`. Ghi WHY / WHAT ở đầu script và kiểm trên DB dựng mới lẫn một bản sao có dữ liệu (không chạy thử vào DB thật).
+Theo quy tắc ở [Đường chuẩn](#đường-chuẩn-từ-11122026), mục 4: script chạy lại được, không `USE` cứng, thêm cùng lúc vào `docker/init-db` (số tiếp theo), [workbench](workbench/) và `ipoms-schema-full.sql`, rồi [sinh lại](#sinh-dữ-liệu-theo-ngày-demo) `ipoms-data-demo.sql`. Không tạo thêm `ipoms-data-demoN.sql`. Ghi WHY / WHAT ở đầu script và kiểm trên DB dựng mới lẫn một bản sao có dữ liệu (không chạy thử vào DB thật).

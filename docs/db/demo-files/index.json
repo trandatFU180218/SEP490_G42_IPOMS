@@ -1,0 +1,55 @@
+{
+ "payment": [
+  {
+   "key": "demo/payment-1.png",
+   "name": "demo-payment-1.png",
+   "size": 4282
+  },
+  {
+   "key": "demo/payment-2.png",
+   "name": "demo-payment-2.png",
+   "size": 4280
+  },
+  {
+   "key": "demo/payment-3.png",
+   "name": "demo-payment-3.png",
+   "size": 4293
+  }
+ ],
+ "delivery": [
+  {
+   "key": "demo/delivery-1.png",
+   "name": "demo-delivery-1.png",
+   "size": 3006
+  },
+  {
+   "key": "demo/delivery-2.png",
+   "name": "demo-delivery-2.png",
+   "size": 3021
+  }
+ ],
+ "warranty": [
+  {
+   "key": "demo/warranty-1.png",
+   "name": "demo-warranty-1.png",
+   "size": 4157
+  },
+  {
+   "key": "demo/warranty-2.png",
+   "name": "demo-warranty-2.png",
+   "size": 4081
+  }
+ ],
+ "defect": [
+  {
+   "key": "demo/defect-1.png",
+   "name": "demo-defect-1.png",
+   "size": 4163
+  },
+  {
+   "key": "demo/defect-2.png",
+   "name": "demo-defect-2.png",
+   "size": 4054
+  }
+ ]
+}
