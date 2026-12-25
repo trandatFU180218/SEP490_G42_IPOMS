@@ -1,4 +1,4 @@
-import { CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, RESTORE_TARGET, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
+import { CANCELLABLE_STATUSES, DIA_SPECIAL_MIN, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
 import { type RecallInfoResponse, type LabOrderStatus, type ReasonCategoryApiGroup, type ProductionSetupItemResponse } from '@/types/production'
 
 /**
@@ -41,20 +41,23 @@ export const SHOW_CUSTOMER_NAME = false
 // PENDING: chờ DN chốt – có bắt lý do khi đơn không có Base yêu cầu không.
 export const BASE_REASON_WITHOUT_REQUESTED_BASE = false
 
-// ---- B2. Cancel / Restore -------------------------------------------------------------------------
-/** Turns the Cancel Order button, the Released Orders tab and the Cancelled Orders Log on/off. */
-export const CANCEL_ENABLED = true
-/** Report 3 (Table 2.7, GBR-CM-10): a cancelled order is final, so the screens offer no Restore. The API is still there. */
-export const RESTORE_ENABLED: boolean = false
-/** Values live in constants/productionRules.ts so the dev mock reads the same ones. Restore goes back to the status before cancellation, except the overrides in RESTORE_TARGET. */
-export { CANCELLABLE_STATUSES, RESTORE_TARGET }
+// ---- B2. Cancel ----------------------------------------------------------------------------------
+/**
+ * Cancelling a whole order (force majeure) is a backlog function in Report 3 (GBR-CM-10, SC-28): off hides the Cancel
+ * Order button and the Released Orders tab, which only lists orders to cancel. POST /rx-orders/{id}/cancel stays.
+ * A cancelled order is final either way (Table 2.7): there is no Restore, and the Cancelled Orders Log always shows.
+ */
+export const CANCEL_ENABLED: boolean = false
+/** Value lives in constants/productionRules.ts. */
+export { CANCELLABLE_STATUSES }
 
 export function canCancel(status: LabOrderStatus): boolean {
   return CANCEL_ENABLED && CANCELLABLE_STATUSES.includes(status)
 }
 
-export function restoreTarget(previousStatus: LabOrderStatus): LabOrderStatus {
-  return RESTORE_TARGET[previousStatus] ?? previousStatus
+/** Tabs of the Lab Leader workspace: the review queue, the released orders while cancelling is on, the cancelled log. */
+export function labWorkspaceTabs(): ('queue' | 'released' | 'cancelled')[] {
+  return CANCEL_ENABLED ? ['queue', 'released', 'cancelled'] : ['queue', 'cancelled']
 }
 
 // ---- B4. Pending recall (UC-DE-03, GBR-DE-01) ---------------------------------------------------------

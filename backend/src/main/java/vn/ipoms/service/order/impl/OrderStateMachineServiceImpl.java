@@ -87,11 +87,8 @@ public class OrderStateMachineServiceImpl implements OrderStateMachineService {
         VALID_TRANSITIONS.put(OrderStatusCode.WARRANTY_IN_PROGRESS, EnumSet.of(
                 OrderStatusCode.SUCCESS_DELIVERY
         ));
-        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, EnumSet.of(
-                OrderStatusCode.RECEIVED,
-                OrderStatusCode.WAITING_BLANK,
-                OrderStatusCode.READY_FOR_PRODUCTION
-        ));
+        // A cancelled order is final and cannot be restored (Report 3, Table 2.7, GBR-CM-10).
+        VALID_TRANSITIONS.put(OrderStatusCode.CANCELLED, EnumSet.noneOf(OrderStatusCode.class));
     }
 
     @Override

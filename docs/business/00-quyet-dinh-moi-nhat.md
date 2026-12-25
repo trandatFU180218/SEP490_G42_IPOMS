@@ -45,7 +45,7 @@ Draft → Pending → Returned for Clarification / Received
 Received → Waiting Blank / (Cannot produce → CS Return → Returned for Clarification)
 Received (hoặc Waiting Blank) → Ready for Production → In Process → Ready to Delivery → On Delivering → Success / Fail Delivery
 Warranty In Progress: bảo hành miễn phí trong 1 tháng, làm trên đơn gốc; giao xong về Success Delivery
-Cancelled: UC-LL-08 (hủy do lỗi sản xuất) là kết thúc, không khôi phục (bàn giao CS qua closeReason); UC-LL-14 (hủy bất khả kháng) khôi phục được nếu không vướng Cannot produce / UC-LL-08
+Cancelled: **kết thúc, không khôi phục** (Report 3, Table 2.7, GBR-CM-10; nhóm chốt 24/12). Đường vào: UC-LL-08 (hủy do lỗi sản xuất, bàn giao CS qua closeReason), UC-DE-13 (rút đơn Returned), CS rút đơn -BH bị trả về. Hủy cả đơn vì bất khả kháng (UC-LL-14) là backlog: ẩn nút, API còn
 ```
 - **On Hold – Credit / On Hold – Discount là CỜ trên đơn Pending**, không phải trạng thái. Đơn còn cờ thì CS không thấy, không nhận. Kế toán gỡ cờ Credit; Giám đốc gỡ cờ Discount; hai cờ độc lập, ai duyệt trước cũng được [DN: cô Thu 02/11]. (Report 4 ERD vẫn để On Hold là trạng thái – cần đồng bộ.)
 - Không có trạng thái Storage, Packing, Done.
@@ -54,7 +54,7 @@ Cancelled: UC-LL-08 (hủy do lỗi sản xuất) là kết thúc, không khôi 
 - **In Process** do hệ thống đặt khi có lần quét Start đầu tiên.
 - **Ready to Delivery**: thợ công đoạn 5 ghi (UC-WK-05) khi mọi cặp đã QC2 Pass và đóng gói (GBR-QC-03).
 - **Giao hàng**: CS ghi On Delivering (phương thức, shipper/mã vận đơn hoặc Sales tự giao). Kết quả: thành công bắt buộc ≥ 1 ảnh + ngày giao; thất bại ghi lý do. Giao nhiều lần được nhưng mỗi lần **nguyên cặp**.
-- **Hủy**: Trước sản xuất không dùng `Cancel` của Lab để thay CS — Lab báo Cannot Produce / Waiting Blank và CS trả đơn (`Returned`, UC-CS-12). Trong sản xuất: (1) **UC-LL-08** khi tròng lỗi không làm lại được → JOB/tròng `CANCELLED`, nếu không còn active JOB thì đơn `CANCELLED` (**final, không khôi phục**) và bàn giao CS kèm `closeReason` thông báo đại lý; (2) **UC-LL-14** khi bất khả kháng (quá công suất, hỏng máy, hết phôi, không có recall PENDING) → `CANCELLED`, khôi phục được về trạng thái trước khi hủy (hoặc `READY_FOR_PRODUCTION` nếu trước đó đang `IN_PROCESS`), trừ khi đã có `CannotProduceReport` hoặc `LabDisposition CANCELLED`.
+- **Hủy**: Trước sản xuất không dùng `Cancel` của Lab để thay CS — Lab báo Cannot Produce / Waiting Blank và CS trả đơn (`Returned`, UC-CS-12). Trong sản xuất: (1) **UC-LL-08** khi tròng lỗi không làm lại được → JOB/tròng `CANCELLED`, nếu không còn active JOB thì đơn `CANCELLED` (**final, không khôi phục**) và bàn giao CS kèm `closeReason` thông báo đại lý; (2) **UC-LL-14** khi bất khả kháng (quá công suất, hỏng máy, hết phôi, không có recall PENDING) → `CANCELLED`: **backlog** theo Report 3 (GBR-CM-10, SC-28), màn hình không hiện nút Hủy đơn, API `POST /rx-orders/{id}/cancel` giữ lại. Mọi đơn `CANCELLED` đều **final, không khôi phục** (24/12: bỏ `POST /rx-orders/{id}/restore`).
 
 **Recall** (UC-DE-03, UC-CS-02) [nhóm chốt 25/11, theo Report 3 bản 23/11; thay phương án Request Order Change của file chốt 07/11 C.8]:
 - Dealer / Branch / Sales gửi yêu cầu thu hồi với lý do (bắt buộc, ≤ 255) và mô tả (tuỳ chọn); đơn **không đổi** dữ liệu và trạng thái (GBR-DE-03). Chỉ khi đơn đã gửi và chưa bắt đầu sản xuất (GBR-DE-01); mỗi đơn chỉ một yêu cầu đang chờ (GBR-DE-02).

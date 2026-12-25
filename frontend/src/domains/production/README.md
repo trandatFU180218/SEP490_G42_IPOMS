@@ -1,7 +1,7 @@
 # Domain: production
 
 Đọc [README frontend](../../../README.md) trước khi sửa. Domain này chứa nghiệp vụ sản xuất dùng chung: duyệt kỹ thuật Lab,
-thiết lập JOB, chờ phôi, báo không sản xuất được, hủy/khôi phục đơn; xử lý JOB theo công đoạn, ghi nhận sẵn sàng giao.
+thiết lập JOB, chờ phôi, báo không sản xuất được, hủy đơn (backlog, ẩn nút; đơn đã hủy là final); xử lý JOB theo công đoạn, ghi nhận sẵn sàng giao.
 Không biết role nào dùng mình. Role đang dùng: [lab-lead](../../roles/lab-lead/README.md), [worker](../../roles/worker/README.md);
 màn hình và luồng thao tác mô tả ở README của role.
 
@@ -17,7 +17,7 @@ màn hình và luồng thao tác mô tả ở README của role.
 | `constants/jobRules.ts` | Luật JOB đã chốt: quét được khi nào, Start/Complete, chỉ người bắt đầu JOB / mẻ mới hoàn thành (GBR-WK-01), cổng G1 / G3 ("Chờ QC1 / QC2"), AR chỉ phủ một lần; Complete không nhập OK / NG (server tính NG) |
 | `constants/labLeaderPolicy.ts`, `constants/workerPolicy.ts` | Luật **chưa chốt** (bảng dưới) |
 | `utils/` | `setupValidation` (điều kiện Release), `labDate` (ngày theo giờ nhà máy) |
-| `components/` | Dialog thao tác (`WaitingBlankDialog`, `CannotProduceDialog`, `CancelOrderButton`, `RestoreOrderButton`, `LabReasonDialog`), field (`ReasonField`, `BlankSelect`, `DiaField`, `OrderStageEditor`), hiển thị (`LabOrderStatusChip`, `ExpectedDateBadge`, `CannotProduceLabel`, `ChangeRequestBanner`, `ChangedFieldHighlight`, `NoCodedBlankState`, `LabOrderListView`); JOB: `ScanJobInput`, `JobStatusChip`, `ReadyToDeliveryDialog`; ảnh đơn: `OrderPhotoGallery` (Complete không còn hộp thoại OK / NG, 17/11) |
+| `components/` | Dialog thao tác (`WaitingBlankDialog`, `CannotProduceDialog`, `CancelOrderButton`, `LabReasonDialog`), field (`ReasonField`, `BlankSelect`, `DiaField`, `OrderStageEditor`), hiển thị (`LabOrderStatusChip`, `ExpectedDateBadge`, `CannotProduceLabel`, `ChangeRequestBanner`, `ChangedFieldHighlight`, `NoCodedBlankState`, `LabOrderListView`); JOB: `ScanJobInput`, `JobStatusChip`, `ReadyToDeliveryDialog`; ảnh đơn: `OrderPhotoGallery` (Complete không còn hộp thoại OK / NG, 17/11) |
 
 Kiểu dữ liệu: `src/types/production.ts` (không có trường giá, chiết khấu, công nợ, mã số thuế). Nhãn: namespace i18n `production`.
 
@@ -28,7 +28,7 @@ Mỗi chỗ dùng có comment `// PENDING: chờ DN chốt – xem labLeaderPoli
 | Mục | Hằng / cờ | Component |
 | --- | --- | --- |
 | B0 Lý do | `REASON_MIN_LENGTH` (0), `REASON_MAX_LENGTH` (255), `REASON_CATEGORIES.cannotProduce` / `.cancel`, `REASON_CATEGORY_REQUIRED` (false) | `ReasonField`, `LabReasonDialog` |
-| B2 Hủy / khôi phục | `CANCEL_ENABLED`, `CANCELLABLE_STATUSES`, `RESTORE_TARGET` (IN_PROCESS → WAITING_FOR_PROCESS) | `CancelOrderButton`, `RestoreOrderButton`; tab Released/Cancelled ở `roles/lab-lead` |
+| B2 Hủy đơn (backlog) | `CANCEL_ENABLED = false` (ẩn nút Hủy và tab Released), `CANCELLABLE_STATUSES`; không có khôi phục | `CancelOrderButton`; tab Cancelled (luôn hiện) ở `roles/lab-lead` |
 | B4 Change request | `CHANGE_REQUEST_LOCKS_SETUP`, `HIGHLIGHT_CHANGED_FIELDS`, `isSetupLocked`, `isFieldChanged` | `ChangeRequestBanner`, `ChangeRequestChip`, `ChangedFieldHighlight` |
 | B5 Dia | `DIA_OPTIONS` [60, 65, 70], `DIA_SPECIAL_ENABLED`, `DIA_SPECIAL_MIN` (40), `DIA_MAX_PARAM_KEY` / `DIA_MAX_DEFAULT` (70), `DIA_SUGGESTED_VALUE`, `DIA_SUGGEST_DESIGNS` (FT), `suggestDia` | `DiaField`, hook `useDiaMax` |
 | B7 Không có phôi có mã | `SHOW_NO_CODED_BLANK_ACTIONS` | `NoCodedBlankState` |

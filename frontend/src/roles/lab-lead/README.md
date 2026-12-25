@@ -21,7 +21,7 @@ Backlog: UC-LL-09 (đánh giá thợ).
 | `/production/stage-log` (menu "Log công đoạn") | `pages/StageLogPage` | Mặc định chỉ hiện công đoạn bị cờ làm nhanh (< ½ thời gian chuẩn) |
 
 Component riêng của Lab: `components/ReviewQueueTable`, `ReleasedOrdersTable`, `CancelledOrdersTable`, `SetupItemCard`.
-Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel / Restore, ReasonField, BlankSelect, DiaField, OrderStageEditor…) ở `domains/production/components`.
+Các phần dùng lại được (dialog Waiting Blank / Cannot Produce / Cancel, ReasonField, BlankSelect, DiaField, OrderStageEditor…) ở `domains/production/components`.
 Không màn hình nào của Lab hiển thị giá, chiết khấu, công nợ, mã số thuế hay tên đại lý (file 00 §2).
 
 ## Sidebar hiện tại

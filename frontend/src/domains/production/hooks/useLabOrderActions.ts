@@ -44,10 +44,3 @@ export function useCancelOrder() {
   })
 }
 
-export function useRestoreOrder() {
-  const invalidate = useInvalidateOrders()
-  return useMutation({
-    mutationFn: (orderId: number) => productionApi.restore(orderId),
-    onSuccess: invalidate,
-  })
-}
