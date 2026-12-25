@@ -156,10 +156,10 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.submit(request, photos));
     }
 
-    /** File of one photo, shown inline; same roles and data scope as the order detail. */
+    /** File of one photo, shown inline; same roles and data scope as the order detail (no Admin, decision 25/12). */
     @Operation(summary = "Get a photo of an order")
     @GetMapping("/{id}/photos/{photoId}")
-    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER', 'QC', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER', 'QC')")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
         OrderPhotoFile photo = rxOrderService.getPhoto(id, photoId);
         MediaType type = photo.mimeType() != null
