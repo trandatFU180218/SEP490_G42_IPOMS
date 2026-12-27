@@ -11,10 +11,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.dto.response.delivery.DeliveryResponse;
+import vn.ipoms.entity.enums.DiscountInput;
 
 /**
- * Full RX order. Prices follow the caller's role (GBR-08): discountPercent and total are null for
- * Dealer / Branch accounts.
+ * Full RX order. Prices follow the caller's role (GBR-08): discountInput, discountPercent, netAmount and total are
+ * null for Dealer / Branch accounts.
  */
 @Getter
 @Setter
@@ -83,7 +84,14 @@ public class RxOrderResponse {
     /** Retail total, VAT included; visible to every role. */
     private BigDecimal retailTotal;
 
+    /** How the discount was entered: PERCENT = discountPercent, AMOUNT = netAmount. */
+    private DiscountInput discountInput;
+
+    /** With AMOUNT this is derived and rounded to 2 decimals: for display only, never to compute the total again. */
     private BigDecimal discountPercent;
+
+    /** AMOUNT only: the exact net amount entered, without order-level fees; sent back as totalAmount on resubmission. */
+    private BigDecimal netAmount;
 
     /** Wholesale total after discount; Sales and internal roles only. */
     private BigDecimal total;

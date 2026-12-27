@@ -20,6 +20,7 @@ import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
+import vn.ipoms.entity.enums.DiscountInput;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.RoleCode;
 import vn.ipoms.entity.order.OrderEye;
@@ -27,6 +28,7 @@ import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.RecallRequest;
 import vn.ipoms.entity.order.RxOrder;
+import vn.ipoms.entity.order.RxOrderAdditionalService;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.order.OrderStatusHistoryRepository;
@@ -95,12 +97,25 @@ public class RxOrderDetailMapper {
                         .map(this::toPhotoResponse)
                         .toList())
                 .retailTotal(showRetail ? order.getRetailTotal() : null)
+                .discountInput(showTotal ? order.getDiscountInput() : null)
                 .discountPercent(showTotal ? order.getDiscountPct() : null)
+                .netAmount(showTotal ? enteredNetAmount(order) : null)
                 .total(showTotal ? order.getTotalAmount() : null)
                 .submittedAt(order.getSubmittedAt())
                 .holdDiscount(order.isHoldDiscount())
                 .holdCredit(order.isHoldCredit())
                 .build();
+    }
+
+    /** Net amount typed for an AMOUNT order: its total without the order-level fees, which are added in full. */
+    private static BigDecimal enteredNetAmount(RxOrder order) {
+        if (order.getDiscountInput() != DiscountInput.AMOUNT) {
+            return null;
+        }
+        BigDecimal orderFeeTotal = order.getOrderServices().stream()
+                .map(RxOrderAdditionalService::getUnitPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return order.getTotalAmount().subtract(orderFeeTotal);
     }
 
     /** Recall requests with the full names of the requester and the decider (username when no employee). */

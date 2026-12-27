@@ -668,8 +668,9 @@ nhận tròng cũ, QC kết luận, Lab Leader phát lệnh, sản xuất lại:
     điều kiện khả dụng vào `LensProductSpecification` (giá null / không có phôi) để lọc trong câu truy vấn, hoặc lọc trên toàn bộ rồi mới
     chia trang.
 76. **Response chi tiết đơn không có `discountInput` (08/12, `RxOrderResponse`, GBR-CM-15, UC-DE-13):** Sales mở lại đơn nháp / đơn bị trả
-    không biết lần trước nhập chiết khấu theo % hay theo số tiền; FE mở ở dạng % với `discountPercent` đã lưu. Tổng tiền không lệch, chỉ
-    đổi cách nhập. Đề xuất thêm `discountInput` (PERCENT / AMOUNT) vào `RxOrderResponse` cho Sales và nội bộ.
+    không biết lần trước nhập chiết khấu theo % hay theo số tiền; FE mở ở dạng % với `discountPercent` đã lưu. Tổng tiền **có lệch** do %
+    làm tròn 2 số thập phân (nhập 666.667 → 33,33% → 666.700). **BE đã thêm (27/12):** `discountInput` và `netAmount` vào `RxOrderResponse`
+    cho Sales và nội bộ. Còn FE: đơn AMOUNT mở lại ở dạng số tiền với `netAmount` (không dùng `total`, vì có phí theo đơn).
 77. **Danh sách yêu cầu thanh toán của đại lý không lọc được "Đang xem xét" (08/12, `PaymentRequestFilter.status`, UC-DE-09, GBR-DE-08/09):**
     `status` là enum `PaymentRequestStatus` (trạng thái lưu), còn đại lý thấy trạng thái gộp `UNDER_REVIEW` = `EVIDENCE_SUBMITTED` +
     `REJECTED`. FE gửi `status=UNDER_REVIEW` sẽ bị 400, nên tạm bỏ "Đang xem xét" khỏi bộ lọc của đại lý (ô tổng vẫn hiện, FE tự cộng hai
