@@ -27,6 +27,8 @@ class DealerAccountPriceViewTest extends RoleDataFixture {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.retailTotal").value(1000000))
                 .andExpect(absent("$.data.discountPercent"))
+                .andExpect(absent("$.data.discountInput"))
+                .andExpect(absent("$.data.netAmount"))
                 .andExpect(absent("$.data.total"));
     }
 
@@ -37,6 +39,8 @@ class DealerAccountPriceViewTest extends RoleDataFixture {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.retailTotal").value(1000000))
                 .andExpect(absent("$.data.discountPercent"))
+                .andExpect(absent("$.data.discountInput"))
+                .andExpect(absent("$.data.netAmount"))
                 .andExpect(absent("$.data.total"));
     }
 
