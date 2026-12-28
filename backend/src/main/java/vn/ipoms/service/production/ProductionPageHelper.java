@@ -18,8 +18,8 @@ public final class ProductionPageHelper {
     private ProductionPageHelper() {
     }
 
-    /** Clamps page size into [1, MAX_PAGE_SIZE] while keeping the requested page number and sort. */
-    public static Pageable clamp(Pageable pageable) {
+    /** Normalizes page number (>= 0) and page size into [1, MAX_PAGE_SIZE], preserving sort. */
+    public static Pageable normalize(Pageable pageable) {
         if (pageable == null || pageable.isUnpaged()) {
             return PageRequest.of(AppConstants.DEFAULT_PAGE, AppConstants.DEFAULT_PAGE_SIZE);
         }
@@ -31,6 +31,11 @@ public final class ProductionPageHelper {
             size = AppConstants.MAX_PAGE_SIZE;
         }
         return PageRequest.of(page, size, pageable.getSort());
+    }
+
+    /** Alias kept for existing callers; delegates to {@link #normalize(Pageable)}. */
+    public static Pageable clamp(Pageable pageable) {
+        return normalize(pageable);
     }
 
     /** Returns an unsorted copy of the pageable for queries that define ORDER BY directly in JPQL. */

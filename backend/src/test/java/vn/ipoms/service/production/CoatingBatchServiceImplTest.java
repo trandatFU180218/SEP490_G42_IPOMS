@@ -7,16 +7,24 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.production.CoatingBatch;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.production.CoatingBatchRepository;
+import vn.ipoms.repository.production.ProductionStageRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
+import vn.ipoms.service.common.CodeGeneratorService;
 import vn.ipoms.service.production.impl.CoatingBatchServiceImpl;
 
 import java.time.LocalDateTime;
@@ -39,7 +47,11 @@ class CoatingBatchServiceImplTest {
     @Mock
     private StageExecutionRepository stageExecutionRepository;
     @Mock
+    private ProductionStageRepository productionStageRepository;
+    @Mock
     private WorkerStationService workerStationService;
+    @Mock
+    private CodeGeneratorService codeGeneratorService;
     @Mock
     private EmployeeRepository employeeRepository;
 
@@ -134,5 +146,163 @@ class CoatingBatchServiceImplTest {
 
         assertThat(batch.getCompletedAt()).isNotNull();
         verify(workerStationService).scanFinishStage(21L, 11L);
+    }
+
+    @Test
+    @DisplayName("UTC001 createBatch: valid stage and worker creates batch with generated code")
+    void createBatch_Success() {
+        Employee worker = Employee.builder().id(1L).fullName("Worker 1").build();
+        ProductionStage arStage = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
+        when(productionStageRepository.findById(4L)).thenReturn(Optional.of(arStage));
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(worker));
+        when(codeGeneratorService.generateCoatingBatchCode("AR")).thenReturn("AR-261123-01");
+        when(coatingBatchRepository.save(any(CoatingBatch.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CoatingBatch created = coatingBatchService.createBatch("AR", 4L, 1L);
+
+        assertThat(created.getBatchCode()).isEqualTo("AR-261123-01");
+        assertThat(created.getStage()).isSameAs(arStage);
+        assertThat(created.getWorker()).isSameAs(worker);
+        assertThat(created.getStartedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("UTC002 createBatch: stage not found throws ResourceNotFoundException")
+    void createBatch_StageNotFound_ThrowsResourceNotFound() {
+        when(productionStageRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> coatingBatchService.createBatch("AR", 99L, 1L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(coatingBatchRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UTC008 createBatch: worker not found throws ResourceNotFoundException")
+    void createBatch_WorkerNotFound_ThrowsResourceNotFound() {
+        when(productionStageRepository.findById(4L)).thenReturn(Optional.of(hardCoat));
+        when(employeeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> coatingBatchService.createBatch("AR", 4L, 999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(coatingBatchRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UTC003 addExecutionToBatch: matching open batch starts and assigns execution")
+    void addExecutionToBatch_Success_WithUserLinkedWorker() {
+        batch.setWorker(Employee.builder().id(101L).user(User.builder().id(501L).build()).build());
+        StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.NOT_STARTED);
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(stageExecutionRepository.findById(21L)).thenReturn(Optional.of(exec));
+        when(workerStationService.scanStartStage(21L, 501L)).thenReturn(exec);
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution saved = coatingBatchService.addExecutionToBatch(7L, 21L);
+
+        assertThat(saved.getCoatingBatch()).isSameAs(batch);
+        assertThat(saved.getStartedAt()).isEqualTo(batch.getStartedAt());
+    }
+
+    @Test
+    @DisplayName("UTC004 addExecutionToBatch: completed batch throws BAD_REQUEST")
+    void addExecutionToBatch_CompletedBatch_ThrowsBadRequest() {
+        batch.setCompletedAt(LocalDateTime.now().minusMinutes(5));
+        StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.NOT_STARTED);
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(stageExecutionRepository.findById(21L)).thenReturn(Optional.of(exec));
+
+        assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(7L, 21L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("UTC009 addExecutionToBatch: batch or execution not found or null stage rejected")
+    void addExecutionToBatch_NotFoundAndNullStage() {
+        when(coatingBatchRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(999L, 21L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(7L, 999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        StageExecution nullStageExec = execution(22L, null, StageExecutionStatus.NOT_STARTED);
+        when(stageExecutionRepository.findById(22L)).thenReturn(Optional.of(nullStageExec));
+        assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(7L, 22L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+
+        batch.setStage(null);
+        StageExecution validExec = execution(23L, hardCoat, StageExecutionStatus.NOT_STARTED);
+        when(stageExecutionRepository.findById(23L)).thenReturn(Optional.of(validExec));
+        assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(7L, 23L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("UTC006 completeBatch: already completed batch throws BAD_REQUEST")
+    void completeBatch_AlreadyCompleted_ThrowsBadRequest() {
+        batch.setCompletedAt(LocalDateTime.now().minusMinutes(5));
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+
+        assertThatThrownBy(() -> coatingBatchService.completeBatch(7L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("UTC007 completeBatch: batch with zero executions completes cleanly")
+    void completeBatch_EmptyExecutions_CompletesCleanly() {
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(employeeRepository.findByUserId(101L)).thenReturn(Optional.empty());
+        when(employeeRepository.findById(101L)).thenReturn(Optional.of(batch.getWorker()));
+        when(coatingBatchRepository.save(any(CoatingBatch.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(stageExecutionRepository.findByCoatingBatchId(7L)).thenReturn(List.of());
+
+        CoatingBatch result = coatingBatchService.completeBatch(7L, 101L);
+
+        assertThat(result.getCompletedAt()).isNotNull();
+        verify(workerStationService, never()).scanFinishStage(any(), any());
+    }
+
+    @Test
+    @DisplayName("UTC010 completeBatch: unknown batch or finisher throws ResourceNotFoundException")
+    void completeBatch_NotFound_ThrowsResourceNotFound() {
+        when(coatingBatchRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> coatingBatchService.completeBatch(999L, 101L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
+        when(employeeRepository.findByUserId(999L)).thenReturn(Optional.empty());
+        when(employeeRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> coatingBatchService.completeBatch(7L, 999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("UTC012 listBatches: returns paginated batches")
+    void listBatches_ReturnsPage() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<CoatingBatch> expected = new PageImpl<>(List.of(batch), pageable, 1);
+        when(coatingBatchRepository.findAll(pageable)).thenReturn(expected);
+
+        Page<CoatingBatch> result = coatingBatchService.listBatches(pageable);
+
+        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getContent()).containsExactly(batch);
+    }
+
+    @Test
+    @DisplayName("UTC013 getBatchExecutions: returns executions belonging to batch")
+    void getBatchExecutions_ReturnsList() {
+        StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.IN_PROCESS);
+        when(stageExecutionRepository.findByCoatingBatchId(7L)).thenReturn(List.of(exec));
+
+        List<StageExecution> result = coatingBatchService.getBatchExecutions(7L);
+
+        assertThat(result).containsExactly(exec);
     }
 }

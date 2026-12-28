@@ -124,33 +124,6 @@ public interface ProductionJobRepository extends JpaRepository<ProductionJob, Lo
             @Param("resolvedIds") Collection<Long> resolvedIds,
             Pageable pageable);
 
-    /** Same DB-filtered latest-per-jobNo query without paging, used when filtering by derived display status. */
-    @EntityGraph(attributePaths = {"orderItem.rxOrder.orderStatus", "orderItem.lensProduct"})
-    @Query("""
-            select j from ProductionJob j
-            join j.orderItem oi
-            join oi.rxOrder o
-            where j.jobNo is not null
-              and not exists (
-                  select j2.id from ProductionJob j2
-                  where j2.jobNo = j.jobNo
-                    and (
-                        (j2.jobActive = true and j.jobActive = false)
-                        or (j2.jobActive = j.jobActive and j2.attemptNo > j.attemptNo)
-                        or (j2.jobActive = j.jobActive and j2.attemptNo = j.attemptNo and j2.id > j.id)
-                    )
-              )
-              and (:orderId is null or o.id = :orderId)
-              and (:keyword is null or lower(j.jobNo) like :keyword or lower(o.orderCode) like :keyword)
-              and (:filterByIds = false or j.id in :resolvedIds)
-            order by j.id desc
-            """)
-    List<ProductionJob> findLatestJobs(
-            @Param("orderId") Long orderId,
-            @Param("keyword") String keyword,
-            @Param("filterByIds") boolean filterByIds,
-            @Param("resolvedIds") Collection<Long> resolvedIds);
-
     // -------------------------------------------------------------------------
     // Lab order queue & packing queue JPQL queries (kept in production repo)
     // -------------------------------------------------------------------------

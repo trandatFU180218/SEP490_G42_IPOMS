@@ -8,11 +8,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import vn.ipoms.dto.response.production.StationJobLookupResponse;
 import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.entity.enums.ProductionJobStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.OrderStatus;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
@@ -495,5 +501,228 @@ class WorkerStationServiceTest {
         StageExecution finished = finishAfter(0, 5, 0);
         assertThat(finished.isFlagged()).isFalse();
         assertThat(finished.getStdMinutesApplied()).isZero();
+    }
+
+    // --- Missing branches & methods in WorkerStationServiceImpl ---
+
+    @Test
+    @DisplayName("UTC030 getStationQueue: returns empty when no active jobs in candidates")
+    void getStationQueue_AllInactiveOrEmpty_ReturnsEmpty() {
+        when(stageExecutionRepository.findByStageIdAndStatus(1L, StageExecutionStatus.NOT_STARTED))
+                .thenReturn(List.of());
+        assertThat(workerStationService.getStationQueue(1L)).isEmpty();
+
+        ProductionJob closed = ProductionJob.builder().id(502L).jobNo("JOB-502").jobActive(false).build();
+        StageExecution closedRun = StageExecution.builder().id(1002L).productionJob(closed).stage(sampleStage)
+                .status(StageExecutionStatus.NOT_STARTED).build();
+        when(stageExecutionRepository.findByStageIdAndStatus(1L, StageExecutionStatus.NOT_STARTED))
+                .thenReturn(List.of(closedRun));
+        assertThat(workerStationService.getStationQueue(1L)).isEmpty();
+        verify(stageExecutionRepository, never()).findWithDetailsByProductionJobIdInOrderBySeqAscIdAsc(any());
+    }
+
+    @Test
+    @DisplayName("UTC031 scanStartStage: does not transition order when status is already IN_PROCESS or order missing")
+    void scanStartStage_OrderAlreadyInProcessOrNullStatus_NoTransition() {
+        RxOrder order = RxOrder.builder().id(10L)
+                .orderStatus(OrderStatus.builder().id(7L).code("IN_PROCESS").build()).build();
+        sampleJob.setOrderItem(OrderItem.builder().id(20L).rxOrder(order).build());
+        sampleExecution.setSeq(1);
+        sampleWorker.setUser(User.builder().id(11L).build());
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L)).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(501L)).thenReturn(List.of());
+        when(employeeRepository.findByUserId(101L)).thenReturn(Optional.empty());
+        when(employeeRepository.findById(101L)).thenReturn(Optional.of(sampleWorker));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution started = workerStationService.scanStartStage(1001L, 101L);
+        assertThat(started.getStatus()).isEqualTo(StageExecutionStatus.IN_PROCESS);
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+
+        // Order item present with null rxOrder
+        sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
+        sampleJob.setOrderItem(OrderItem.builder().id(21L).rxOrder(null).build());
+        workerStationService.scanStartStage(1001L, 101L);
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+
+        // RxOrder with null orderStatus
+        sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
+        sampleJob.setOrderItem(OrderItem.builder().id(22L).rxOrder(RxOrder.builder().id(11L).build()).build());
+        workerStationService.scanStartStage(1001L, 101L);
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("UTC032 scanStartStage: throws ResourceNotFoundException when execution or worker missing")
+    void scanStartStage_MissingExecOrWorker_ThrowsNotFound() {
+        when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> workerStationService.scanStartStage(999L, 101L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L)).thenReturn(List.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(501L)).thenReturn(List.of());
+        when(employeeRepository.findByUserId(999L)).thenReturn(Optional.empty());
+        when(employeeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> workerStationService.scanStartStage(1001L, 999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("UTC033 startJob: picks first NOT_STARTED after FINISHED or throws when IN_PROCESS/none waiting")
+    void startJob_Branches() {
+        ProductionStage stNull = null;
+        StageExecution inProcNullStage = StageExecution.builder().id(1002L).productionJob(sampleJob)
+                .stage(stNull).seq(1).status(StageExecutionStatus.IN_PROCESS).build();
+        when(productionJobRepository.findById(501L)).thenReturn(Optional.of(sampleJob));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L))
+                .thenReturn(List.of(inProcNullStage));
+
+        assertThatThrownBy(() -> workerStationService.startJob(501L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+
+        StageExecution finished1 = StageExecution.builder().id(1000L).productionJob(sampleJob)
+                .stage(sampleStage).seq(1).status(StageExecutionStatus.FINISHED).build();
+        sampleExecution.setSeq(2);
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L))
+                .thenReturn(List.of(finished1, sampleExecution));
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(jobLensRepository.findByProductionJobId(501L)).thenReturn(List.of());
+        when(employeeRepository.findByUserId(101L)).thenReturn(Optional.of(sampleWorker));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StageExecution started = workerStationService.startJob(501L, 101L);
+        assertThat(started.getId()).isEqualTo(1001L);
+    }
+
+    @Test
+    @DisplayName("UTC034 scanFinishStage: skips non-actionable or non-matching eye lenses and handles null stage")
+    void scanFinishStage_NullStageAndEyeFilter() {
+        ProductionStage surface = ProductionStage.builder().id(2L).stageNo(2).name("Surface").build();
+        sampleExecution.setStage(surface);
+        sampleExecution.setEye("R");
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+
+        JobLens cancelledR = JobLens.builder().id(11L).productionJob(sampleJob)
+                .orderEye(OrderEye.builder().side(EyeSide.R).build()).lensStatus(LensStatus.CANCELLED).build();
+        JobLens activeL = JobLens.builder().id(12L).productionJob(sampleJob)
+                .orderEye(OrderEye.builder().side(EyeSide.L).build()).lensStatus(LensStatus.IN_PRODUCTION).build();
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(productionStepRepository.sumTimedStandardMinutes(2L)).thenReturn(10);
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jobLensRepository.findByProductionJobId(501L)).thenReturn(List.of(cancelledR, activeL));
+
+        StageExecution finished = workerStationService.scanFinishStage(1001L, 101L);
+        assertThat(finished.getStatus()).isEqualTo(StageExecutionStatus.FINISHED);
+        assertThat(cancelledR.getLensStatus()).isEqualTo(LensStatus.CANCELLED);
+        assertThat(activeL.getLensStatus()).isEqualTo(LensStatus.IN_PRODUCTION);
+
+        // Null stage branch
+        sampleExecution.setStage(null);
+        sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
+        StageExecution finishedNullStage = workerStationService.scanFinishStage(1001L, 101L);
+        assertThat(finishedNullStage.getStdMinutesApplied()).isZero();
+    }
+
+    @Test
+    @DisplayName("UTC035 completeJob: skips non-IN_PROCESS or throws when no stage is IN_PROCESS")
+    void completeJob_Branches() {
+        when(productionJobRepository.findById(501L)).thenReturn(Optional.of(sampleJob));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L))
+                .thenReturn(List.of(sampleExecution));
+
+        assertThatThrownBy(() -> workerStationService.completeJob(501L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("UTC036 holdJobStage: marks execution STOPPED with reason or throws when not found")
+    void holdJobStage_SuccessAndNotFound() {
+        when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> workerStationService.holdJobStage(999L, "Machine down", 101L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        when(stageExecutionRepository.findById(1001L)).thenReturn(Optional.of(sampleExecution));
+        when(stageExecutionRepository.save(any(StageExecution.class))).thenAnswer(inv -> inv.getArgument(0));
+        StageExecution stopped = workerStationService.holdJobStage(1001L, "Power outage", 101L);
+        assertThat(stopped.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
+        assertThat(stopped.getStopReason()).isEqualTo("Power outage");
+    }
+
+    @Test
+    @DisplayName("UTC037 markLensReadyToDelivery: handles missing lens, already ready, no active jobs, and empty effective lenses")
+    void markLensReadyToDelivery_EdgeBranches() {
+        when(jobLensRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> workerStationService.markLensReadyToDelivery(999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        RxOrder order = RxOrder.builder().id(10L).build();
+        sampleJob.setOrderItem(OrderItem.builder().id(20L).rxOrder(order).build());
+        JobLens readyLens = JobLens.builder().id(11L).productionJob(sampleJob)
+                .lensStatus(LensStatus.READY_TO_DELIVERY).build();
+        when(jobLensRepository.findById(11L)).thenReturn(Optional.of(readyLens));
+
+        // No active jobs -> returns early
+        ProductionJob inactiveJob = ProductionJob.builder().id(502L).jobActive(false).build();
+        when(productionJobRepository.findByRxOrderId(10L)).thenReturn(List.of(inactiveJob));
+        workerStationService.markLensReadyToDelivery(11L);
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+
+        // Active job, but effective lenses empty
+        when(productionJobRepository.findByRxOrderId(10L)).thenReturn(List.of(sampleJob));
+        when(jobLensRepository.findByProductionJobIdIn(List.of(501L))).thenReturn(List.of());
+        workerStationService.markLensReadyToDelivery(11L);
+        verify(orderStateMachineService, never()).transition(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("UTC038 lookupByJobNo: finds active job, falls back to newest historical job, or throws not found")
+    void lookupByJobNo_Branches() {
+        when(productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue("JOB-HIST"))
+                .thenReturn(Optional.empty());
+        ProductionJob histJob = ProductionJob.builder().id(505L).jobNo("JOB-HIST")
+                .status(ProductionJobStatus.COMPLETED).jobActive(false).build();
+        when(productionJobRepository.findFirstByJobNoIgnoreCaseOrderByIdDesc("JOB-HIST"))
+                .thenReturn(Optional.of(histJob));
+        when(jobLensRepository.findByProductionJobId(505L)).thenReturn(List.of(
+                JobLens.builder().id(11L).productionJob(histJob)
+                        .orderEye(OrderEye.builder().side(EyeSide.R).build())
+                        .lensStatus(LensStatus.DELIVERED).build()));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(505L)).thenReturn(List.of());
+
+        StationJobLookupResponse resp = workerStationService.lookupByJobNo("JOB-HIST");
+        assertThat(resp.getJobNo()).isEqualTo("JOB-HIST");
+        assertThat(resp.getLenses()).hasSize(1);
+
+        when(productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue("NO-JOB")).thenReturn(Optional.empty());
+        when(productionJobRepository.findFirstByJobNoIgnoreCaseOrderByIdDesc("NO-JOB")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> workerStationService.lookupByJobNo("NO-JOB"))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.RESOURCE_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("UTC039 startJob & markLensReadyToDelivery: covers no waiting stage and invalid lens status")
+    void startJobNoWaitingAndMarkLensInvalidStatus() {
+        StageExecution finished = StageExecution.builder().id(1000L).productionJob(sampleJob)
+                .stage(sampleStage).seq(1).status(StageExecutionStatus.FINISHED).build();
+        when(productionJobRepository.findById(501L)).thenReturn(Optional.of(sampleJob));
+        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L)).thenReturn(List.of(finished));
+
+        assertThatThrownBy(() -> workerStationService.startJob(501L, 101L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
+
+        JobLens pass1Lens = JobLens.builder().id(11L).productionJob(sampleJob).lensStatus(LensStatus.PASS_1).build();
+        when(jobLensRepository.findById(11L)).thenReturn(Optional.of(pass1Lens));
+        assertThatThrownBy(() -> workerStationService.markLensReadyToDelivery(11L))
+                .isInstanceOf(AppException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ORDER_NOT_READY);
     }
 }
