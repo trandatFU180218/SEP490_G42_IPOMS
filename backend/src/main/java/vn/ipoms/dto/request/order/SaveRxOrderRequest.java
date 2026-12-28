@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import vn.ipoms.entity.enums.DiscountInput;
+import vn.ipoms.util.AppConstants;
 
 /**
  * Content of an RX order, shared by the draft APIs and by POST /rx-orders/submit. A draft may
@@ -37,24 +38,24 @@ public class SaveRxOrderRequest {
      * Dealer and branch accounts only: employee code of the Sales to attach to the order.
      * Empty = no Sales. A Sales placing the order is attached automatically.
      */
-    @Size(max = 20)
+    @Size(max = 20, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String salesEmployeeCode;
 
-    @Size(max = 100)
+    @Size(max = 100, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String storeStaffName;
 
-    @Size(max = 100)
+    @Size(max = 100, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String customerName;
 
     @Pattern(regexp = "^[0-9+ ]{8,15}$", message = "The phone number is not in a valid format.")
     private String customerPhone;
 
     /** Contact / delivery address; optional. */
-    @Size(max = 255)
+    @Size(max = 255, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String contactAddress;
 
     /** Optional order-level fallback for mirror colour. */
-    @Size(max = 50)
+    @Size(max = 50, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String mirrorColor;
     private boolean urgent;
 
@@ -62,7 +63,7 @@ public class SaveRxOrderRequest {
     @FutureOrPresent(message = "The requested date cannot be earlier than today.")
     private LocalDate requestedDate;
 
-    @Size(max = 500)
+    @Size(max = 500, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String note;
 
     /** Prescription lines; the server splits each into PAIR / SINGLE order_items. */

@@ -47,6 +47,7 @@ public enum ErrorCode {
     RECALL_PRODUCTION_STARTED(HttpStatus.CONFLICT, "MSG-DE-02"),
     // args: {0} order code
     RECALL_ALREADY_PENDING(HttpStatus.CONFLICT, "MSG-DE-03"),
+    RECALL_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MSG-DE-05"),
     RECALL_PENDING(HttpStatus.CONFLICT, "MSG-CS-05"),
     ORDER_NOT_READY(HttpStatus.CONFLICT, "ERR-ORDER-NOT-READY"),
     SETUP_LOCKED(HttpStatus.CONFLICT, "ERR-SETUP-LOCKED"),
@@ -56,6 +57,7 @@ public enum ErrorCode {
     JOB_NUMBER_IN_USE(HttpStatus.CONFLICT, "MSG-LL-03"),
     ORDER_QUANTITY_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-38"),
     LENS_NOT_AVAILABLE(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-46"),
+    LENS_COMBINATION_NOT_AVAILABLE(HttpStatus.UNPROCESSABLE_ENTITY, "MSG-CM-21"),
     // args: {0} line number. TODO(CHECK): no SRS message code yet.
     MIRROR_COLOR_REQUIRED(HttpStatus.UNPROCESSABLE_ENTITY, "ERR-MIRROR-COLOR-REQUIRED"),
     // args: {0} eye, {1} |SPH| + |CYL|, {2} limit, {3} lens type, {4} index, {5} service name

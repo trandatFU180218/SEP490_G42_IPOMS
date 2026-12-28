@@ -38,7 +38,7 @@ import type {
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { getVietnamToday } from '@/utils/zenoptic/dateOnly.mjs'
 import { SelectField, TextInput } from '../components/RxFormFields'
-import { emptyForm, fromOrder, lensRetailAmount, splitServiceIds, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
+import { emptyForm, fromOrder, lensPriceMissing, lensRetailAmount, splitServiceIds, toRequest, type FormState, type ItemState, withoutHiddenGift } from '../components/rxOrderFormState'
 import { LensItemCard } from '../components/RxLensItemCard'
 import { RxAdditionalServices } from '../components/RxAdditionalServices'
 import { RxOrderPhotos } from '../components/RxOrderPhotos'
@@ -46,6 +46,7 @@ import { OrderChangedFields } from '../components/OrderChangedFields'
 import { WithdrawOrderDialog } from '../components/WithdrawOrderDialog'
 import { isOverLimitService, referenceData, referenceMessage, serviceAnalysis, validateReference } from '../utils/referenceOrder'
 import { mapServerOrderErrors, type ServerOrderErrors } from '../utils/serverFieldErrors'
+import { sentItemEyes } from '../mappers/orderMapper'
 import { anyLensNotAvailable, resolveLens } from '../constants/rxOrderRules'
 import { useOrder, useOrderPhotoUrls } from '../hooks/useOrders'
 import { useOrderFormData, useResubmitOrder, useSubmitOrder } from '../hooks/useOrderForm'
@@ -391,8 +392,12 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
   )
   // Giá ước tính (GBR-CM-15): tổng giá lẻ = tròng + dịch vụ; server tính lại khi lưu đơn.
   const allLenses = form.items.every(item => lensOf(item))
-  // GBR-SA-01: a lens without blank stays chosen with its message (RxLensItemCard); Save / Resubmit stay disabled.
-  const lensBlocked = anyLensNotAvailable(lenses, form.items)
+  // GBR-SA-01: tròng không có phôi vẫn giữ lựa chọn kèm câu báo (RxLensItemCard); nút Gửi / Gửi lại bị khoá.
+  const lensUnavailable = anyLensNotAvailable(lenses, form.items)
+  // MSG-CM-21: dòng cần giá cặp / giá chiếc mà tròng chưa có (vd R, L lệch số lượng, tròng thiếu giá chiếc) cũng bị chặn.
+  const priceMissing = form.items.some(item => lensPriceMissing(lensOf(item), { R: item.eyes.R.quantity, L: item.eyes.L.quantity }))
+  const lensBlocked = lensUnavailable || priceMissing
+  const lensBlockMessage = lensUnavailable ? t('form.lens.notAvailable') : t('form.lens.priceMissing')
   const retailEstimate = lensTotal + analysis.total
   // Phí theo đơn: nhập theo số tiền thì BE cộng nguyên phí (develop 86b6907),
   // nên số tiền nhập không được vượt giá lẻ tròng + dịch vụ (netAmountMax).
@@ -492,9 +497,15 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     const code = error instanceof ApiError ? error.code : null
     setConfirmOpen(false)
     if (code === 'VALIDATION_FAILED' && (error as ApiError).fieldErrors.length) {
-      // Dòng i của request = dòng thứ i của form có tròng (dòng chưa chọn tròng không được gửi).
-      const lines = form.items.map((item, index) => (lensOf(item) ? index : -1)).filter(index => index >= 0)
-      const mapped = mapServerOrderErrors((error as ApiError).fieldErrors, lines)
+      // body.items chỉ có dòng đã chọn tròng; request lại bỏ thêm mắt số lượng 0 và dòng không còn mắt nào.
+      // sentItemEyes cho biết item i / eyes[j] của request là dòng nào, mắt nào của form.
+      const lensLines = form.items.map((item, index) => (lensOf(item) ? index : -1)).filter(index => index >= 0)
+      const sent = sentItemEyes(body())
+      const mapped = mapServerOrderErrors(
+        (error as ApiError).fieldErrors,
+        sent.map(entry => lensLines[entry.bodyIndex]),
+        sent.map(entry => entry.sides),
+      )
       setServerErrors(mapped)
       setShowErrors(true)
       setReviewed(null)
@@ -546,14 +557,19 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
           if (sessionKey) clearSessionDraft(sessionKey)
           setCreditOpen(false)
           setOverLimitDetail(null)
+          // Cảnh báo BE trả kèm khi gửi thành công (warningCodes): MSG-CM-29 chưa có giới hạn kỹ thuật,
+          // MSG-CM-33 công nợ gần hạn mức. Đơn vẫn được lưu; câu cảnh báo nối sau câu báo đã gửi.
+          const warnings = order.warningCodes.flatMap(code =>
+            code === 'MSG-CM-29' ? [t('form.messages.warningNoTechnicalLimit')]
+              : code === 'MSG-CM-33' ? [t('form.messages.warningCreditNearLimit')]
+                : [])
+          const submitted = order.holdCredit || order.holdDiscount
+            ? t('form.messages.submittedOnHold', { code: order.orderCode })
+            : t('form.messages.submitted', { code: order.orderCode })
           showFeedback({
             key: `submit:${order.id}`,
             status: 'success',
-            message: (order.holdCredit || order.holdDiscount ? t('form.messages.submittedOnHold', {
-              code: order.orderCode,
-            }) : t('form.messages.submitted', {
-              code: order.orderCode,
-            })),
+            message: [submitted, ...warnings].join(' '),
           })
           navigate(ROUTES.ORDERS, { replace: true })
         },
@@ -572,7 +588,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
     setShowErrors(true)
     if (lensBlocked) {
       setReviewed(null)
-      showFeedback({ key: `not-available:${++feedbackSequence.current}`, status: 'danger', message: t('form.lens.notAvailable') })
+      showFeedback({ key: `not-available:${++feedbackSequence.current}`, status: 'danger', message: lensBlockMessage })
       setStep(1)
       return
     }
@@ -1094,7 +1110,7 @@ function OrderForm({ draft, lenses, services, dealer, mode, salesDealerId, deale
             </dl>
             <div className="rx-summary__actions">
               {lensBlocked ? (
-                <p className="text-xs text-danger" role="alert">{t('form.lens.notAvailable')}</p>
+                <p className="text-xs text-danger" role="alert">{lensBlockMessage}</p>
               ) : (
                 <p className="text-xs text-muted">{isReviewed ? t('reference.reviewedHint') : t('reference.checkHint')}</p>
               )}

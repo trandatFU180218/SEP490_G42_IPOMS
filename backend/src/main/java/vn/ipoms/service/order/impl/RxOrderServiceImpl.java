@@ -546,6 +546,10 @@ public class RxOrderServiceImpl implements RxOrderService {
 
         RxOrder order = accessScope.findVisibleOrder(id, currentUserId());
 
+        if (SecurityUtils.hasRole(RoleCode.CS.name())) {
+            requireReleasedOrderForCs(order);
+        }
+
         Attachment photo = attachmentRepository.findByIdAndRxOrderId(photoId, order.getId())
 
                 .orElseThrow(ResourceNotFoundException::new);

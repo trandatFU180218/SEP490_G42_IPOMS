@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
@@ -30,7 +31,7 @@ public class SubmitRxOrderRequest extends SaveRxOrderRequest {
      * Reason for the ORDER_DISCOUNT request, stored in approval_request.reason and
      * rx_order.hold_reason. Required when the discount is above MAX_DISCOUNT_PERCENT (MSG-CM-22).
      */
-    @Size(max = 500)
+    @Size(max = 500, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String discountApprovalReason;
 
     /**

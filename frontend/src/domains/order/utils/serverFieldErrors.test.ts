@@ -30,3 +30,30 @@ describe('BE 400 VALIDATION_FAILED of an RX order → form fields (develop PR #2
     assert.deepEqual(mapped.other, ['Lens not available.'])
   })
 })
+
+describe('lỗi BE theo mắt đã gửi và các kiểm tra @AssertTrue (UC-DE-01)', () => {
+  test('đơn chỉ có mắt trái: eyes[0] là mắt L, lỗi hiện ở ô của mắt L', () => {
+    const mapped = mapServerOrderErrors([{ field: 'items[0].eyes[0].sph', message: 'L SPH step.' }], [0], [['L']])
+    assert.deepEqual(mapped.items, { 0: { l_sph: 'L SPH step.' } })
+  })
+
+  test('không truyền mắt đã gửi thì vẫn coi như R rồi L (cách cũ)', () => {
+    const mapped = mapServerOrderErrors([{ field: 'items[0].eyes[1].cyl', message: 'L CYL.' }], [0])
+    assert.deepEqual(mapped.items, { 0: { l_cyl: 'L CYL.' } })
+  })
+
+  test('các lỗi axisValid, powerStepValid, pdStepValid, prismBaseEntered, prismEntered gắn vào ô tương ứng', () => {
+    const mapped = mapServerOrderErrors([
+      { field: 'items[0].eyes[0].axisValid', message: 'AXIS is required when CYL is not 0.' },
+      { field: 'items[0].eyes[0].powerStepValid', message: 'SPH, CYL and ADD must be in steps of 0.25.' },
+      { field: 'items[0].eyes[1].pdStepValid', message: 'PD must be in steps of 0.5.' },
+      { field: 'items[0].eyes[1].prismBaseEntered', message: 'Enter a base.' },
+      { field: 'items[0].eyes[0].prismEntered', message: 'Prism is required.' },
+    ], [0], [['R', 'L']])
+    assert.deepEqual(mapped.items, { 0: {
+      r_axis: 'AXIS is required when CYL is not 0.', r_sph: 'SPH, CYL and ADD must be in steps of 0.25.',
+      l_pd_far: 'PD must be in steps of 0.5.', l_bi: 'Enter a base.', r_prism: 'Prism is required.',
+    } })
+    assert.deepEqual(mapped.other, [])
+  })
+})

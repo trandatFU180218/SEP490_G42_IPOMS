@@ -14,7 +14,7 @@ import {
 } from '../constants/rxOrderRules'
 import { EYE_FIELDS, FRAME_KEYS, photochromic, referenceMessage } from '../utils/referenceOrder'
 import { SelectField, TextInput } from './RxFormFields'
-import { FRAME_FIELDS, type ItemState } from './rxOrderFormState'
+import { FRAME_FIELDS, lensPriceMissing, type ItemState } from './rxOrderFormState'
 
 const RX: readonly RxField[] = ['sph', 'cyl', 'axis', 'addPower', 'pdFar', 'pdNear', 'decentration', 'base', 'dia', 'quantity']
 /**
@@ -224,11 +224,18 @@ export function LensItemCard({ item, lenses, errors, warnings, showErrors, onCha
             <div className="grid gap-5 md:grid-cols-3">
               {(['refractiveIndex', 'materialName', 'coatingName', 'polarxName', 'colorName'] as const).map(config)}
             </div>
-            {/* GBR-SA-01: the lens stays chosen with this message; the page blocks the submission. */}
-            {lensNotAvailable(lens) && (
+            {/* GBR-SA-01: tròng giữ nguyên lựa chọn kèm câu báo; trang chặn gửi đơn. */}
+            {lensNotAvailable(lens) ? (
               <p className="mt-4 text-sm text-danger" role="alert">
                 {t('form.lens.notAvailable')}
               </p>
+            ) : (
+              // MSG-CM-21: tròng thiếu loại giá mà số lượng R / L đang cần (giá cặp, hoặc giá chiếc khi R, L lệch nhau).
+              lensPriceMissing(lens, { R: item.eyes.R.quantity, L: item.eyes.L.quantity }) && (
+                <p className="mt-4 text-sm text-danger" role="alert">
+                  {t('form.lens.priceMissing')}
+                </p>
+              )
             )}
           </Section>
           <Section id={`${prefix}-rx`} className="scroll-mt-36" title={t('reference.rx')}>

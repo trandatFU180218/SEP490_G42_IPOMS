@@ -4,13 +4,13 @@ import { loadOrderListPage, loadOrderPrintPage } from '@/domains/order/screens'
 import { loadWarrantyRequestViewPage } from '@/domains/warranty/screens'
 import type { RoleModule } from '../types'
 
-/** One page for new orders, drafts and returned orders: the shared RX form for an assigned dealer. */
+/** Một trang cho đơn mới, đơn nháp và đơn bị trả lại: form RX dùng chung, lên đơn cho đại lý được giao. */
 const loadSalesOrderForm = () => import('./pages/SalesOrderFormPage').then(m => m.SalesOrderFormPage)
 
 /**
- * Sales (Report 3 UC-SL-01…17, payments per CR-07). Data scope: the dealers currently assigned to the Sales (GBR-SL-01).
- * Credit / discount requests are followed from the Requests tab of the dealer detail and warranty requests from the order
- * detail (Report 3 has no list use case for them), so they have no menu entry.
+ * Sales (Report 3 UC-SL-01…17, thanh toán theo CR-07). Phạm vi dữ liệu: các đại lý đang giao cho Sales (GBR-SL-01).
+ * Yêu cầu hạn mức / chiết khấu theo dõi ở tab Yêu cầu của chi tiết đại lý, yêu cầu bảo hành theo dõi ở chi tiết đơn
+ * (Report 3 không có UC danh sách cho chúng), nên không có mục menu.
  */
 export const salesModule: RoleModule = {
   role: 'SALES',
@@ -38,8 +38,8 @@ export const salesModule: RoleModule = {
       nav: { labelKey: 'paymentRequests', icon: CircleDollarSign, group: 'finance', source: 'UC-SL-08' },
     },
 
-    // Opened from other screens (no menu entry).
-    // UC-CS-13 (actors CS and Sales): print preview of the ticked orders, with prices for the Sales.
+    // Mở từ màn khác (không có mục menu).
+    // UC-CS-13 (tác nhân CS và Sales): xem trước bản in các đơn đã tick, Sales thấy cả giá.
     { path: ROUTES.ORDER_PRINT, load: loadOrderPrintPage, titleKey: 'orderPrint' },
     {
       path: ROUTES.ORDER_DETAIL,

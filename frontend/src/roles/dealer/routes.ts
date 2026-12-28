@@ -5,9 +5,9 @@ import { loadWarrantyRequestViewPage } from '@/domains/warranty/screens'
 import type { RoleModule } from '../types'
 
 /**
- * Dealer Head Office and Branch share the DEALER role (branchId tells them apart). They have a header, no sidebar.
- * Branches, credit and payments are Head Office only (GBR-DE-04). UC-DE-11 (submit payment evidence) is in the Backlog
- * (file 00 §1.8, §6): no screen and no menu entry.
+ * Trụ sở đại lý (Head Office) và chi nhánh (Branch) dùng chung role DEALER (phân biệt bằng branchId). Có header, không có
+ * sidebar. Chi nhánh, hạn mức và thanh toán chỉ Head Office thấy (GBR-DE-04). UC-DE-11 (gửi chứng từ thanh toán) nằm trong
+ * Backlog (file 00 §1.8, §6): không có màn hình, không có mục menu.
  */
 export const dealerModule: RoleModule = {
   role: 'DEALER',

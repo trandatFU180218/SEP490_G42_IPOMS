@@ -534,12 +534,9 @@ public class DealerServiceImpl implements DealerService {
         }
 
         Dealer dealer = dealerRepository.findByDealerCodeIgnoreCase(dealerCode.strip())
+                .filter(found -> found.getStatus() == DealerStatus.ACTIVE)
                 .orElseThrow(ResourceNotFoundException::new);
         requireAssignedDealer(dealer.getId());
-
-        if (dealer.getStatus() != DealerStatus.ACTIVE) {
-            throw new AppException(ErrorCode.DEALER_STATUS_NOT_ALLOWED);
-        }
 
         return dealerMapper.toResponse(dealer);
     }

@@ -35,6 +35,7 @@ import vn.ipoms.exception.ResourceNotFoundException;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
 import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
+import vn.ipoms.util.StringUtils;
 
 /**
  * Items and total of an RX order at submission: validates the lens and services, splits the
@@ -45,6 +46,12 @@ import vn.ipoms.repository.catalog.LensProductRepository;
 public class RxOrderPricingCalculator {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    /** Automatic lab notes (UC-DE-01 flows 5.1 and 5.3), stored in rx_order.note. */
+    private static final String OVER_LIMIT_NOTE = "Quá giới hạn sản xuất, đề nghị xưởng xem xét để phản hồi";
+    // PENDING: the SRS gives no wording for flow 5.3.
+    private static final String NO_LIMIT_NOTE = "Chưa cấu hình giới hạn kỹ thuật, đề nghị xưởng xem xét để phản hồi";
+    private static final int NOTE_MAX_LENGTH = 500;
 
     private final LensProductRepository lensProductRepository;
     private final LensBlankConversionRepository lensBlankConversionRepository;
@@ -75,7 +82,7 @@ public class RxOrderPricingCalculator {
             throw new AppException(ErrorCode.BAD_REQUEST);
         }
         LensProduct lens = lensProductRepository.findByIdAndStatus(lensProductId, LensProductStatus.ACTIVE)
-                .orElseThrow(ResourceNotFoundException::new);
+                .orElseThrow(() -> new AppException(ErrorCode.LENS_COMBINATION_NOT_AVAILABLE));
         // A "-BH" order copies the lens and the prescription of the original order, which may predate these rules.
         if (order.getWarrantyRequest() == null) {
             requireConversionBlank(lens);
@@ -116,6 +123,7 @@ public class RxOrderPricingCalculator {
             }
         }
 
+        syncReviewNote(order, limit == null);
         syncOrderServices(order, orderServices);
         applyTotals(order, request, warrantyDiscountAmount);
     }
@@ -128,6 +136,28 @@ public class RxOrderPricingCalculator {
         if (lensBlankConversionRepository.countCurrentByLensId(lens.getId()) == 0) {
             throw new AppException(ErrorCode.LENS_NOT_AVAILABLE);
         }
+    }
+
+    /**
+     * Asks the lab for a feasibility review in the order note. The previous automatic note is removed first, so an
+     * order sent again never keeps an outdated or repeated one. A note that no longer fits is skipped: the user's text
+     * is never cut.
+     */
+    private void syncReviewNote(RxOrder order, boolean limitMissing) {
+        String userNote = Objects.requireNonNullElse(order.getNote(), "")
+                .replace(OVER_LIMIT_NOTE, "")
+                .replace(NO_LIMIT_NOTE, "")
+                .strip();
+
+        String reviewNote = "";
+        if (order.isOverLimitFlag()) {
+            reviewNote = OVER_LIMIT_NOTE;
+        } else if (limitMissing) {
+            reviewNote = NO_LIMIT_NOTE;
+        }
+
+        String fullNote = (userNote + "\n" + reviewNote).strip();
+        order.setNote(StringUtils.trimToNull(fullNote.length() <= NOTE_MAX_LENGTH ? fullNote : userNote));
     }
 
     /** Active services that may be chosen for the lens (type, index, photochromic). */
@@ -180,7 +210,7 @@ public class RxOrderPricingCalculator {
         BigDecimal unitPrice = item.getPairType() == PairType.PAIR
                 ? lens.getRetailPricePair() : lens.getRetailPricePiece();
         if (unitPrice == null) {
-            throw new AppException(ErrorCode.INTERNAL_ERROR);
+            throw new AppException(ErrorCode.LENS_COMBINATION_NOT_AVAILABLE);
         }
         item.setUnitPrice(unitPrice);
         item.setLineTotal(unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())));
