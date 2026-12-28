@@ -465,6 +465,7 @@
     "note": "Ghi chú",
     "cannotProduce": "Đơn đã báo không sản xuất được",
     "feasible": "Trong giới hạn kỹ thuật.",
+    "noTechnicalLimit": "Chưa cấu hình giới hạn kỹ thuật cho tròng này, cần xem xét.",
     "jobs": "JOB",
     "noJobs": "Chưa phát lệnh sản xuất.",
     "progress": "Tiến độ công đoạn",

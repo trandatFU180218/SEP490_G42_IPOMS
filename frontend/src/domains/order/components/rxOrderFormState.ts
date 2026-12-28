@@ -123,7 +123,8 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
     businessMode: order.businessPriceMode ?? 'PERCENT',
     discountPercent: (order.businessPriceMode ?? 'PERCENT') === 'PERCENT' && order.discountPercent != null ? String(order.discountPercent) : '',
-    netAmount: order.businessPriceMode === 'AMOUNT' && order.total != null ? String(order.total) : '',
+    // AMOUNT: lấy đúng số Sales đã nhập (netAmount), không lấy total vì total đã cộng phí theo đơn (BE cộng lại khi gửi).
+    netAmount: order.businessPriceMode === 'AMOUNT' && order.netAmount != null ? String(order.netAmount) : '',
   }
 }
 
@@ -143,13 +144,32 @@ export function splitServiceIds(ids: readonly number[], services: readonly Pick<
 /** Số tròng của một mắt theo cách server đọc: để trống = 1 (cùng luật với request). */
 const eyeCount = (quantity: string) => (quantity.trim() === '' ? 1 : Number(quantity) || 0)
 
-/**
- * Tiền tròng giá lẻ của một dòng trên form, tính giống server (RxOrderServiceImpl.buildItems / priceItem, DR-06):
- * số cặp = min(R, L) tính giá cặp, số tròng dư của một mắt tính giá chiếc.
- */
-export function lensRetailAmount(lens: Pick<LensCatalogItem, 'unitPricePair' | 'unitPriceSingle'> | undefined, quantities: { R: string; L: string }): number {
-  if (!lens) return 0
+type LensPrices = Pick<LensCatalogItem, 'unitPricePair' | 'unitPriceSingle'>
+
+/** Số cặp và số tròng lẻ của một dòng, tách như server (RxOrderItemBuilder): cặp = min(R, L), lẻ = phần chênh lệch. */
+function splitPairs(quantities: { R: string; L: string }) {
   const right = eyeCount(quantities.R), left = eyeCount(quantities.L)
   const pairs = Math.min(right, left)
-  return pairs * (lens.unitPricePair ?? 0) + (right + left - 2 * pairs) * (lens.unitPriceSingle ?? 0)
+  return { pairs, singles: right + left - 2 * pairs }
+}
+
+/**
+ * Tiền tròng giá lẻ của một dòng trên form, tính giống server (RxOrderPricingCalculator.priceItem, DR-06):
+ * số cặp = min(R, L) tính giá cặp, số tròng dư của một mắt tính giá chiếc. Thiếu giá thì tính 0 ở đây,
+ * còn việc chặn gửi do lensPriceMissing lo.
+ */
+export function lensRetailAmount(lens: LensPrices | undefined, quantities: { R: string; L: string }): number {
+  if (!lens) return 0
+  const { pairs, singles } = splitPairs(quantities)
+  return pairs * (lens.unitPricePair ?? 0) + singles * (lens.unitPriceSingle ?? 0)
+}
+
+/**
+ * MSG-CM-21: dòng cần loại giá mà tròng chưa có. Có cặp thì cần giá cặp; R và L lệch số lượng thì cần giá chiếc.
+ * Server trả 422 LENS_COMBINATION_NOT_AVAILABLE trong đúng trường hợp này, nên form chặn gửi trước.
+ */
+export function lensPriceMissing(lens: LensPrices | undefined, quantities: { R: string; L: string }): boolean {
+  if (!lens) return false
+  const { pairs, singles } = splitPairs(quantities)
+  return (pairs > 0 && lens.unitPricePair == null) || (singles > 0 && lens.unitPriceSingle == null)
 }

@@ -56,6 +56,7 @@
     "WARRANTY_REQUEST_UPDATE_NOT_ALLOWED": "Yêu cầu bảo hành đã thay đổi và không thể cập nhật. Vui lòng tải lại yêu cầu.",
     "ORDER_QUANTITY_REQUIRED": "Ít nhất một mắt phải có số lượng lớn hơn 0.",
     "LENS_NOT_AVAILABLE": "Mặt hàng này không kinh doanh",
+    "LENS_COMBINATION_NOT_AVAILABLE": "Tổ hợp này hiện không bán. Vui lòng chọn lựa chọn khác.",
     "JOB_OWNER_ONLY": "Chỉ người đã bắt đầu công đoạn mới được hoàn thành.",
     "AR_COATED_ONCE": "Tròng đã phủ AR, không phủ lại lần hai.",
     "BATCH_NOT_ALLOWED": "Các JOB đã chọn không thể xử lý cùng một lô.",

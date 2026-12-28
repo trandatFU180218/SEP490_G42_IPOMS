@@ -294,7 +294,12 @@ export interface RxOrderDetailDto {
   /** Not set by the backend yet: the services are on items[].services. */
   additionalServices?: OrderServiceDto[] | null
   retailTotal: number | null
+  /** Cách Sales nhập chiết khấu: PERCENT = discountPercent, AMOUNT = netAmount. Null với tài khoản đại lý / chi nhánh. */
+  discountInput?: DiscountInputDto | null
+  /** AMOUNT: chỉ để hiển thị (đã làm tròn 2 số), không dùng để tính lại tổng. */
   discountPercent: number | null
+  /** Chỉ AMOUNT: đúng số tiền Sales đã nhập, chưa gồm phí theo đơn; gửi lại qua totalAmount. */
+  netAmount?: number | null
   discountAmount: number | null
   total: number | null
   submittedAt: string | null

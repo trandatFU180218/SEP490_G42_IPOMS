@@ -467,6 +467,7 @@
     "note": "Note",
     "cannotProduce": "Reported as cannot produce",
     "feasible": "Within technical limits.",
+    "noTechnicalLimit": "No technical limit is configured for this lens; please review.",
     "jobs": "JOBs",
     "noJobs": "Not released yet.",
     "progress": "Stage progress",
