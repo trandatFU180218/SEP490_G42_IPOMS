@@ -3,6 +3,7 @@ package vn.ipoms.service.order;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
@@ -23,18 +24,23 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
 import vn.ipoms.dto.request.order.OrderItemRequest;
 import vn.ipoms.dto.request.order.SubmitRxOrderRequest;
 import vn.ipoms.dto.response.dealer.CreditStatusResponse;
 import vn.ipoms.dto.response.order.SubmitRxOrderResponse;
 import vn.ipoms.entity.account.Employee;
+import vn.ipoms.entity.account.Role;
+import vn.ipoms.entity.account.User;
+import vn.ipoms.entity.account.UserRole;
 import vn.ipoms.entity.approval.ApprovalRequest;
 import vn.ipoms.entity.approval.CreditRequest;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.catalog.LensType;
 import vn.ipoms.entity.catalog.RefractiveIndex;
 import vn.ipoms.entity.catalog.TechnicalLimit;
+import vn.ipoms.entity.common.Attachment;
 import vn.ipoms.entity.common.SystemParameter;
 import vn.ipoms.entity.dealer.Branch;
 import vn.ipoms.entity.dealer.Dealer;
@@ -60,6 +66,7 @@ import vn.ipoms.repository.approval.CreditRequestRepository;
 import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
 import vn.ipoms.repository.catalog.TechnicalLimitRepository;
+import vn.ipoms.repository.common.AttachmentRepository;
 import vn.ipoms.repository.common.SystemParameterRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
@@ -102,6 +109,7 @@ class RxOrderSubmitTest {
     @Mock private CreditRequestRepository creditRequestRepository;
     @Mock private CreditCalculationService creditCalculationService;
     @Mock private CodeGeneratorService codeGeneratorService;
+    @Mock private AttachmentRepository attachmentRepository;
 
     private final Dealer dealer = Dealer.builder().id(DEALER_ID).dealerCode("DL001").taxCode("0100000000")
             .status(DealerStatus.ACTIVE).defaultDiscountPct(new BigDecimal("10.00"))
@@ -321,6 +329,84 @@ class RxOrderSubmitTest {
         Assertions.assertThat(credit.getValue().getRxOrder()).isSameAs(order);
     }
 
+    @Test
+    @DisplayName("N7 [Abnormal]: Chi nhánh của đại lý nhưng đã ngừng hoạt động: 404, không lưu")
+    void inactiveBranchIsRefused() {
+        signInAsHeadOffice();
+        Branch inactive = Branch.builder().id(OTHER_BRANCH_ID).branchCode("CN02").dealer(dealer)
+                .status(ActiveStatus.INACTIVE).build();
+        Mockito.when(branchRepository.findByIdAndDealerId(OTHER_BRANCH_ID, DEALER_ID))
+                .thenReturn(Optional.of(inactive));
+
+        assertRefused(request(OTHER_BRANCH_ID), ErrorCode.RESOURCE_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("G4 [Normal]: Đại lý gửi mã Sales hợp lệ: gắn Sales vào đơn, mã đơn không có mã Sales")
+    void dealerAttachesAnActiveSales() {
+        signInAsHeadOffice();
+        Employee attached = salesWithCode(ActiveStatus.ACTIVE);
+        SubmitRxOrderRequest request = request(BRANCH_ID);
+        request.setSalesEmployeeCode("NV01");
+
+        SubmitRxOrderResponse response = service.submit(request, null);
+
+        Assertions.assertThat(response.getOrderCode()).isEqualTo("DL001_CN01-2612-0001");
+        Assertions.assertThat(savedOrder().getSalesEmployee()).isSameAs(attached);
+        Assertions.assertThat(savedOrder().getOrderSource()).isEqualTo(OrderSource.DEALER);
+    }
+
+    @Test
+    @DisplayName("G5 [Abnormal]: Đại lý gửi mã Sales đã ngừng hoạt động: 404, không lưu")
+    void inactiveSalesCodeIsRefused() {
+        signInAsHeadOffice();
+        salesWithCode(ActiveStatus.INACTIVE);
+        SubmitRxOrderRequest request = request(BRANCH_ID);
+        request.setSalesEmployeeCode("NV01");
+
+        assertRefused(request, ErrorCode.RESOURCE_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("G6 [Normal]: Đính kèm ảnh hợp lệ: ảnh được lưu cùng đơn")
+    void imageIsSavedWithTheOrder() {
+        signInAsBranch();
+        var photo = new MockMultipartFile("photos", "frame.jpg", "image/jpeg", new byte[] {1});
+
+        // Photos register a rollback hook, which needs the synchronization a real transaction opens.
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            SubmitRxOrderResponse response = service.submit(request(null), List.of(photo));
+            Assertions.assertThat(response.getOrderCode()).isEqualTo("DL001_CN01-2612-0001");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        ArgumentCaptor<Attachment> saved = ArgumentCaptor.forClass(Attachment.class);
+        Mockito.verify(attachmentRepository).save(saved.capture());
+        Assertions.assertThat(saved.getValue().getFileName()).isEqualTo("frame.jpg");
+        Assertions.assertThat(saved.getValue().getMimeType()).isEqualTo("image/jpeg");
+        Assertions.assertThat(saved.getValue().getFileSize()).isEqualTo(1);
+        Assertions.assertThat(saved.getValue().getRxOrder()).isSameAs(savedOrder());
+    }
+
+    @Test
+    @DisplayName("N8 [Abnormal]: Sales chạm hạn mức mà chưa xác nhận: MSG-CM-34 kèm số liệu công nợ, không lưu")
+    void salesSeesTheCreditFiguresWhenConfirmationIsNeeded() {
+        signInAsSales();
+        currentDebt(9_500_000);
+
+        AppException error = assertRefused(request(BRANCH_ID), ErrorCode.CREDIT_APPROVAL_CONFIRMATION_REQUIRED);
+
+        Assertions.assertThat(error.getDetails())
+                .containsEntry("creditLimit", money(10_000_000))
+                .containsEntry("currentDebt", money(9_500_000))
+                .containsEntry("openOrders", BigDecimal.ZERO)
+                .containsEntry("prepayment", BigDecimal.ZERO)
+                .containsEntry("orderTotal", money(1_000_000))
+                .containsEntry("creditUsedAfter", money(10_500_000));
+    }
+
     private AppException assertRefused(SubmitRxOrderRequest request, ErrorCode expected) {
         return assertRefused(() -> service.submit(request, null), expected);
     }
@@ -346,6 +432,15 @@ class RxOrderSubmitTest {
     private void branch(long id, String code) {
         Branch branch = Branch.builder().id(id).branchCode(code).dealer(dealer).status(ActiveStatus.ACTIVE).build();
         Mockito.when(branchRepository.findByIdAndDealerId(id, DEALER_ID)).thenReturn(Optional.of(branch));
+    }
+
+    /** Employee NV01 with the SALES role, found by the code the dealer sends. */
+    private Employee salesWithCode(ActiveStatus status) {
+        UserRole role = UserRole.builder().role(Role.builder().code("SALES").build()).build();
+        Employee employee = Employee.builder().id(31L).employeeCode("NV01").status(status)
+                .user(User.builder().userRoles(Set.of(role)).build()).build();
+        Mockito.when(employeeRepository.findByEmployeeCode("NV01")).thenReturn(Optional.of(employee));
+        return employee;
     }
 
     private void assigned(boolean assigned) {
