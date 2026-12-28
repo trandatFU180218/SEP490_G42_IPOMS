@@ -14,6 +14,9 @@ public final class AppConstants {
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 100;
 
+    /** MSG-CM-08, for @Size(max = ...) on text fields; {max} is filled in by Bean Validation. */
+    public static final String MAX_LENGTH_MESSAGE = "Exceeds the maximum length of {max} characters.";
+
     public static final String SYSTEM_USER = "system";
 
     private AppConstants() {

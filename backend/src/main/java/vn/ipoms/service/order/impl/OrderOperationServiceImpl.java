@@ -2,6 +2,7 @@ package vn.ipoms.service.order.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -112,7 +113,19 @@ public class OrderOperationServiceImpl implements OrderOperationService {
                 .requestedBy(requestedBy)
                 .build();
 
-        return recallRequestRepository.save(request);
+        RecallRequest saved;
+        try {
+            saved = recallRequestRepository.save(request);
+        } catch (DataAccessException exception) {
+            log.error("Could not save the recall request of order {}", order.getOrderCode(), exception);
+            throw new AppException(ErrorCode.RECALL_SAVE_FAILED);
+        }
+
+        // GBR-DE-03: CS is told about the request once it is saved.
+        String orderCode = order.getOrderCode();
+        notifyCustomerServiceAfterCommit("Yêu cầu thu hồi đơn " + orderCode,
+                "Đơn " + orderCode + " có yêu cầu thu hồi đang chờ xử lý. Lý do: " + reason);
+        return saved;
     }
 
     @Override
@@ -233,6 +246,11 @@ public class OrderOperationServiceImpl implements OrderOperationService {
         orderStateMachineService.transition(order.getId(), OrderStatusCode.CANCELLED, reason, actorUserId);
 
         String orderCode = order.getOrderCode();
+        notifyCustomerServiceAfterCommit("Đơn " + orderCode + " đã được rút",
+                "Người đặt đã rút đơn bị trả về " + orderCode + ". Lý do: " + reason);
+    }
+
+    private void notifyCustomerServiceAfterCommit(String subject, String body) {
         List<String> recipients = userRepository.findActiveRecipientsByRoleCode(RoleCode.CS.name()).stream()
                 .map(User::getEmail)
                 .filter(email -> email != null && !email.isBlank())
@@ -243,10 +261,9 @@ public class OrderOperationServiceImpl implements OrderOperationService {
             public void afterCommit() {
                 for (String email : recipients) {
                     try {
-                        emailService.send(email, "Đơn " + orderCode + " đã được rút",
-                                "Người đặt đã rút đơn bị trả về " + orderCode + ". Lý do: " + reason, false);
+                        emailService.send(email, subject, body, false);
                     } catch (RuntimeException exception) {
-                        log.warn("Could not dispatch the withdrawal of order {}", orderCode, exception);
+                        log.warn("Could not dispatch the CS notification '{}'", subject, exception);
                     }
                 }
             }

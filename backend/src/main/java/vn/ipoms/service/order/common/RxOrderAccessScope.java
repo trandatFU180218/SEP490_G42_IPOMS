@@ -75,6 +75,12 @@ public class RxOrderAccessScope {
             }
             return RxOrderSpecification.salesUser(userId);
         }
+
+        // A dealer account without a linked dealer has no scope: refuse it, never fall through to "every dealer".
+        if (SecurityUtils.hasRole(RoleCode.DEALER.name()) || SecurityUtils.hasRole(RoleCode.BRANCH.name())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
         return null; // CS, Accountant, Director: every dealer
     }
 

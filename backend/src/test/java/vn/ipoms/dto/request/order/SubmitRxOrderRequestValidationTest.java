@@ -125,6 +125,8 @@ class SubmitRxOrderRequestValidationTest {
             assertValid();
         } else {
             assertInvalidFields("note");
+            Assertions.assertThat(validator.validate(request).iterator().next().getMessage())
+                    .isEqualTo("Exceeds the maximum length of 500 characters.");
         }
     }
 

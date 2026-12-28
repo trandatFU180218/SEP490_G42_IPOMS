@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.ipoms.util.AppConstants;
 
 @Getter
 @Setter
@@ -15,7 +16,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class RecallRequestDto {
 
-    @NotBlank
-    @Size(max = 255)
+    @NotBlank(message = "The reason field is required.")
+    @Size(max = 255, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String reason;
 }

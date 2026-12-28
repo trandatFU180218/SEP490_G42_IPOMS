@@ -54,13 +54,14 @@ public class RxOrderListQueryBuilder {
                 .and(accessScope.listScope(filter, userId));
     }
 
-    /** Maps FE sort names to entity paths, adds id as tie-breaker and caps the page size. */
+    /** Maps FE sort names to entity paths, adds the tie-breakers and caps the page size. */
     public Pageable toPageable(Pageable pageable) {
         return PageRequest.of(pageable.getPageNumber(),
                 Math.min(pageable.getPageSize(), AppConstants.MAX_PAGE_SIZE),
                 toSort(pageable.getSort()));
     }
 
+    /** Orders with equal sort values follow the order code, descending (GBR-CM-24); id keeps paging stable. */
     public Sort toSort(Sort sort) {
         List<Sort.Order> orders = new ArrayList<>();
         for (Sort.Order order : sort) {
@@ -70,7 +71,12 @@ public class RxOrderListQueryBuilder {
             }
             orders.add(order.withProperty(property));
         }
+
+        if (sort.getOrderFor("orderCode") == null) {
+            orders.add(Sort.Order.desc("orderCode"));
+        }
         orders.add(Sort.Order.desc("id"));
+
         return Sort.by(orders);
     }
 }
