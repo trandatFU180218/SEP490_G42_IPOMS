@@ -144,7 +144,10 @@ public class RxOrderDetailMapper {
                                         request.getRequestedBy().getId(),
                                         request.getRequestedBy().getUsername()),
                         request.getDecidedBy() == null
-                                ? null : namesByUserId.get(request.getDecidedBy().getId())))
+                                ? null
+                                : namesByUserId.getOrDefault(
+                                        request.getDecidedBy().getId(),
+                                        request.getDecidedBy().getUsername())))
                 .toList();
     }
 

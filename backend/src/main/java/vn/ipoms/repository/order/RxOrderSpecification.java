@@ -35,10 +35,7 @@ public final class RxOrderSpecification {
             return null;
         }
 
-        String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT)
-                .replace("!", "!!")
-                .replace("%", "!%")
-                .replace("_", "!_") + "%";
+        String pattern = containsPattern(keyword);
 
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("orderCode")), pattern, '!'),
@@ -51,10 +48,20 @@ public final class RxOrderSpecification {
         if (!StringUtils.hasText(keyword)) {
             return null;
         }
-        String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+
+        String pattern = containsPattern(keyword);
+
         return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("orderCode")), pattern),
-                cb.like(cb.lower(root.get("customerName")), pattern));
+                cb.like(cb.lower(root.get("orderCode")), pattern, '!'),
+                cb.like(cb.lower(root.get("customerName")), pattern, '!'));
+    }
+
+    /** "Contains" pattern with '!' as the escape character, so % and _ in the keyword are plain characters. */
+    private static String containsPattern(String keyword) {
+        return "%" + keyword.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_") + "%";
     }
 
     public static Specification<RxOrder> statusIn(List<OrderStatusCode> codes) {

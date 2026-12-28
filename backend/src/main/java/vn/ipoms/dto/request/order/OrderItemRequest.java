@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.Setter;
 import vn.ipoms.entity.enums.FrameType;
 import vn.ipoms.entity.enums.TintType;
+import vn.ipoms.util.AppConstants;
 
 /**
  * One prescription line entered on the form: one lens, one set of options and services, and
@@ -46,7 +47,7 @@ public class OrderItemRequest {
 
     private TintType tintType;
 
-    @Size(max = 50)
+    @Size(max = 50, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String tintColor;
 
     /** Percent, 0..100. */
@@ -55,12 +56,12 @@ public class OrderItemRequest {
     private Integer tintDensity;
 
     /** Mirror coating colour; required when serviceIds has the mirror coating service. */
-    @Size(max = 50)
+    @Size(max = 50, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String mirrorColor;
 
     private FrameType frameType;
 
-    @Size(max = 50)
+    @Size(max = 50, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String frameShape;
 
     @Digits(integer = 3, fraction = 1)
@@ -88,7 +89,7 @@ public class OrderItemRequest {
     @Digits(integer = 3, fraction = 1)
     private BigDecimal zTilt;
 
-    @Size(max = 255)
+    @Size(max = 255, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String note;
 
     @AssertTrue(message = "Each eye can be entered only once per line.")
