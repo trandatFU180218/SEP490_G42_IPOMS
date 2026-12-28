@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import vn.ipoms.entity.enums.DiscountInput;
 import vn.ipoms.entity.enums.EyeSide;
 
 /** UC-DE-01 flows 5.2 and 11.1: a request that breaks one of these rules never reaches the service. */
@@ -125,6 +126,49 @@ class SubmitRxOrderRequestValidationTest {
         } else {
             assertInvalidFields("note");
         }
+    }
+
+    @Test
+    @DisplayName("N17 [Abnormal]: PD không chia hết cho 0.5 bị từ chối")
+    void pdMustBeAHalfStep() {
+        right.setPdFar(new BigDecimal("31.3"));
+
+        assertInvalidFields(RIGHT_EYE + "pdStepValid");
+    }
+
+    @Test
+    @DisplayName("N18 [Abnormal]: Có hướng đáy mà thiếu prism bị từ chối")
+    void aBaseNeedsPrism() {
+        right.setPrismBaseIn(new BigDecimal("1.00"));
+
+        assertInvalidFields(RIGHT_EYE + "prismEntered");
+    }
+
+    @Test
+    @DisplayName("N19 [Abnormal]: Hai hướng đáy ngược nhau bị từ chối")
+    void opposingBasesAreRefused() {
+        right.setPrism(new BigDecimal("1.00"));
+        right.setPrismBaseIn(new BigDecimal("1.00"));
+        right.setPrismBaseOut(new BigDecimal("1.00"));
+
+        assertInvalidFields(RIGHT_EYE + "opposingPrismBaseValid");
+    }
+
+    @Test
+    @DisplayName("N20 [Abnormal]: Một mắt nhập hai lần trong cùng dòng bị từ chối")
+    void theSameEyeTwiceIsRefused() {
+        left.setSide(EyeSide.R);
+
+        assertInvalidFields("items[0].eyeSideUnique");
+    }
+
+    @Test
+    @DisplayName("N21 [Abnormal]: Chọn nhập số tiền mà gửi % chiết khấu bị từ chối")
+    void amountInputDoesNotTakeAPercent() {
+        request.setDiscountInput(DiscountInput.AMOUNT);
+        request.setDiscountPct(new BigDecimal("10"));
+
+        assertInvalidFields("discountInputValid");
     }
 
     private void assertValid() {

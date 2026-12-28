@@ -8,6 +8,8 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import vn.ipoms.dto.request.order.OrderEyeRequest;
@@ -24,10 +26,12 @@ import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.LensProductStatus;
 import vn.ipoms.entity.enums.PairType;
 import vn.ipoms.entity.enums.PriceUnit;
+import vn.ipoms.entity.enums.TintType;
 import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
+import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
 import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
@@ -39,6 +43,9 @@ class RxOrderPricingCalculatorTest {
     private static final long LENS_ID = 7L;
     private static final long PAIR_SERVICE_ID = 11L;
     private static final long PIECE_SERVICE_ID = 12L;
+    private static final long TINT_SERVICE_ID = 14L;
+    private static final long MIRROR_SERVICE_ID = 15L;
+    private static final long ORDER_SERVICE_ID = 16L;
     private static final String OVER_LIMIT_NOTE = "Quá giới hạn sản xuất, đề nghị xưởng xem xét để phản hồi";
 
     private final LensProductRepository lensProductRepository = Mockito.mock(LensProductRepository.class);
@@ -67,7 +74,12 @@ class RxOrderPricingCalculatorTest {
                 .thenReturn(Optional.of(lens));
         Mockito.when(conversionRepository.countCurrentByLensId(LENS_ID)).thenReturn(1L);
 
-        List<AdditionalService> selectable = List.of(
+        AdditionalService solidTint = service(TINT_SERVICE_ID, "010003", 80_000, PriceUnit.PAIR);
+        solidTint.setTintType(TintType.SOLID);
+        AdditionalService mirror = service(MIRROR_SERVICE_ID, "010004", 120_000, PriceUnit.PAIR);
+        mirror.setMirrorCoating(true);
+        List<AdditionalService> selectable = List.of(solidTint, mirror,
+                service(ORDER_SERVICE_ID, "010005", 30_000, PriceUnit.ORDER),
                 service(PAIR_SERVICE_ID, "010001", 100_000, PriceUnit.PAIR),
                 service(PIECE_SERVICE_ID, "010002", 50_000, PriceUnit.PIECE));
         Mockito.when(serviceRepository.findSelectableForLens(ArgumentMatchers.any(), ArgumentMatchers.any(),
@@ -242,6 +254,133 @@ class RxOrderPricingCalculatorTest {
         assertMoney(order.getTotalAmount(), 666_667);
     }
 
+    @Test
+    @DisplayName("D11 [Abnormal]: Tint SOLID mà thiếu độ đậm bị từ chối")
+    void solidTintNeedsADensity() {
+        SubmitRxOrderRequest request = pairRequest();
+        request.getItems().get(0).setTintType(TintType.SOLID);
+        request.getItems().get(0).setTintColor("Brown");
+
+        assertInvalidField(request, "items[0].tintDensity");
+    }
+
+    @Test
+    @DisplayName("N9 [Abnormal]: Dịch vụ tint SOLID mà thiếu màu bị từ chối")
+    void solidTintServiceNeedsAColor() {
+        SubmitRxOrderRequest request = serviceRequest(TINT_SERVICE_ID);
+        request.getItems().get(0).setTintType(TintType.SOLID);
+        request.getItems().get(0).setTintDensity(50);
+
+        assertInvalidField(request, "items[0].tintColor");
+    }
+
+    @Test
+    @DisplayName("N10 [Abnormal]: Loại tint không khớp dịch vụ tint đã chọn bị từ chối")
+    void tintTypeMustMatchTheTintService() {
+        assertInvalidField(serviceRequest(TINT_SERVICE_ID), "items[0].tintType");
+    }
+
+    @Test
+    @DisplayName("D10 [Abnormal]: Tráng gương mà thiếu màu bị từ chối")
+    void mirrorCoatingNeedsAColor() {
+        assertRefused(serviceRequest(MIRROR_SERVICE_ID), ErrorCode.MIRROR_COLOR_REQUIRED);
+    }
+
+    @Test
+    @DisplayName("N11 [Normal]: Tráng gương có màu: lưu màu và tính tiền dịch vụ")
+    void mirrorColorIsKeptOnTheItem() {
+        SubmitRxOrderRequest request = serviceRequest(MIRROR_SERVICE_ID);
+        request.getItems().get(0).setMirrorColor("Blue");
+
+        calculate(request);
+
+        Assertions.assertThat(order.getItems()).hasSize(1);
+        Assertions.assertThat(order.getItems().get(0).getMirrorColor()).isEqualTo("Blue");
+        assertMoney(order.getRetailTotal(), 1_120_000);
+        assertMoney(order.getTotalAmount(), 1_120_000);
+    }
+
+    @Test
+    @DisplayName("D12 [Normal]: Dịch vụ cấp đơn được cộng một lần vào tổng giá")
+    void orderLevelServiceIsAddedOnce() {
+        SubmitRxOrderRequest request = pairRequest();
+        request.setOrderServiceIds(List.of(ORDER_SERVICE_ID));
+
+        calculate(request);
+
+        Assertions.assertThat(order.getOrderServices()).hasSize(1);
+        assertMoney(order.getRetailTotal(), 1_030_000);
+        assertMoney(order.getTotalAmount(), 1_030_000);
+    }
+
+    @Test
+    @DisplayName("N12 [Abnormal]: Dịch vụ tính theo cặp mà gửi ở cấp đơn bị từ chối")
+    void lineServiceAtOrderLevelIsRefused() {
+        SubmitRxOrderRequest request = pairRequest();
+        request.setOrderServiceIds(List.of(PAIR_SERVICE_ID));
+
+        assertRefused(request, ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("N13 [Abnormal]: Dịch vụ cấp đơn mà gửi ở dòng bị từ chối")
+    void orderServiceOnALineIsRefused() {
+        assertInvalidField(serviceRequest(ORDER_SERVICE_ID), "items[0].serviceIds");
+    }
+
+    @Test
+    @DisplayName("D9 [Abnormal]: Hai dòng dùng hai tròng khác nhau bị từ chối")
+    void linesWithDifferentLensesAreRefused() {
+        OrderItemRequest first = pairRequest().getItems().get(0);
+        OrderItemRequest second = pairRequest().getItems().get(0);
+        second.setLensProductId(LENS_ID + 1);
+        SubmitRxOrderRequest request = new SubmitRxOrderRequest();
+        request.setItems(List.of(first, second));
+
+        assertRefused(request, ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("D13 [Boundary]: Số tiền sau chiết khấu lớn hơn tổng giá lẻ 1 đ bị từ chối")
+    void netAmountAboveTheRetailTotalIsRefused() {
+        order.setDiscountInput(DiscountInput.AMOUNT);
+        SubmitRxOrderRequest request = pairRequest();
+        request.setTotalAmount(money(1_000_001));
+
+        assertRefused(request, ErrorCode.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("N14 [Normal]: L = 2, R = 1 tách thành 1 PAIR và 1 SINGLE của mắt trái")
+    void extraLeftLensMakesASingleItem() {
+        calculate(request(eye(EyeSide.R, 1, "-1.00", "0"), eye(EyeSide.L, 2, "-1.00", "0")));
+
+        Assertions.assertThat(order.getItems()).extracting(OrderItem::getPairType)
+                .containsExactly(PairType.PAIR, PairType.SINGLE);
+        Assertions.assertThat(order.getItems().get(1).getEyes()).singleElement()
+                .satisfies(eye -> Assertions.assertThat(eye.getSide()).isEqualTo(EyeSide.L));
+        assertMoney(order.getRetailTotal(), 1_600_000);
+    }
+
+    @ParameterizedTest(name = "{0}: SPH {1}, CYL {2}")
+    @CsvSource({
+            "N15 CYL vượt mức thấp nhất, -1.00, -4.25",
+            "N16 SPH + CYL vượt tổng,    -6.00, -2.25"
+    })
+    @DisplayName("N15, N16 [Boundary]: Vượt giới hạn một bước 0.25 thì đánh dấu đơn và thêm phí 015027")
+    void oneStepBeyondTheLimitMarksTheOrder(String label, String sph, String cyl) {
+        SubmitRxOrderRequest request = request(eye(EyeSide.R, 1, sph, cyl), eye(EyeSide.L, 1, "-1.00", "0"));
+        request.setOverLimitConfirmed(true);
+
+        calculate(request);
+
+        Assertions.assertThat(order.isOverLimitFlag()).isTrue();
+        Assertions.assertThat(order.getNote()).isEqualTo(OVER_LIMIT_NOTE);
+        Assertions.assertThat(order.getItems().get(0).getEyes()).filteredOn(eye -> eye.isOverLimit())
+                .singleElement().satisfies(eye -> Assertions.assertThat(eye.getSide()).isEqualTo(EyeSide.R));
+        assertMoney(order.getRetailTotal(), 1_275_000);
+    }
+
     private void calculate(SubmitRxOrderRequest request) {
         calculator.calculateTotal(order, request, warnings, null);
     }
@@ -249,6 +388,15 @@ class RxOrderPricingCalculatorTest {
     private void assertRefused(SubmitRxOrderRequest request, ErrorCode expected) {
         Assertions.assertThatThrownBy(() -> calculate(request)).isInstanceOfSatisfying(AppException.class,
                 error -> Assertions.assertThat(error.getErrorCode()).isEqualTo(expected));
+    }
+
+    /** Refused with VALIDATION_FAILED on exactly this field. */
+    private void assertInvalidField(SubmitRxOrderRequest request, String field) {
+        Assertions.assertThatThrownBy(() -> calculate(request)).isInstanceOfSatisfying(AppException.class, error -> {
+            Assertions.assertThat(error.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_FAILED);
+            Assertions.assertThat(error.getFieldErrors()).extracting(ErrorResponse.FieldViolation::field)
+                    .containsExactly(field);
+        });
     }
 
     private static void assertMoney(BigDecimal actual, long expected) {
@@ -262,6 +410,12 @@ class RxOrderPricingCalculatorTest {
 
     private static SubmitRxOrderRequest pairRequest() {
         return request(eye(EyeSide.R, 1, "-1.00", "0"), eye(EyeSide.L, 1, "-1.00", "0"));
+    }
+
+    private static SubmitRxOrderRequest serviceRequest(long serviceId) {
+        SubmitRxOrderRequest request = pairRequest();
+        request.getItems().get(0).setServiceIds(List.of(serviceId));
+        return request;
     }
 
     private static SubmitRxOrderRequest request(OrderEyeRequest... eyes) {
