@@ -385,6 +385,18 @@ class PaymentRequestServiceImplTest {
 
     @Test
     void previewUsesDeliveryTimeEvenWhenDueDatesHaveOppositeOrder() {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_ACCOUNTANT"));
+        var accountant = UserPrincipal.builder().id(1L).authorities(authorities).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(accountant, null, authorities));
+        try {
+            previewAllocatesByDeliveryTime();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void previewAllocatesByDeliveryTime() {
         Dealer dealer = Dealer.builder().id(7L).creditLimit(amount(2_000)).build();
         PaymentRequest payment = PaymentRequest.builder().id(31L).dealer(dealer)
                 .status(PaymentRequestStatus.EVIDENCE_SUBMITTED).createdBy(2L).version(1).build();

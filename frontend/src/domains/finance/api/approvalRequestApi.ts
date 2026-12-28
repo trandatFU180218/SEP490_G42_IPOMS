@@ -1,9 +1,10 @@
 import { apiClient, http } from '@/services/apiClient'
+import type { PageParams, PageResponse } from '@/types/api/common'
 import { toApprovalRequest, type ApprovalRequestDto } from '../mappers/approvalRequestMapper'
 import { toCreditRequest, toCreditRequestPage, type CreditRequestDto } from '../mappers/creditRequestMapper'
 import type {
   ApprovalRequestFilter, ApprovalRequestPageResponse, ApprovalRequestResponse, ApproveCreditRequest, ApproveRequest, CreateDiscountRequest, CreateCreditLimitRequest,
-  CreditRequestFilter, CreditRequestPageResponse, CreditRequestResponse, DiscountRequestResponse, RejectRequest,
+  CreditRequestFilter, CreditRequestPageResponse, CreditRequestResponse, DealerDiscountRequestItem, DiscountRequestResponse, RejectRequest,
 } from '@/types/finance'
 
 /**
@@ -38,6 +39,10 @@ export const approvalRequestApi = {
     }>('/approval-requests', { params: filter })
     return { ...page, content: page.content.map(toApprovalRequest) }
   },
+  // GET /api/v1/sales/approval-requests | KHỚP BE | UC-SL-02 tab Requests, GBR-SL-33
+  /** Discount requests (dealer discount, new dealer terms, order discount) of a dealer assigned to the Sales, newest first. */
+  getDealerDiscountRequests: (dealerId: number, params: PageParams) =>
+    http.get<PageResponse<DealerDiscountRequestItem>>('/sales/approval-requests', { params: { dealerId, ...params } }),
   // GET /api/v1/approval-requests/{id} | KHỚP BE | UC-DR-07
   getDiscountRequest: async (id: number) =>
     toApprovalRequest(await http.get<DiscountRequestResponse | ApprovalRequestDto>(`/approval-requests/${id}`)),

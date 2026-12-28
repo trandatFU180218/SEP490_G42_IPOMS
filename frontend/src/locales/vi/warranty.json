@@ -515,6 +515,8 @@
     "created": "Đã tạo đơn bảo hành {{code}}, chờ Lab Leader thiết lập sản xuất.",
     "createdOnHold": "Đã tạo đơn bảo hành {{code}}, đơn đang chờ duyệt.",
     "linkedOrder": "Đơn bảo hành: {{code}}",
+    "linkedOrderReturned": "Đơn đã bị trả về. Xem lý do và rút đơn ở màn đơn hàng.",
+    "openOrder": "Mở đơn",
     "declineTitle": "Ghi nhận đại lý từ chối",
     "declineDescription": "Đại lý không đồng ý giá làm lại: yêu cầu {{code}} sẽ đóng. Đơn gốc, ticket và kết quả QC được giữ nguyên.",
     "declineReason": "Lý do",

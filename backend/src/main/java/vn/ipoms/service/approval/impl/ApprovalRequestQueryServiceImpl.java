@@ -1,5 +1,6 @@
 package vn.ipoms.service.approval.impl;
 
+import jakarta.persistence.criteria.JoinType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,9 +31,13 @@ public class ApprovalRequestQueryServiceImpl implements ApprovalRequestQueryServ
             Long dealerId, Pageable pageable) {
         dealerService.requireAssignedDealer(dealerId);
 
+        // DEALER_DISCOUNT / NEW_DEALER_TERMS point at the dealer; ORDER_DISCOUNT only at the order, hence the left joins.
         Specification<ApprovalRequest> discountRequests = (root, query, cb) -> cb.and(
-                cb.equal(root.get("dealer").get("id"), dealerId),
+                cb.or(
+                        cb.equal(root.join("dealer", JoinType.LEFT).get("id"), dealerId),
+                        cb.equal(root.join("rxOrder", JoinType.LEFT).get("dealer").get("id"), dealerId)),
                 root.get("requestType").in(
+                        ApprovalRequestType.DEALER_DISCOUNT,
                         ApprovalRequestType.NEW_DEALER_TERMS,
                         ApprovalRequestType.ORDER_DISCOUNT));
 

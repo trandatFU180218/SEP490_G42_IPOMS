@@ -18,13 +18,10 @@ import java.time.LocalDateTime;
 public class RecallRequestResponse {
 
     private Long id;
-    private Long orderId;
     private RecallRequestStatus status;
     private String reason;
-    private Long requestedById;
     private String requestedByName;
     private LocalDateTime requestedAt;
-    private Long decidedById;
     private String decidedByName;
     private String decisionNote;
     private LocalDateTime decidedAt;
@@ -41,13 +38,10 @@ public class RecallRequestResponse {
         if (request == null) return null;
         return RecallRequestResponse.builder()
                 .id(request.getId())
-                .orderId(request.getRxOrder() != null ? request.getRxOrder().getId() : null)
                 .status(request.getStatus())
                 .reason(request.getReason())
-                .requestedById(request.getRequestedBy() != null ? request.getRequestedBy().getId() : null)
                 .requestedAt(request.getRequestedAt())
                 .requestedByName(requestedByName)
-                .decidedById(request.getDecidedBy() != null ? request.getDecidedBy().getId() : null)
                 .decidedAt(request.getDecidedAt())
                 .decidedByName(decidedByName)
                 .decisionNote(request.getDecisionNote())

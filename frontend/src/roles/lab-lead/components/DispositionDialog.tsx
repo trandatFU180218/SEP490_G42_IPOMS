@@ -10,6 +10,7 @@ import { BlankSelect } from '@/domains/production/components/BlankSelect'
 import { sortStages } from '@/domains/production/constants/orderStages'
 import { JOB_NUMBER_MAX_LENGTH } from '@/domains/production/utils/setupValidation'
 import { useBlankSuggestions, useProductionStages } from '@/domains/production/hooks/useOrderSetup'
+import { useJobDetail } from '@/domains/production/hooks/useJobs'
 import { DefectReportSummary } from '@/domains/quality/components/DefectReportSummary'
 import {
   DISPOSITION_REASON_MAX_LENGTH,
@@ -18,6 +19,7 @@ import {
   allowedDispositions,
   dispositionDescriptionKey,
   dispositionLabelKey,
+  remakeNeedsNewJobNumber,
   sameLensBlockKey,
 } from '@/domains/quality/constants/disposition'
 import { useDecideDefect } from '@/domains/quality/hooks/useDefectReport'
@@ -66,7 +68,15 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
   // The first suggested blank is pre-selected (develop 2c472b6) until the Lab Leader picks another one.
   const [pickedBlankId, setBlankId] = useState<number | null | undefined>(undefined)
   const blankId = pickedBlankId === undefined ? blankSuggestions?.[0]?.id ?? null : pickedBlankId
-  const [jobNumber, setJobNumber] = useState(report.jobNumber)
+  // Old number by default (GBR-LL-26); empty when the other eye still runs on the old JOB, which keeps that number.
+  const lenses = useJobDetail(report.jobId).data?.lenses
+  const needsNewJobNumber = remakeNeedsNewJobNumber(lenses, remakeEye) === true
+  const [typedJobNumber, setJobNumber] = useState<string | null>(null)
+  const jobNumber = typedJobNumber ?? (needsNewJobNumber ? '' : report.jobNumber)
+  const chooseRemakeEye = (eye: DefectEye) => {
+    setRemakeEye(eye)
+    setJobNumber(null)
+  }
   const [reason, setReason] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
@@ -155,11 +165,11 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
       {isSingleEyeReport && <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">{t('disposition.remakeEye')}</legend>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="radio" name="remake-eye" checked={remakeEye === report.eye} disabled={mutation.isPending} onChange={() => setRemakeEye(report.eye)} />
+          <input type="radio" name="remake-eye" checked={remakeEye === report.eye} disabled={mutation.isPending} onChange={() => chooseRemakeEye(report.eye)} />
           {t('disposition.remakeEyeSingle', { eye: t(`defect.eyes.${report.eye}`) })}
         </label>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="radio" name="remake-eye" checked={remakeEye === 'BOTH'} disabled={mutation.isPending} onChange={() => setRemakeEye('BOTH')} />
+          <input type="radio" name="remake-eye" checked={remakeEye === 'BOTH'} disabled={mutation.isPending} onChange={() => chooseRemakeEye('BOTH')} />
           {t('disposition.remakeEyeBoth')}
         </label>
         <p className="text-xs text-muted-foreground">{t('disposition.remakeEyeHint')}</p>
@@ -172,8 +182,8 @@ function DecisionForm({ report, onClose, onDecided }: { report: DefectReportDeta
         <Label className="text-sm font-medium">{t('disposition.jobNumber')}<span aria-hidden="true" className="ml-1 text-destructive">*</span></Label>
         <Input maxLength={JOB_NUMBER_MAX_LENGTH} autoComplete="off" className="tabular-nums" />
         <p className="text-xs text-muted-foreground">
-          {remakeEye !== 'BOTH' && report.failLevel === 'FAIL_1'
-            ? t('disposition.remakeQc1JobHint', { job: report.jobNumber })
+          {needsNewJobNumber
+            ? t('disposition.remakeNewJobHint', { job: report.jobNumber })
             : t('disposition.jobNumberHint', { job: report.jobNumber })}
         </p>
         {show('jobNumber') && <FieldError>{show('jobNumber')}</FieldError>}

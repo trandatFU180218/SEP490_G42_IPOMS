@@ -62,7 +62,7 @@ export const catalogApi = {
   /** Every declared lookup value (brand, lens type, design, index, coating…), also values no product uses yet; UC-SA-11, UC-DR-09. */
   getAttributes: () => http.get<CatalogAttributes>('/catalog/attributes'),
 
-  // GET /api/v1/lens-products | KHỚP BE (LensProductResponse có lwCode) | UC-DE-01, GBR-CM-14
+  // GET /api/v1/lens-products | KHỚP BE (LensProductResponse có lwCode, unavailableReasons) | UC-DE-01, GBR-CM-14, GBR-SA-01
   /** ACTIVE lenses of the order form, whole list, cached and filtered on the client (LensProductController#getLensProducts). */
   getLensProducts: () => http.get<LensProductResponse[]>(LENS_PRODUCTS),
   // GET /api/v1/lens-products?page= | KHỚP BE (lensDesignId / lensMaterialId / lensColorId → designId / materialId / colorId; BE THIẾU FIELD: giá trị chiết suất) | UC-SA-11, UC-DR-09

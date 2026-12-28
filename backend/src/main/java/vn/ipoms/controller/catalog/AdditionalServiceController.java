@@ -1,5 +1,7 @@
 package vn.ipoms.controller.catalog;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import vn.ipoms.service.catalog.AdditionalServiceService;
 import vn.ipoms.util.AppConstants;
 
 /** Any signed-in user. The order form sends lensProductId each time the user picks a lens. */
+@Tag(name = "Additional Services", description = "Additional services offered on lens orders. Served under `/additional-services` and `/catalog/additional-services`.")
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/additional-services", AppConstants.API_V1 + "/catalog/additional-services"})
 @RequiredArgsConstructor
@@ -32,6 +35,8 @@ public class AdditionalServiceController {
 
     private final AdditionalServiceService additionalServiceService;
 
+    @Operation(summary = "List additional services",
+            description = "Pass `lensProductId` to get the services for the selected lens. Inactive services are excluded unless `includeInactive=true`.")
     @GetMapping
     public ApiResponse<List<AdditionalServiceResponse>> getAdditionalServices(
             @RequestParam(required = false) Long lensProductId,
@@ -39,6 +44,7 @@ public class AdditionalServiceController {
         return ApiResponse.ok(additionalServiceService.getAdditionalServices(lensProductId, includeInactive));
     }
 
+    @Operation(summary = "Create an additional service")
     @PostMapping
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<AdditionalServiceResponse> create(
@@ -46,6 +52,7 @@ public class AdditionalServiceController {
         return ApiResponse.ok(additionalServiceService.create(request));
     }
 
+    @Operation(summary = "Update an additional service")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<AdditionalServiceResponse> update(
@@ -53,6 +60,8 @@ public class AdditionalServiceController {
         return ApiResponse.ok(additionalServiceService.update(id, request));
     }
 
+    @Operation(summary = "Deactivate an additional service",
+            description = "`version` is required for optimistic locking; `reason` is optional (max 500 characters).")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('CATALOG_MANAGE')")
     public ApiResponse<Void> deactivate(

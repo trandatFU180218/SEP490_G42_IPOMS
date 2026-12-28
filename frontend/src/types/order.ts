@@ -541,6 +541,8 @@ export interface LensCatalogItem {
   polarxName: string | null
   unitPricePair: number
   unitPriceSingle: number
+  /** GBR-SA-01: no blank in the current conversion table (server reason NO_BLANK); shown, but cannot be submitted. */
+  notAvailable?: boolean
 }
 
 /**

@@ -1,5 +1,7 @@
 package vn.ipoms.controller.order;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+@Tag(name = "Lab Order Queues", description = "Order queues for the lab and for packing")
 @RestController
 @RequestMapping(AppConstants.API_V1)
 @RequiredArgsConstructor
@@ -26,6 +29,8 @@ public class LabOrderController {
 
     private final LabOrderService labOrderService;
 
+    @Operation(summary = "List lab orders (paged)",
+            description = "`statusCodes` is a comma-separated list of order status codes.")
     @GetMapping("/lab-orders")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'DIRECTOR')")
     public ApiResponse<Page<LabOrderSummaryResponse>> getLabOrders(
@@ -39,6 +44,7 @@ public class LabOrderController {
         return ApiResponse.ok(labOrderService.getLabOrders(keyword, statuses, onHold, pageable));
     }
 
+    @Operation(summary = "List orders in the packing queue (paged)")
     @GetMapping("/packing-orders")
     @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'DIRECTOR')")
     public ApiResponse<Page<PackingOrderResponse>> getPackingOrders(

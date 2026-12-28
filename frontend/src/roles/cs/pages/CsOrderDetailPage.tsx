@@ -4,13 +4,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { generatePath, useNavigate } from 'react-router'
 import { isFreeWarrantyOrder } from '@/constants/orderCode'
-import { DISPATCH_STATUSES, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
+import { DISPATCH_STATUSES, RECALL_ALLOWED_STATUSES, canCsWithdrawReturned } from '@/constants/orderRules'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
 import { notify } from '@/services/feedbackStore'
 import type { OrderDeliveryResponse, RxOrderResponse } from '@/types/order'
 import { DeliveryResultDialog, DispatchDialog } from '@/domains/delivery/components/DeliveryDialogs'
 import { CsOrderDialog, type CsDialog } from '@/domains/order/components/CsOrderDialogs'
+import { WithdrawOrderDialog } from '@/domains/order/components/WithdrawOrderDialog'
 import { OrderDetailPage } from '@/domains/order/pages/OrderDetailPage'
 import { useCreateWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTickets'
 
@@ -18,7 +19,8 @@ import { useCreateWarrantyTicket } from '@/domains/warranty/hooks/useWarrantyTic
  * CS / Lab order detail (UC-CS-10): the shared order detail without prices, with the action allowed by the status:
  * Pending → Received / Return (UC-CS-01); recall request waiting → approve / decline (UC-CS-02); Received with
  * Cannot produce or Waiting blank → Reject (UC-CS-12); Ready to delivery / pairs not sent → On delivering (UC-CS-08);
- * delivery without result → Record result (UC-CS-03); Success delivery → create / view the warranty ticket (UC-CS-04/05).
+ * delivery without result → Record result (UC-CS-03); Success delivery → create / view the warranty ticket (UC-CS-04/05);
+ * a returned "-BH" warranty order → Withdraw, with the return reason above (UC-CS-14 step 8.1).
  */
 export function CsOrderDetailPage() {
   return (
@@ -35,6 +37,7 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
   const errorMessage = useApiErrorMessage()
   const [dialog, setDialog] = useState<CsDialog | null>(null)
   const [dispatching, setDispatching] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
   const createTicket = useCreateWarrantyTicket()
   const pending = order.recallRequests?.find(request => request.status === 'PENDING')
   const canSend = DISPATCH_STATUSES.includes(order.status) && (order.itemProgress ?? []).some(item => item.readyToSend)
@@ -53,6 +56,11 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
         {t('cs.actions.declineRecall')}
       </Button>
     </>
+  ) : canCsWithdrawReturned(order) ? (
+    // Director rejected the discount, the Accountant the credit, or CS accepted a recall: the request stays Chargeable.
+    <Button variant="danger" onPress={() => setWithdrawing(true)}>
+      {t('withdraw.action')}
+    </Button>
   ) : order.status === 'PENDING' ? (
     <>
       {/* A free "-BH" order cannot be returned (file 00 §5, 03/12/2026). */}
@@ -107,6 +115,7 @@ function CsOrderActions({ order }: { order: RxOrderResponse }) {
       {actions}
       {dialog && <CsOrderDialog order={order} dialog={dialog} onClose={() => setDialog(null)} />}
       {dispatching && <DispatchDialog order={order} onClose={() => setDispatching(false)} />}
+      <WithdrawOrderDialog order={order} open={withdrawing} onClose={() => setWithdrawing(false)} />
     </>
   )
 }

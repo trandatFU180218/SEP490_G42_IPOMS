@@ -172,6 +172,7 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse startJob(Long id, Long userId) {
+        requireEmployeeOf(userId);
         workerStationService.startJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
@@ -181,6 +182,7 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse completeJob(Long id, Long userId) {
+        requireEmployeeOf(userId);
         workerStationService.completeJob(id, userId);
         ProductionJob updated = productionJobRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
@@ -190,8 +192,8 @@ public class JobOperationServiceImpl implements JobOperationService {
     @Override
     @Transactional
     public JobResponse qcPass(Long id, Long userId, Map<String, Object> body) {
-        Long employeeId = resolveEmployeeId(userId);
-        ProductionJob updated = qcInspectionService.passJobQc(id, employeeId, body);
+        Employee inspector = requireEmployeeOf(userId);
+        ProductionJob updated = qcInspectionService.passJobQc(id, inspector.getId(), body);
         return mapToJobResponse(updated);
     }
 
@@ -225,10 +227,10 @@ public class JobOperationServiceImpl implements JobOperationService {
         return responses;
     }
 
-    private Long resolveEmployeeId(Long userId) {
-        Employee employee = employeeRepository.findByUserId(userId)
-                .orElseGet(() -> employeeRepository.findById(userId).orElse(null));
-        return employee != null ? employee.getId() : 1L;
+    /** The employee linked to the signed-in account; an account without one may not record factory work. */
+    private Employee requireEmployeeOf(Long userId) {
+        return employeeRepository.findByUserId(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
     }
 
     private JobResponse mapToJobResponse(ProductionJob job) {

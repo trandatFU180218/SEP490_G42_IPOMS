@@ -24,7 +24,6 @@ import vn.ipoms.entity.catalog.Blank;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.catalog.TechnicalLimit;
 import vn.ipoms.entity.common.Attachment;
-import vn.ipoms.entity.enums.DispositionDecision;
 import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -182,16 +181,9 @@ public class LabOrderServiceImpl implements LabOrderService {
                     }
                     return true;
                 })
-                .filter(o -> {
-                    if (searchPattern != null) {
-                        boolean matchCode = o.getOrderCode() != null
-                                && o.getOrderCode().toLowerCase().contains(searchPattern);
-                        boolean matchCust = o.getCustomerName() != null
-                                && o.getCustomerName().toLowerCase().contains(searchPattern);
-                        return matchCode || matchCust;
-                    }
-                    return true;
-                })
+                // By order code only: the Lab Leader does not see the end customer (GBR-CM-05, decision 25/12).
+                .filter(o -> searchPattern == null
+                        || (o.getOrderCode() != null && o.getOrderCode().toLowerCase().contains(searchPattern)))
                 .map(this::mapToLabSummary)
                 .sorted((a, b) -> {
                     if (cancelSort != null) {
@@ -451,7 +443,6 @@ public class LabOrderServiceImpl implements LabOrderService {
                                 : (o.getCloseReason() != null ? o.getCloseReason() : ""))
                         .cancelledBy(cancelledBy)
                         .cancelledAt(cancelHist.getChangedAt())
-                        .restorable(isCancellationRestorable(o.getId()))
                         .build();
             }
         }
@@ -460,7 +451,6 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .id(o.getId())
                 .orderCode(o.getOrderCode())
                 .status(statusCode)
-                .customerName(o.getCustomerName() != null ? o.getCustomerName() : "")
                 .isUrgent(o.isUrgent())
                 .dueDate(dueDate)
                 .itemCount(itemCount)
@@ -590,7 +580,6 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .map(r -> ProductionSetupResponse.RecallInfoDto.builder()
                         .status(r.getStatus().name())
                         .reason(r.getReason())
-                        .requestedBy(resolveUserDisplayName(r.getRequestedBy(), "Dealer"))
                         .requestedAt(r.getRequestedAt())
                         .build())
                 .orElse(null);
@@ -599,10 +588,8 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .orderId(o.getId())
                 .orderCode(o.getOrderCode())
                 .status(summary.getStatus())
-                .customerName(o.getCustomerName())
                 .dueDate(summary.getDueDate())
                 .note(o.getNote())
-                .contactAddress(o.getContactAddress())
                 .photos(photos)
                 .expectedBlankDate(summary.getExpectedBlankDate())
                 .waitingBlankNote(summary.getWaitingBlankNote())
@@ -987,111 +974,6 @@ public class LabOrderServiceImpl implements LabOrderService {
 
     @Override
     @Transactional
-    public LabOrderSummaryResponse restoreOrder(Long orderId, Long userId) {
-        RxOrder o = rxOrderRepository.findByIdAndDeletedFalse(orderId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
-
-        String currentCode = o.getOrderStatus() != null ? o.getOrderStatus().getCode() : "";
-        if (!"CANCELLED".equalsIgnoreCase(currentCode)) {
-            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
-        }
-        if (!isCancellationRestorable(orderId)) {
-            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
-        }
-        WarrantyRequest claim = o.getWarrantyRequest();
-        if (claim != null) {
-            // Not when the request already has another live "-BH" order or is closed.
-            boolean otherLiveOrder = rxOrderRepository.findByWarrantyRequestIdForUpdate(claim.getId()).stream()
-                    .anyMatch(other -> !other.getId().equals(orderId)
-                            && !OrderStatusCode.CANCELLED.getId().equals(other.getOrderStatus().getId()));
-            if (otherLiveOrder
-                    || claim.getProcessingStatus() == WarrantyProcessingStatus.CLOSED
-                    || claim.getProcessingStatus() == WarrantyProcessingStatus.REJECTED) {
-                throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
-            }
-        }
-
-        List<OrderStatusHistory> histories = orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(orderId);
-        OrderStatusHistory cancelHist = (histories != null) ? histories.stream()
-                .sorted(Comparator
-                        .comparing(OrderStatusHistory::getChangedAt, Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(OrderStatusHistory::getId, Comparator.nullsLast(Comparator.reverseOrder())))
-                .filter(h -> h.getToStatus() != null && "CANCELLED".equalsIgnoreCase(h.getToStatus().getCode()))
-                .findFirst()
-                .orElse(null) : null;
-
-        if (cancelHist == null || cancelHist.getFromStatus() == null || cancelHist.getFromStatus().getCode() == null) {
-            throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
-        }
-
-        String prevCode = cancelHist.getFromStatus().getCode().toUpperCase();
-        OrderStatusCode targetStatus;
-        if ("IN_PROCESS".equals(prevCode) || "READY_FOR_PRODUCTION".equals(prevCode)) {
-            targetStatus = OrderStatusCode.READY_FOR_PRODUCTION;
-        } else if ("WAITING_BLANK".equals(prevCode)) {
-            targetStatus = OrderStatusCode.WAITING_BLANK;
-        } else {
-            targetStatus = OrderStatusCode.RECEIVED;
-        }
-
-        if (targetStatus == OrderStatusCode.READY_FOR_PRODUCTION) {
-            List<OrderItem> items = orderItemRepository.findByRxOrderIdOrderByLineNoAsc(orderId);
-            for (OrderItem item : items) {
-                List<ProductionJob> itemJobs = productionJobRepository
-                        .findByOrderItemIdOrderByAttemptNoAsc(item.getId());
-                if (!itemJobs.isEmpty()) {
-                    ProductionJob latestJob = itemJobs.get(itemJobs.size() - 1);
-                    if (productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue(latestJob.getJobNo())) {
-                        throw new AppException(ErrorCode.JOB_NUMBER_IN_USE,
-                                "JOB " + latestJob.getJobNo() + " is already open.");
-                    }
-                    latestJob.setJobActive(true);
-                    latestJob.setStatus(ProductionJobStatus.ACTIVE);
-                    productionJobRepository.save(latestJob);
-
-                    List<JobLens> lenses = jobLensRepository.findByProductionJobId(latestJob.getId());
-                    for (JobLens lens : lenses) {
-                        lens.setLensStatus(LensStatus.IN_PRODUCTION);
-                        jobLensRepository.save(lens);
-                    }
-
-                    List<StageExecution> execs = stageExecutionRepository
-                            .findByProductionJobIdOrderBySeqAsc(latestJob.getId());
-                    for (StageExecution exec : execs) {
-                        exec.setStatus(StageExecutionStatus.NOT_STARTED);
-                        exec.setWorker(null);
-                        exec.setCoatingBatch(null);
-                        exec.setStartedAt(null);
-                        exec.setCompletedAt(null);
-                        exec.setNgQty(0);
-                        exec.setStopReason(null);
-                        exec.setFlagged(false);
-                        stageExecutionRepository.save(exec);
-                    }
-                }
-            }
-        }
-
-        o.setCloseReason(null);
-        rxOrderRepository.save(o);
-
-        orderStateMachineService.transition(orderId, targetStatus, "Restored order", userId);
-        if (claim != null && targetStatus == OrderStatusCode.READY_FOR_PRODUCTION) {
-            markClaimInProduction(claim.getId(), userId);
-        }
-        return getLabOrderSummary(orderId);
-    }
-
-    private boolean isCancellationRestorable(Long orderId) {
-        List<CannotProduceReport> cpReports = cannotProduceReportRepository.findByRxOrderId(orderId);
-        if (cpReports != null && !cpReports.isEmpty()) {
-            return false;
-        }
-        return !labDispositionRepository.existsByOrderIdAndDecision(orderId, DispositionDecision.CANCELLED);
-    }
-
-    @Override
-    @Transactional
     public PackingOrderResponse readyToDelivery(Long orderId, Long userId) {
         RxOrder o = orderQueryService.getOrderDetail(orderId);
         if (o.getOrderStatus() == null
@@ -1196,14 +1078,16 @@ public class LabOrderServiceImpl implements LabOrderService {
                 .orElse(null);
     }
 
+    /**
+     * The blanks the current conversion table maps to the lens (GBR-SA-01, GBR-LL-08); empty when it maps none,
+     * so release refuses every blank and the Lab Leader records Waiting Blank or Cannot produce instead.
+     */
     private List<Blank> resolveSuggestedBlanks(Long lensId) {
-        if (lensId != null) {
-            List<Blank> compatible = blankRepository.findCompatibleBlanks(lensId);
-            if (compatible != null && !compatible.isEmpty()) {
-                return compatible;
-            }
+        if (lensId == null) {
+            return List.of();
         }
-        return blankRepository.findAll();
+
+        return blankRepository.findCompatibleBlanks(lensId);
     }
 
     private int resolveDiaMax() {

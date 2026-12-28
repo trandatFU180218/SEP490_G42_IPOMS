@@ -1,5 +1,8 @@
 package vn.ipoms.controller.auth;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,6 +32,7 @@ import vn.ipoms.util.AppConstants;
 import java.time.Duration;
 
 /** Public endpoints: /api/v1/auth/** is permitted in SecurityConfig. */
+@Tag(name = "Authentication", description = "Sign in, session refresh, sign out and the current user's own profile")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/auth")
 @RequiredArgsConstructor
@@ -41,22 +45,33 @@ public class AuthController {
     @Value("${app.auth.refresh-cookie-secure:true}")
     private boolean secureRefreshCookie;
 
+    @Operation(summary = "Log in with username and password",
+            description = "Returns the access token and sets the HttpOnly `refresh_token` cookie.")
+    @SecurityRequirements
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         return sessionResponse(authService.login(request));
     }
 
+    @Operation(summary = "Refresh the session",
+            description = "Issues a new access token from the `refresh_token` cookie and sets a new cookie. Takes no body.")
+    @SecurityRequirements
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthResponse>> refresh(
             @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         return sessionResponse(authService.refresh(refreshToken));
     }
 
+    @Operation(summary = "Log in with a PIN",
+            description = "Returns an access token. Does not set a refresh cookie.")
+    @SecurityRequirements
     @PostMapping("/pin-login")
     public ApiResponse<AuthResponse> loginWithPin(@Valid @RequestBody PinLoginRequest request) {
         return ApiResponse.ok(authService.loginWithPin(request));
     }
 
+    @Operation(summary = "Change own password",
+            description = "Clears the `refresh_token` cookie on success.")
     @PostMapping("/change-password")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
@@ -64,12 +79,14 @@ public class AuthController {
         return clearRefreshCookie();
     }
 
+    @Operation(summary = "Get own profile")
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<PersonalProfileResponse> getPersonalProfile() {
         return ApiResponse.ok(authService.getPersonalProfile());
     }
 
+    @Operation(summary = "Update own profile")
     @PatchMapping("/profile")
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<PersonalProfileResponse> updatePersonalProfile(
@@ -77,6 +94,8 @@ public class AuthController {
         return ApiResponse.ok(authService.updatePersonalProfile(request));
     }
 
+    @Operation(summary = "Log out",
+            description = "Ends the current session and clears the `refresh_token` cookie.")
     @PostMapping("/logout")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> logout() {

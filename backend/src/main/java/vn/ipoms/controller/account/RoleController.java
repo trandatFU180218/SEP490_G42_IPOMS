@@ -1,5 +1,7 @@
 package vn.ipoms.controller.account;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,6 +26,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Roles", description = "Role management")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/roles")
 @RequiredArgsConstructor
@@ -33,22 +36,27 @@ public class RoleController {
 
     private final RoleService roleService;
 
+    @Operation(summary = "List roles")
     @GetMapping
     public ApiResponse<List<RoleResponse>> getRoles() {
         return ApiResponse.ok(roleService.getRoles());
     }
 
+    @Operation(summary = "Create a role")
     @PostMapping
     public ApiResponse<RoleResponse> createRole(@Valid @RequestBody CreateRoleRequest request) {
         return ApiResponse.ok(roleService.createRole(request));
     }
 
+    @Operation(summary = "Update a role")
     @PutMapping("/{id}")
     public ApiResponse<RoleResponse> updateRole(@PathVariable Long id,
                                                  @Valid @RequestBody UpdateRoleRequest request) {
         return ApiResponse.ok(roleService.updateRole(id, request));
     }
 
+    @Operation(summary = "Deactivate a role",
+            description = "`version` is required for optimistic locking; `reason` is optional (max 500 characters).")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteRole(@PathVariable Long id,
                                         @RequestParam @NotNull Integer version,

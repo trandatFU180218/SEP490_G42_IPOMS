@@ -1,5 +1,7 @@
 package vn.ipoms.controller.warranty;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -49,6 +51,7 @@ import vn.ipoms.util.AppConstants;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+@Tag(name = "Warranty", description = "Warranty tickets and warranty requests (claims). Most routes are also served under the `/api/v1/warranties` prefix, and several have legacy aliases.")
 @RestController
 @RequestMapping({AppConstants.API_V1 + "/warranties", AppConstants.API_V1})
 @RequiredArgsConstructor
@@ -57,6 +60,7 @@ public class WarrantyController {
     private final WarrantyTicketService warrantyTicketService;
     private final WarrantyRequestService warrantyRequestService;
 
+    @Operation(summary = "Search warranty tickets (paged)")
     @GetMapping({"/tickets", "/warranty-tickets"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<Page<WarrantyTicketRowResponse>> searchTickets(
@@ -68,6 +72,7 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyTicketService.searchTickets(filter, pageable));
     }
 
+    @Operation(summary = "Create a warranty ticket for an order (by path)")
     @PostMapping("/rx-orders/{orderId}/warranty-tickets")
     @PreAuthorize("hasRole('CS')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -75,6 +80,7 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyTicketService.createManualWarrantyTicket(orderId));
     }
 
+    @Operation(summary = "Create a warranty ticket (order ID in body)")
     @PostMapping({"/tickets", "/warranty-tickets"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyTicketResponse> createTicket(
@@ -83,18 +89,21 @@ public class WarrantyController {
                 warrantyTicketService.createManualWarrantyTicket(request.getRxOrderId()));
     }
 
+    @Operation(summary = "Get warranty ticket by ID")
     @GetMapping({"/tickets/{id}", "/warranty-tickets/{id}"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyTicketDetailResponse> getTicket(@PathVariable Long id) {
         return ApiResponse.ok(warrantyTicketService.getTicketDetail(id));
     }
 
+    @Operation(summary = "Get the warranty ticket of an order")
     @GetMapping("/rx-orders/{orderId}/warranty-tickets")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyTicketDetailResponse> getTicketByOrder(@PathVariable Long orderId) {
         return ApiResponse.ok(warrantyTicketService.getTicketDetailByOrderId(orderId));
     }
 
+    @Operation(summary = "Delete a warranty ticket")
     @DeleteMapping("/warranty-tickets/{id}")
     @PreAuthorize("hasRole('CS')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -104,6 +113,7 @@ public class WarrantyController {
         warrantyTicketService.deleteTicket(id, request.reason());
     }
 
+    @Operation(summary = "Search warranty requests (paged)")
     @GetMapping({"/requests", "/warranty-requests"})
     public ApiResponse<Page<WarrantyRequestResponse>> searchClaims(
             @Valid WarrantyRequestFilter filter,
@@ -114,6 +124,8 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.searchRequests(filter, pageable));
     }
 
+    @Operation(summary = "Submit a warranty request",
+            description = "Multipart: JSON part `request` and file part `files`.")
     @PostMapping(
             value = {"/requests", "/warranty-requests"},
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -124,6 +136,8 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.submitClaim(request, files));
     }
 
+    @Operation(summary = "Update a warranty request",
+            description = "Multipart: JSON part `request` and optional file part `files`.")
     @PutMapping(
             value = "/warranty-requests/{id}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -136,6 +150,7 @@ public class WarrantyController {
                 id, request, files == null ? List.of() : files));
     }
 
+    @Operation(summary = "Decline a chargeable warranty")
     @PostMapping("/warranty-requests/{id}/decline-chargeable")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> declineChargeableWarranty(
@@ -144,6 +159,7 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.declineChargeableWarranty(id, request));
     }
 
+    @Operation(summary = "Create the warranty order for a request")
     @PostMapping("/warranty-requests/{id}/warranty-order")
     @PreAuthorize("hasRole('CS')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -153,6 +169,7 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.createWarrantyOrder(id, request));
     }
 
+    @Operation(summary = "Mark the old lens as sent back")
     @PostMapping("/warranty-requests/{id}/old-lens/sent-back")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> markOldLensSentBack(
@@ -162,6 +179,7 @@ public class WarrantyController {
                 id, request == null ? null : request.version()));
     }
 
+    @Operation(summary = "Mark the old lens as received")
     @PostMapping("/warranty-requests/{id}/old-lens/received")
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> markOldLensReceived(
@@ -171,6 +189,7 @@ public class WarrantyController {
                 id, request == null ? null : request.version()));
     }
 
+    @Operation(summary = "Request the physical lens for inspection")
     @PostMapping("/warranty-requests/{id}/request-physical-lens")
     @PreAuthorize("hasRole('QC')")
     public ApiResponse<WarrantyRequestResponse> requestPhysicalLens(
@@ -179,12 +198,14 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.requestPhysicalLens(id, request.getReason()));
     }
 
+    @Operation(summary = "Accept a warranty request (CS)")
     @PostMapping({"/requests/{id}/cs-accept", "/warranty-requests/{id}/accept"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csAcceptClaim(@PathVariable Long id) {
         return ApiResponse.ok(warrantyRequestService.acceptClaim(id));
     }
 
+    @Operation(summary = "Reject a warranty request (CS)")
     @PostMapping({"/requests/{id}/cs-reject", "/warranty-requests/{id}/reject"})
     @PreAuthorize("hasRole('CS')")
     public ApiResponse<WarrantyRequestResponse> csRejectClaim(
@@ -193,6 +214,7 @@ public class WarrantyController {
         return ApiResponse.ok(warrantyRequestService.rejectClaim(id, request.getRejectReason()));
     }
 
+    @Operation(summary = "Record the QC verification of a warranty request")
     @PostMapping({"/requests/{id}/qc-inspect",
             "/warranty-requests/{id}/qc-verification",
             "/warranty-requests/{id}/qc-verify"})
@@ -208,18 +230,22 @@ public class WarrantyController {
      * no live one; the JOB, blank and stages are set on that order's Lab Setup. No body. Calling it again
      * returns the order already made.
      */
+    @Operation(summary = "Create the free warranty order",
+            description = "UC-LL-12. Creates the free `-BH` order for an `APPROVED_FREE` request that has no live one. No body. Calling it again returns the order already made.")
     @PostMapping("/warranty-requests/{id}/release")
     @PreAuthorize("hasRole('LAB_LEADER')")
     public ApiResponse<WarrantyRequestResponse> releaseFreeWarrantyOrder(@PathVariable Long id) {
         return ApiResponse.ok(warrantyRequestService.createFreeWarrantyOrder(id));
     }
 
+    @Operation(summary = "Cancel own warranty request")
     @PostMapping({"/requests/{id}/cancel", "/warranty-requests/{id}/cancel"})
     @PreAuthorize("hasAnyRole('SALES', 'DEALER', 'BRANCH')")
     public ApiResponse<WarrantyRequestResponse> cancelRequest(@PathVariable Long id) {
         return ApiResponse.ok(warrantyRequestService.cancelOwnRequest(id));
     }
 
+    @Operation(summary = "Get an evidence file of a warranty request")
     @GetMapping("/warranty-requests/{requestId}/media/{attachmentId}")
     public ResponseEntity<Resource> getEvidence(
             @PathVariable Long requestId, @PathVariable Long attachmentId) {
@@ -232,6 +258,7 @@ public class WarrantyController {
                 .body(file.content());
     }
 
+    @Operation(summary = "Get warranty request by ID")
     @GetMapping({"/requests/{id}", "/warranty-requests/{id}"})
     public ApiResponse<WarrantyRequestResponse> getRequestDetail(@PathVariable Long id) {
         return ApiResponse.ok(warrantyRequestService.viewRequest(id));

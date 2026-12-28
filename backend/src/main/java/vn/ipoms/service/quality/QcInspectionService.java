@@ -28,13 +28,14 @@ public interface QcInspectionService {
 
     /**
      * Pass all lenses of a JOB at current QC gate (UC-QC-01 / POST /jobs/{id}/qc-pass).
+     * {@code inspectorEmployeeId} is an employee id, already resolved from the signed-in account.
      */
-    ProductionJob passJobQc(Long jobId, Long qcEmployeeId);
+    ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId);
 
     /**
      * Pass all lenses of a JOB at current QC gate with inspection readings (UC-QC-01).
      */
-    ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body);
+    ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId, java.util.Map<String, Object> body);
 
     /**
      * Record a FAIL inspection and automatically create DefectReport (UC-QC-02).

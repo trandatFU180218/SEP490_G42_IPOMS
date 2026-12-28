@@ -12,7 +12,8 @@ export interface DealerResponse {
   name: string
   /** Shown early when missing; submitting an order requires it (MSG-CM-05). */
   taxCode: string | null
-  /** Discount the order form proposes for a Sales order (dealer.default_discount_pct). */
+  /** Discount the order form proposes for a Sales order (dealer.default_discount_pct). Null for Dealer and Branch accounts
+   * (GBR-CM-08): GET /dealers/me and their own GET /dealers/{id} do not send it. */
   defaultDiscountPct: number | null
   /** Sales in charge (current ACTIVE assignment, BE 5266d7f): code sent with a dealer's own order, name in the header. */
   salesEmployeeCode?: string | null
@@ -25,8 +26,9 @@ export interface DealerResponse {
   status?: DealerAccountStatus
   salesEmployeeId?: number | null
   salesName?: string | null
-  /** Debt figures (file 00 §6, GBR-AC-04…07): computed by the server at read time, integer VND. */
-  creditLimit?: number
+  /** Debt figures (file 00 §6, GBR-AC-04…07): computed by the server at read time, integer VND.
+   * creditLimit / paymentTermDays: not sent to a Branch account (GBR-DE-04). */
+  creditLimit?: number | null
   paymentTermDays?: number | null
   currentDebt?: number
   openOrders?: number

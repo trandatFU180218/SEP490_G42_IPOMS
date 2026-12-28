@@ -52,8 +52,6 @@ public interface LabOrderService {
 
     LabOrderSummaryResponse cancelOrder(Long orderId, Map<String, Object> body, Long userId);
 
-    LabOrderSummaryResponse restoreOrder(Long orderId, Long userId);
-
     PackingOrderResponse readyToDelivery(Long orderId, Long userId);
 
     List<ReasonCategory> getReasonCategories();

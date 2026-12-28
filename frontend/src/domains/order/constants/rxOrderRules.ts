@@ -45,6 +45,15 @@ export function resolveLens(lenses: LensCatalogItem[], input: LensChoice): { cho
   return { choice, lens: found.length === 1 ? found[0] : undefined }
 }
 
+/**
+ * GBR-SA-01: tròng thành phẩm không có phôi trong bảng quy đổi hiện hành vẫn hiện trên form với nhãn "Mặt hàng này không
+ * kinh doanh" và không gửi được. Cùng luật với server kiểm tra khi gửi đơn (NO_BLANK của GET /lens-products).
+ */
+export const lensNotAvailable = (lens: Pick<LensCatalogItem, 'notAvailable'> | undefined) => !!lens?.notAvailable
+/** True khi có dòng tròng không có sẵn: chặn gửi đơn cho đến khi chọn tròng khác. */
+export const anyLensNotAvailable = (lenses: LensCatalogItem[], items: readonly { choice: LensChoice }[]) =>
+  items.some(item => lensNotAvailable(resolveLens(lenses, item.choice).lens))
+
 /** Lựa chọn các tầng ứng đúng với tròng này (dùng khi mở lại đơn nháp). */
 export const choiceOf = (lens: LensCatalogItem): LensChoice => Object.fromEntries(LENS_LEVELS.map(level => [level, valueOf(lens, level)]))
 

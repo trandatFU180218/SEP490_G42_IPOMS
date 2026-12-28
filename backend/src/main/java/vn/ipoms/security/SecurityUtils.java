@@ -24,23 +24,7 @@ public final class SecurityUtils {
     }
 
     public static Optional<Long> getCurrentUserId() {
-        Optional<Long> authId = getCurrentUser().map(UserPrincipal::getId);
-        if (authId.isPresent()) {
-            return authId;
-        }
-        // Dev / Bypass fallback: check X-User-Id request header or default to 1L
-        try {
-            org.springframework.web.context.request.RequestAttributes attribs = org.springframework.web.context.request.RequestContextHolder
-                    .getRequestAttributes();
-            if (attribs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttribs) {
-                String headerVal = servletAttribs.getRequest().getHeader("X-User-Id");
-                if (headerVal != null && !headerVal.isBlank()) {
-                    return Optional.of(Long.parseLong(headerVal.trim()));
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return Optional.of(1L);
+        return getCurrentUser().map(UserPrincipal::getId);
     }
 
     public static Optional<String> getCurrentUsername() {

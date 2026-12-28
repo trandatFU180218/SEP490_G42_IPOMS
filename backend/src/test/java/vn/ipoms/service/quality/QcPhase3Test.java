@@ -363,10 +363,21 @@ class QcPhase3Test {
         var req = new DispositionRequest();
         req.setDecision("UNKNOWN_MODE");
         req.setReason("Lý do bất kỳ dài hơn 20 ký tự");
+        var authorities = java.util.List.of(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_LAB_LEADER"));
+        var labLeader = vn.ipoms.security.UserPrincipal.builder().id(80L).authorities(authorities).build();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        labLeader, null, authorities));
 
-        assertThatThrownBy(() -> controller.decideDisposition(999L, req))
-                .isInstanceOf(AppException.class)
-                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+        try {
+            assertThatThrownBy(() -> controller.decideDisposition(999L, req))
+                    .isInstanceOf(AppException.class)
+                    .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
+                            .isEqualTo(ErrorCode.VALIDATION_FAILED));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
     }
 
     @Test

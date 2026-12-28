@@ -1,5 +1,7 @@
 package vn.ipoms.controller.account;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,6 +19,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "System Parameters", description = "Configurable system parameters")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/system-parameters")
 @RequiredArgsConstructor
@@ -24,16 +27,19 @@ public class SystemParameterController {
 
     private final SystemParameterService systemParameterService;
 
+    @Operation(summary = "List system parameters")
     @GetMapping
     public ApiResponse<List<SystemParameterResponse>> getAllParameters() {
         return ApiResponse.ok(systemParameterService.getParameters());
     }
 
+    @Operation(summary = "Get a system parameter by key")
     @GetMapping("/{key}")
     public ApiResponse<SystemParameterResponse> getParameter(@PathVariable String key) {
         return ApiResponse.ok(systemParameterService.getParameter(key));
     }
 
+    @Operation(summary = "Update a system parameter")
     @PutMapping("/{key}")
     @PreAuthorize("hasAuthority('SYSTEM_PARAMETER_MANAGE')")
     public ApiResponse<SystemParameterResponse> updateParameter(

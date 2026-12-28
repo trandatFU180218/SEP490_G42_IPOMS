@@ -1,5 +1,7 @@
 package vn.ipoms.controller.production;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -26,6 +28,7 @@ import vn.ipoms.util.AppConstants;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Tag(name = "Coating Batches", description = "Grouping of stage executions into coating batches")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/coating-batches")
 @PreAuthorize("hasAnyRole('WORKER', 'LAB_LEADER', 'ADMIN')")
@@ -34,6 +37,7 @@ public class CoatingBatchController {
 
     private final CoatingBatchService coatingBatchService;
 
+    @Operation(summary = "Create a coating batch")
     @PostMapping
     public ApiResponse<CoatingBatchResponse> createBatch(@Valid @RequestBody CreateCoatingBatchRequest request) {
         CoatingBatch batch = coatingBatchService.createBatch(
@@ -44,6 +48,7 @@ public class CoatingBatchController {
         return ApiResponse.ok(CoatingBatchResponse.from(batch));
     }
 
+    @Operation(summary = "Add a stage execution to a batch")
     @PostMapping("/{batchId}/add-execution/{executionId}")
     public ApiResponse<StageExecutionResponse> addExecutionToBatch(
             @PathVariable Long batchId,
@@ -52,6 +57,8 @@ public class CoatingBatchController {
         return ApiResponse.ok(StageExecutionResponse.from(exec));
     }
 
+    @Operation(summary = "Complete a coating batch",
+            description = "The completing worker is taken from the signed-in user.")
     @PostMapping("/{batchId}/complete")
     public ApiResponse<CoatingBatchResponse> completeBatch(
             @PathVariable Long batchId) {
@@ -62,6 +69,7 @@ public class CoatingBatchController {
         return ApiResponse.ok(CoatingBatchResponse.from(batch));
     }
 
+    @Operation(summary = "List coating batches (paged)")
     @GetMapping
     public ApiResponse<Page<CoatingBatchResponse>> listBatches(Pageable pageable) {
         Page<CoatingBatchResponse> page = coatingBatchService.listBatches(pageable)
@@ -69,6 +77,7 @@ public class CoatingBatchController {
         return ApiResponse.ok(page);
     }
 
+    @Operation(summary = "List stage executions in a batch")
     @GetMapping("/{batchId}/executions")
     public ApiResponse<List<StageExecutionResponse>> getBatchExecutions(@PathVariable Long batchId) {
         List<StageExecutionResponse> list = coatingBatchService.getBatchExecutions(batchId).stream()

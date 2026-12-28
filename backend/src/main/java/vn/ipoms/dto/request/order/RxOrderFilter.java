@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
 import vn.ipoms.entity.enums.OrderStatusCode;
+import vn.ipoms.util.AppConstants;
 
 /**
  * Query params of GET /rx-orders (UC-DE-04, GBR-CM-24). All fields are optional and combined
@@ -21,7 +22,7 @@ import vn.ipoms.entity.enums.OrderStatusCode;
 public class RxOrderFilter {
 
     /** Order code or customer name, partial and case-insensitive. */
-    @Size(max = 100)
+    @Size(max = 100, message = AppConstants.MAX_LENGTH_MESSAGE)
     private String keyword;
 
     /** Status codes, e.g. statusCodes=PENDING,RECEIVED (Spring splits the comma list). */

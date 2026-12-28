@@ -1,6 +1,7 @@
 # MySQL with the full demo data (dev / demo only, never production).
 # On the first start of the volume it loads docs/db/ipoms-schema-full.sql then docs/db/ipoms-data-demo.sql
-# (4 dealers, 63 RX orders 08-11/2026, production, QC, delivery, warranty, payments: dashboards have data).
+# (orders, production, QC, delivery, warranty and payments of the 4 months before the demo date in the file header;
+# another demo date: python docs/db/tools/build_demo_data.py --demo-date YYYY-MM-DD).
 # Its own volume and port, so it does not touch the dev database of docker-compose.dev.yml.
 #   cd docker && docker compose -f docker-compose.demo.yml up -d
 #   reload the demo data: docker compose -f docker-compose.demo.yml down -v && docker compose -f docker-compose.demo.yml up -d

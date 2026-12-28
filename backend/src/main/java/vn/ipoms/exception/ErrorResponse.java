@@ -7,6 +7,7 @@ import lombok.Getter;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Getter
 @Builder
@@ -23,6 +24,12 @@ public class ErrorResponse {
     private final String message;
     private final String path;
     private final List<FieldViolation> errors;
+    /**
+     * Structured values of the error for the screen, e.g. the figures of a confirmation the user must answer
+     * (OVER_LIMIT_CONFIRMATION_REQUIRED, DISCOUNT_APPROVAL_REASON_REQUIRED, CREDIT_APPROVAL_CONFIRMATION_REQUIRED).
+     * Left out when empty; message stays the readable text.
+     */
+    private final Map<String, Object> details;
 
     public record FieldViolation(String field, String message) {
     }

@@ -6,7 +6,7 @@ import { ROUTES } from '@/constants/routes'
 import type { ApprovalRequestStatus } from '@/types/finance'
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format'
 import { ApprovalStatusBadge } from '@/domains/finance/components/FinanceStatusBadges'
-import { useCreditRequests, useDiscountRequests } from '@/domains/finance/hooks/useApprovalRequests'
+import { useCreditRequests, useDealerDiscountRequests } from '@/domains/finance/hooks/useApprovalRequests'
 
 interface Row {
   key: string
@@ -28,7 +28,7 @@ export function DealerRequestsTab({ dealerId }: { dealerId: number }) {
   const { t } = useTranslation('finance')
   const navigate = useNavigate()
   const credit = useCreditRequests({ dealerId, page: 0, size: 100 })
-  const discount = useDiscountRequests({ dealerId, page: 0, size: 100 })
+  const discount = useDealerDiscountRequests(dealerId, { page: 0, size: 100 })
   const rows: Row[] | undefined =
     credit.data && discount.data
       ? [

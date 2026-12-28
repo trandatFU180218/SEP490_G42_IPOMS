@@ -53,6 +53,8 @@ Email, mật khẩu tạm, quên mật khẩu (hiện trạng, rủi ro, việc 
 |---|---|---|
 | UC-DE-01 Create RX Order bước 12.2 | Không xác nhận đơn vượt hạn mức → lưu nháp phiên, hiện MSG-CM-35. Đã làm, đã thử trên mock | Test |
 | UC-DE-03 Recall Order (cùng UC-CS-02) | **Đã chốt 25/11: giữ Recall** theo SRS; BE và FE đã làm. File 00 và docs/business đã cập nhật | Test |
+| UC-DE-13 Lưu nháp đơn bị trả lại | Theo chốt 13/11, giữ `RETURNED`. FE lưu nội dung trong phiên tab; chỉ khi “Gửi lại” thành công mới lưu thay đổi của đơn lên BE | Test |
+| UC-DE-13 Rút đơn do chính chi nhánh nhập | Bảng trạng thái trong file 08 mô tả `RETURNED` → `CANCELLED` do người đặt rút đơn, kèm lý do, người và thời điểm. Mã FE/BE hiện chưa có thao tác này cho `BRANCH`. Nhóm xác nhận phạm vi; khi có luồng, dùng tài khoản chi nhánh tự tạo đơn, để CS trả về rồi thử rút bằng chính tài khoản đó | Nhóm + Test |
 | UC-DE-02, 05, 06, 07, 09, 10 | Đã nối (chi tiết đơn có lượt giao, tín dụng, chi nhánh, thanh toán) | Test |
 
 ## 5. CS

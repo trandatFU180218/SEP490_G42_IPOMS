@@ -35,8 +35,8 @@ class WithdrawOrderEndpointTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CS", "ACCOUNTANT", "DIRECTOR", "LAB_LEADER", "QC", "WORKER", "ADMIN"})
-    @DisplayName("UTC_ORD_006 [Abnormal]: Vai trò khác Dealer, Branch, Sales bị từ chối 403")
+    @ValueSource(strings = {"ACCOUNTANT", "DIRECTOR", "LAB_LEADER", "QC", "WORKER", "ADMIN"})
+    @DisplayName("UTC_ORD_006 [Abnormal]: Vai trò khác Dealer, Branch, Sales, CS bị từ chối 403 (CS: ReturnedWarrantyOrderTest)")
     void otherRolesAreForbidden(String role) throws Exception {
         mvc.perform(post("/api/v1/rx-orders/1/withdraw").with(user("u").roles(role))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"x\"}"))

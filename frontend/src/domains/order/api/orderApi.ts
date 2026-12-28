@@ -35,7 +35,7 @@ export const orderApi = {
     photos.forEach(file => form.append('photos', file))
     return toSubmitResult(await http.post<SubmitRxOrderResponseDto, FormData>(`${BASE}/submit`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
   },
-  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE | UC-DE-02, UC-LL-01
+  // GET /api/v1/rx-orders/{id}/photos/{photoId} | KHỚP BE (ADMIN → 403) | UC-DE-02, UC-LL-01
   /** File của một ảnh đơn (cùng role và phạm vi dữ liệu với chi tiết đơn), đọc kèm token dưới dạng Blob. */
   getPhoto: async (id: number, photoId: number): Promise<Blob> =>
     (await apiClient.get<Blob>(`${BASE}/${id}/photos/${photoId}`, { responseType: 'blob' })).data,

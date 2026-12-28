@@ -21,10 +21,8 @@ public class ProductionSetupResponse {
     private Long orderId;
     private String orderCode;
     private String status;
-    private String customerName;
     private LocalDate dueDate;
     private String note;
-    private String contactAddress;
     private List<OrderPhotoResponse> photos;
     private LocalDate expectedBlankDate;
     private String waitingBlankNote;
@@ -42,7 +40,6 @@ public class ProductionSetupResponse {
     public static class RecallInfoDto {
         private String status;
         private String reason;
-        private String requestedBy;
         private LocalDateTime requestedAt;
     }
 }

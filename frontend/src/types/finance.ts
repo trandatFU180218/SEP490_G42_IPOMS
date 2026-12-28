@@ -315,6 +315,16 @@ export interface ApprovalRequestFilter extends PageParams {
   toDate?: string
 }
 
+/** GET /sales/approval-requests row (backend ApprovalRequestListItemResponse): a discount request on the dealer's Requests tab. */
+export interface DealerDiscountRequestItem {
+  id: number
+  requestCode: string
+  type: ApprovalRequestType
+  requestedDiscount: number | null
+  status: ApprovalRequestStatus
+  requestedAt: string
+}
+
 /** GET /approval-requests: the page plus the pending count of every type (tiles of the Approval Request List). */
 export interface ApprovalRequestPageResponse {
   content: ApprovalRequestResponse[]

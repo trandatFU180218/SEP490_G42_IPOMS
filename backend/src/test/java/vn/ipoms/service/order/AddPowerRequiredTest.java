@@ -16,13 +16,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import vn.ipoms.dto.request.order.OrderEyeRequest;
@@ -52,12 +52,14 @@ import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.exception.ErrorResponse;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.catalog.AdditionalServiceRepository;
+import vn.ipoms.repository.catalog.LensBlankConversionRepository;
 import vn.ipoms.repository.catalog.LensProductRepository;
 import vn.ipoms.repository.dealer.BranchRepository;
 import vn.ipoms.repository.dealer.DealerRepository;
 import vn.ipoms.repository.dealer.SalesAssignmentRepository;
 import vn.ipoms.repository.order.RxOrderRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.order.impl.RxOrderServiceImpl;
 
 /**
@@ -79,15 +81,17 @@ class AddPowerRequiredTest {
     @Mock private SalesAssignmentRepository salesAssignmentRepository;
     @Mock private EmployeeRepository employeeRepository;
     @Mock private LensProductRepository lensProductRepository;
+    @Mock private LensBlankConversionRepository conversionRepository;
     @Mock private AdditionalServiceRepository additionalServiceRepository;
     @Mock private WarrantyRequestRepository warrantyRequestRepository;
-    @InjectMocks private RxOrderServiceImpl service;
+    private RxOrderServiceImpl service;
 
     private final Dealer dealer = Dealer.builder().id(DEALER_ID).taxCode("0100000000").status(DealerStatus.ACTIVE)
             .defaultDiscountPct(BigDecimal.ZERO).build();
 
     @BeforeEach
     void setUp() {
+        service = RxOrderServiceTestFactory.create(RxOrderServiceImpl.class, this);
         login("SALES");
         when(salesAssignmentRepository.existsByDealerIdAndSalesEmployeeUserIdAndEndAtIsNull(anyLong(), anyLong()))
                 .thenReturn(true);
@@ -168,6 +172,7 @@ class AddPowerRequiredTest {
                 .lensType(LensType.builder().id(1L).code(typeCode).build())
                 .refractiveIndex(RefractiveIndex.builder().id(1L).indexValue(new BigDecimal("1.56")).build()).build();
         when(lensProductRepository.findByIdAndStatus(LENS_ID, LensProductStatus.ACTIVE)).thenReturn(Optional.of(lens));
+        when(conversionRepository.countCurrentByLensId(LENS_ID)).thenReturn(1L);
         return lens;
     }
 
@@ -200,7 +205,9 @@ class AddPowerRequiredTest {
     }
 
     private static void login(String role) {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        var principal = UserPrincipal.builder().id(1L).username("user").authorities(authorities).build();
         SecurityContextHolder.getContext()
-                .setAuthentication(new TestingAuthenticationToken("user", null, "ROLE_" + role));
+                .setAuthentication(new UsernamePasswordAuthenticationToken(principal, null, authorities));
     }
 }

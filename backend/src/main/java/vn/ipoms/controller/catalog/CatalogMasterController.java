@@ -1,5 +1,7 @@
 package vn.ipoms.controller.catalog;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +21,7 @@ import vn.ipoms.util.AppConstants;
 import java.util.ArrayList;
 import java.util.List;
 
+@Tag(name = "Catalog Master Data", description = "Read-only lookup values for the catalog and order forms")
 @RestController
 @RequestMapping(AppConstants.API_V1)
 @RequiredArgsConstructor
@@ -28,6 +31,8 @@ public class CatalogMasterController {
     private final ReasonCategoryRepository reasonCategoryRepository;
     private final CatalogAttributeService catalogAttributeService;
 
+    @Operation(summary = "List production routes",
+            description = "Returns the two built-in routes (HC + AR, and Coat One without AR) with their stage IDs and matching coatings.")
     @GetMapping("/production-routes")
     public ApiResponse<List<ProductionRouteResponse>> getProductionRoutes() {
         List<Coating> allCoatings = coatingRepository.findAll();
@@ -66,11 +71,15 @@ public class CatalogMasterController {
     }
 
     /** Lookup values of the lens catalog for the product form and lookup filters (UC-SA-11 step 4 / 6.1, UC-DR-09). */
+    @Operation(summary = "Get lens catalog attributes",
+            description = "Lookup values for the lens product form and the catalog filters.")
     @GetMapping("/catalog/attributes")
     public ApiResponse<CatalogAttributesResponse> getAttributes() {
         return ApiResponse.ok(catalogAttributeService.getAttributes());
     }
 
+    @Operation(summary = "List reason categories",
+            description = "`group` may be omitted or set to `CANNOT_PRODUCE`; any other value returns an empty list.")
     @GetMapping("/catalog/reason-categories")
     public ApiResponse<List<ReasonCategoryResponse>> getReasonCategories(
             @RequestParam(required = false) String group) {

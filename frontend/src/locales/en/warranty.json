@@ -515,6 +515,8 @@
     "created": "Warranty order {{code}} created, waiting for the Lab Leader to set it up.",
     "createdOnHold": "Warranty order {{code}} created and on hold for approval.",
     "linkedOrder": "Warranty order: {{code}}",
+    "linkedOrderReturned": "The order was returned. See the reason and withdraw it on the order screen.",
+    "openOrder": "Open order",
     "declineTitle": "Record dealer declined",
     "declineDescription": "The dealer does not agree with the remake price: request {{code}} will be closed. The original order, ticket and QC findings are kept.",
     "declineReason": "Reason",

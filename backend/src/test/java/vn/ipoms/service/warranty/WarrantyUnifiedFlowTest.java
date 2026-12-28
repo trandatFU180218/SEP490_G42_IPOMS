@@ -19,7 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import vn.ipoms.dto.request.warranty.QcInspectClaimRequest;
@@ -35,6 +36,7 @@ import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.warranty.WarrantyRequestRepository;
+import vn.ipoms.security.UserPrincipal;
 import vn.ipoms.service.order.RxOrderService;
 import vn.ipoms.service.warranty.impl.WarrantyRequestServiceImpl;
 
@@ -55,8 +57,10 @@ class WarrantyUnifiedFlowTest {
 
     @BeforeEach
     void signInAsQc() {
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_QC"));
+        var principal = UserPrincipal.builder().id(1L).username("qc").authorities(authorities).build();
         SecurityContextHolder.getContext()
-                .setAuthentication(new TestingAuthenticationToken("qc", "n/a", "ROLE_QC"));
+                .setAuthentication(new UsernamePasswordAuthenticationToken(principal, "n/a", authorities));
     }
 
     @AfterEach

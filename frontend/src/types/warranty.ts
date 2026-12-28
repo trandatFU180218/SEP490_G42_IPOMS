@@ -184,7 +184,7 @@ export interface WarrantyRequestRow {
   /** Production approved by the Lab Leader (IN_PRODUCTION); the price is locked from then on. */
   release: WarrantyRelease | null
   /**
-   * Active (not Cancelled) "-BH" warranty order of the request, Free or Chargeable (file 00 §5, 03/12/2026). `status`:
+   * Newest "-BH" warranty order of the request, Free or Chargeable (file 00 §5, 03/12/2026), Cancelled included. `status`:
    * order status code (null from older BE builds).
    */
   warrantyOrder?: { id: number; orderCode: string; status?: string | null } | null

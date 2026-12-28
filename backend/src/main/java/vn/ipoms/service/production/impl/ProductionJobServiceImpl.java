@@ -73,7 +73,8 @@ public class ProductionJobServiceImpl implements ProductionJobService {
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Resolve selected coded blank or fallback compatible blank for this lens product
+        // The selected blank, or the first blank the conversion table maps to this lens (GBR-SA-01, GBR-LL-02).
+        // A lens without one is never given another blank of the catalog: the Lab Leader records Waiting Blank.
         Blank blank;
         if (blankId != null) {
             blank = blankRepository.findById(blankId)
@@ -81,8 +82,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
         } else {
             blank = blankRepository.findCompatibleBlanks(item.getLensProduct().getId()).stream()
                     .findFirst()
-                    .orElseGet(() -> blankRepository.findAll().stream().findFirst()
-                            .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "No blank found in catalog for this lens product")));
+                    .orElseThrow(() -> new AppException(ErrorCode.NO_SUGGESTED_BLANK));
         }
 
         // Create ProductionJob (ORIGINAL)

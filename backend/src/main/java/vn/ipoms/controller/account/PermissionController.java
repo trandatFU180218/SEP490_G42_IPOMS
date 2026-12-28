@@ -1,5 +1,7 @@
 package vn.ipoms.controller.account;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +14,7 @@ import vn.ipoms.util.AppConstants;
 
 import java.util.List;
 
+@Tag(name = "Permissions", description = "Permission catalog used when editing roles")
 @RestController
 @RequestMapping(AppConstants.API_V1 + "/permissions")
 @RequiredArgsConstructor
@@ -20,6 +23,7 @@ public class PermissionController {
 
     private final RoleService roleService;
 
+    @Operation(summary = "List all permissions")
     @GetMapping
     public ApiResponse<List<PermissionResponse>> getPermissions() {
         return ApiResponse.ok(roleService.getPermissions());
