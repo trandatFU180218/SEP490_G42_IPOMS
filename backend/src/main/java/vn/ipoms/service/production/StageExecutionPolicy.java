@@ -159,9 +159,14 @@ public final class StageExecutionPolicy {
 
     /** True when the eye scopes of two runs overlap (BOTH overlaps everything). */
     public static boolean eyesOverlap(StageExecution a, StageExecution b) {
-        String ea = eyeOf(a);
-        String eb = eyeOf(b);
-        return EYE_BOTH.equals(ea) || EYE_BOTH.equals(eb) || ea.equals(eb);
+        return eyesOverlap(eyeOf(a), eyeOf(b));
+    }
+
+    /** True when two eye scopes (R, L, BOTH) overlap. */
+    public static boolean eyesOverlap(String eyeA, String eyeB) {
+        String a = normalizeEye(eyeA, EYE_BOTH);
+        String b = normalizeEye(eyeB, EYE_BOTH);
+        return EYE_BOTH.equals(a) || EYE_BOTH.equals(b) || a.equals(b);
     }
 
     private static String eyeOf(StageExecution exec) {

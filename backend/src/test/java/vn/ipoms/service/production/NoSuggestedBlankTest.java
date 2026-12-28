@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import vn.ipoms.dto.request.production.ProductionSetupItemDraftRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
 import vn.ipoms.entity.account.User;
@@ -222,7 +223,8 @@ class NoSuggestedBlankTest {
                 .when(service).getLabOrderSummary(130L);
         LocalDate expected = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(3);
 
-        service.recordWaitingBlank(130L, Map.of("expectedDate", expected.toString(), "note", "Chưa có phôi"),
+        service.recordWaitingBlank(130L,
+                WaitingBlankRequest.builder().expectedDate(expected).note("Chưa có phôi").build(),
                 LAB_LEADER);
 
         assertThat(order.getExpectedBlankDate()).isEqualTo(expected);

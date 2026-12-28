@@ -2,6 +2,7 @@ package vn.ipoms.controller.quality;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -12,7 +13,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.quality.DispositionRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
@@ -20,11 +27,13 @@ import vn.ipoms.dto.response.quality.DefectReportDetailResponse;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
+import vn.ipoms.service.production.ProductionPageHelper;
 import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.service.quality.LabDispositionService;
 import vn.ipoms.util.AppConstants;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Tag(name = "Defect Reports", description = "Defect report lookup and Lab Leader disposition")
 @RestController
@@ -39,12 +48,13 @@ public class DefectReportOperationController {
     @GetMapping
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'QC', 'WORKER', 'ADMIN')")
     public ApiResponse<Page<DefectReportDetailResponse>> getDefectReports(
-            @RequestParam(required = false) String statusCodes,
+            @RequestParam(required = false) List<String> statusCodes,
             @RequestParam(required = false) String decision,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long jobId,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE) Pageable pageable) {
-        return ApiResponse.ok(defectReportService.getDefectReports(statusCodes, decision, keyword, jobId, pageable));
+        return ApiResponse.ok(defectReportService.getDefectReports(
+                statusCodes, decision, keyword, jobId, ProductionPageHelper.clamp(pageable)));
     }
 
     @Operation(summary = "Get defect report by ID")
@@ -69,12 +79,12 @@ public class DefectReportOperationController {
     }
 
     @Operation(summary = "Decide the disposition of a defect report",
-            description = "`decision`: `REMAKE` or `NEW_BLANK` creates a remake on the LensWare `jobNumber` the Lab Leader records (required, 400 when blank);`REWORK` or `SAME_LENS` sends the lens back to a stage; `REJECTED` or `CANCELLED` rejects it. Any other value is refused.")
+            description = "`decision`: `REMAKE` or `NEW_BLANK` creates a remake on the LensWare `jobNumber` the Lab Leader records (required, 400 when blank); `REWORK` or `SAME_LENS` sends the lens back to a stage; `REJECTED` or `CANCELLED` rejects it. Any other value is refused.")
     @PostMapping("/{id}/disposition")
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<DefectReportDetailResponse> decideDisposition(
             @PathVariable Long id,
-            @RequestBody DispositionRequest request) {
+            @Valid @RequestBody DispositionRequest request) {
         Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         String dec = request.getDecision();
         if ("NEW_BLANK".equalsIgnoreCase(dec) || "REMAKE".equalsIgnoreCase(dec)) {

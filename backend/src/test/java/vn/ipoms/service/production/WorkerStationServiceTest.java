@@ -457,7 +457,8 @@ class WorkerStationServiceTest {
         sampleExecution.setSeq(1);
         when(stageExecutionRepository.findByStageIdAndStatus(1L, StageExecutionStatus.NOT_STARTED))
                 .thenReturn(List.of(sampleExecution, closedRun));
-        when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L)).thenReturn(List.of(sampleExecution));
+        when(stageExecutionRepository.findWithDetailsByProductionJobIdInOrderBySeqAscIdAsc(any()))
+                .thenReturn(List.of(sampleExecution));
 
         assertThat(workerStationService.getStationQueue(1L)).containsExactly(sampleExecution);
     }

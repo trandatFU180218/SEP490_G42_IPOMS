@@ -16,7 +16,9 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
 import vn.ipoms.dto.request.order.RejectOrderRequest;
 import vn.ipoms.dto.request.order.SetOrderStagesRequest;
+import vn.ipoms.dto.request.production.CancelOrderRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
 import vn.ipoms.dto.response.order.OrderStatusHistoryResponse;
@@ -38,7 +40,6 @@ import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.util.AppConstants;
 
 import java.util.List;
-import java.util.Map;
 
 @Tag(name = "Lab Order Operations", description = "Lab-side actions on RX orders: setup, release, stages, status changes")
 @RestController
@@ -82,8 +83,8 @@ public class LabOrderOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> recordWaitingBlank(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(labOrderService.recordWaitingBlank(id, body, currentUserId()));
+            @Valid @RequestBody WaitingBlankRequest request) {
+        return ApiResponse.ok(labOrderService.recordWaitingBlank(id, request, currentUserId()));
     }
 
     @Operation(summary = "Cancel an order")
@@ -91,8 +92,8 @@ public class LabOrderOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> cancelOrder(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(labOrderService.cancelOrder(id, body, currentUserId()));
+            @Valid @RequestBody CancelOrderRequest request) {
+        return ApiResponse.ok(labOrderService.cancelOrder(id, request, currentUserId()));
     }
 
     @Operation(summary = "Mark an order as ready for delivery")

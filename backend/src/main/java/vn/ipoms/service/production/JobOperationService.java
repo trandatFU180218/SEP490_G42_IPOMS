@@ -4,20 +4,20 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import vn.ipoms.dto.request.production.BatchCompleteRequest;
 import vn.ipoms.dto.request.production.BatchStartRequest;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
 import vn.ipoms.dto.response.production.JobDetailResponse;
 import vn.ipoms.dto.response.production.JobResponse;
 
 import java.util.List;
-import java.util.Map;
 
 public interface JobOperationService {
 
     Page<JobResponse> getJobs(
             String code,
             String keyword,
-            String ids,
-            String statusCodes,
-            String displayStatuses,
+            List<Long> ids,
+            List<String> statusCodes,
+            List<String> displayStatuses,
             Long orderId,
             Pageable pageable);
 
@@ -27,7 +27,7 @@ public interface JobOperationService {
 
     JobResponse completeJob(Long id, Long userId);
 
-    JobResponse qcPass(Long id, Long userId, Map<String, Object> body);
+    JobResponse qcPass(Long id, Long userId, QcJobPassRequest request);
 
     List<JobResponse> batchStart(BatchStartRequest request, Long userId);
 

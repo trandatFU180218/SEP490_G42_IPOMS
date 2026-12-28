@@ -2,7 +2,9 @@ package vn.ipoms.service.production;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import vn.ipoms.dto.request.production.CancelOrderRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.PackingOrderResponse;
@@ -48,9 +50,16 @@ public interface LabOrderService {
 
     LabOrderSummaryResponse releaseToProduction(Long orderId, SaveProductionSetupRequest request, Long userId);
 
-    LabOrderSummaryResponse recordWaitingBlank(Long orderId, Map<String, Object> body, Long userId);
+    LabOrderSummaryResponse recordWaitingBlank(Long orderId, WaitingBlankRequest request, Long userId);
 
-    LabOrderSummaryResponse cancelOrder(Long orderId, Map<String, Object> body, Long userId);
+    LabOrderSummaryResponse cancelOrder(Long orderId, CancelOrderRequest request, Long userId);
+
+    /** Backward-compatible overload for callers in other modules (e.g. warranty) passing a raw map. */
+    default LabOrderSummaryResponse cancelOrder(Long orderId, Map<String, Object> body, Long userId) {
+        String reason = body != null && body.get("reason") != null ? body.get("reason").toString() : null;
+        String category = body != null && body.get("reasonCategory") != null ? body.get("reasonCategory").toString() : null;
+        return cancelOrder(orderId, CancelOrderRequest.builder().reason(reason).reasonCategory(category).build(), userId);
+    }
 
     PackingOrderResponse readyToDelivery(Long orderId, Long userId);
 

@@ -8,18 +8,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import vn.ipoms.controller.production.ProcessLogController;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.response.production.ProcessLogResponse;
 import vn.ipoms.entity.account.Employee;
-import vn.ipoms.entity.enums.EyeSide;
-import vn.ipoms.entity.enums.LensStatus;
 import vn.ipoms.entity.enums.StageExecutionStatus;
-import vn.ipoms.entity.order.OrderEye;
 import vn.ipoms.entity.order.OrderItem;
 import vn.ipoms.entity.order.RxOrder;
-import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.StageExecution;
@@ -27,10 +25,17 @@ import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
 import vn.ipoms.service.production.impl.ProcessLogServiceImpl;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -59,10 +64,6 @@ class ProcessLogPhase4Test {
         RxOrder order = RxOrder.builder().id(100L).orderCode("ORD-100").build();
         OrderItem item = OrderItem.builder().id(200L).rxOrder(order).build();
         job = ProductionJob.builder().id(300L).jobNo("JOB-300").orderItem(item).build();
-
-        JobLens lensR = JobLens.builder().id(401L).productionJob(job).orderEye(OrderEye.builder().side(EyeSide.R).build()).lensStatus(LensStatus.IN_PRODUCTION).build();
-        JobLens lensL = JobLens.builder().id(402L).productionJob(job).orderEye(OrderEye.builder().side(EyeSide.L).build()).lensStatus(LensStatus.IN_PRODUCTION).build();
-        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
 
         stage2 = ProductionStage.builder().id(2L).stageNo(2).name("Surface").build();
         worker = Employee.builder().id(50L).fullName("Worker Nguyen").build();
@@ -99,9 +100,12 @@ class ProcessLogPhase4Test {
     }
 
     @Test
-    @DisplayName("ProcessLog: calculates dynamic okQty and ngQty for finished and stopped executions")
+    @DisplayName("ProcessLog: calculates dynamic okQty and ngQty using batch lens counts")
     void testProcessLogQuantitiesAndFields() {
-        when(stageExecutionRepository.findAll()).thenReturn(List.of(execFinished, execStopped));
+        when(stageExecutionRepository.searchProcessLogs(eq(false), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(execStopped, execFinished)));
+        when(jobLensRepository.countByProductionJobIdIn(any()))
+                .thenReturn(Collections.singletonList(new Object[]{300L, 2L}));
 
         ApiResponse<Page<ProcessLogResponse>> res = processLogController.getProcessLogs(
                 null, null, null, null, null, PageRequest.of(0, 10));
@@ -110,7 +114,6 @@ class ProcessLogPhase4Test {
         List<ProcessLogResponse> content = res.getData().getContent();
         assertThat(content).hasSize(2);
 
-        // Sort is newest first -> execStopped (11:20) should come before execFinished (10:10)
         ProcessLogResponse first = content.get(0);
         assertThat(first.getId()).isEqualTo(2L);
         assertThat(first.getStatus()).isEqualTo("STOPPED");
@@ -129,43 +132,43 @@ class ProcessLogPhase4Test {
     }
 
     @Test
-    @DisplayName("ProcessLog: fastOnly filter returns only executions faster than half standard time")
+    @DisplayName("ProcessLog: fastOnly filter delegates to DB query")
     void testFastOnlyFilter() {
-        when(stageExecutionRepository.findAll()).thenReturn(List.of(execFinished, execStopped));
+        when(stageExecutionRepository.searchProcessLogs(eq(true), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(execFinished)));
+        when(jobLensRepository.countByProductionJobIdIn(any()))
+                .thenReturn(Collections.singletonList(new Object[]{300L, 2L}));
 
         ApiResponse<Page<ProcessLogResponse>> res = processLogController.getProcessLogs(
                 true, null, null, null, null, PageRequest.of(0, 10));
 
-        assertThat(res.getData()).isNotNull();
-        List<ProcessLogResponse> content = res.getData().getContent();
-        assertThat(content).hasSize(1);
-        assertThat(content.get(0).getId()).isEqualTo(1L);
-        assertThat(content.get(0).isFastFlag()).isTrue();
+        assertThat(res.getData().getContent()).hasSize(1);
+        assertThat(res.getData().getContent().get(0).getId()).isEqualTo(1L);
+        assertThat(res.getData().getContent().get(0).isFastFlag()).isTrue();
     }
 
     @Test
-    @DisplayName("ProcessLog: date range filters by completedAt date")
+    @DisplayName("ProcessLog: date range converts from/to into inclusive [start, nextDayStart) DB bounds")
     void testDateRangeFilter() {
-        when(stageExecutionRepository.findAll()).thenReturn(List.of(execFinished, execStopped));
+        LocalDateTime expectedFrom = LocalDateTime.of(2026, 11, 18, 0, 0);
+        LocalDateTime expectedToExclusive = LocalDateTime.of(2026, 11, 19, 0, 0);
+        when(stageExecutionRepository.searchProcessLogs(
+                anyBoolean(), isNull(), isNull(), eq(expectedFrom), eq(expectedToExclusive), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(execStopped, execFinished)));
+        when(jobLensRepository.countByProductionJobIdIn(any()))
+                .thenReturn(Collections.singletonList(new Object[]{300L, 2L}));
 
-        // When filtering for a different date, returns empty
-        ApiResponse<Page<ProcessLogResponse>> res = processLogController.getProcessLogs(
-                null, null, null, "2026-11-19", "2026-11-19", PageRequest.of(0, 10));
-
-        assertThat(res.getData().getContent()).isEmpty();
-
-        // When filtering matching date, returns results
         ApiResponse<Page<ProcessLogResponse>> resMatch = processLogController.getProcessLogs(
-                null, null, null, "2026-11-18", "2026-11-18", PageRequest.of(0, 10));
+                null, null, null, LocalDate.of(2026, 11, 18), LocalDate.of(2026, 11, 18), PageRequest.of(0, 10));
 
         assertThat(resMatch.getData().getContent()).hasSize(2);
+        verify(stageExecutionRepository).searchProcessLogs(
+                eq(false), isNull(), isNull(), eq(expectedFrom), eq(expectedToExclusive), any(Pageable.class));
     }
 
     @Test
     @DisplayName("T6: the log shows the flag and standard stored at completion, never recomputed from SC-18")
     void logReadsStoredFlagAndStandard() {
-        // Completed in 1 minute when the stage had no standard minutes: not flagged, standard 0. A later SC-18 edit
-        // (no repository is consulted here) cannot turn it into a fast run.
         StageExecution quickRun = StageExecution.builder()
                 .id(3L).productionJob(job).stage(stage2).worker(worker).seq(2)
                 .status(StageExecutionStatus.FINISHED)
@@ -173,7 +176,10 @@ class ProcessLogPhase4Test {
                 .completedAt(LocalDateTime.of(2026, 11, 19, 9, 1))
                 .flagged(false).stdMinutesApplied(0)
                 .build();
-        when(stageExecutionRepository.findAll()).thenReturn(List.of(quickRun));
+        when(stageExecutionRepository.searchProcessLogs(eq(false), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(quickRun)));
+        when(jobLensRepository.countByProductionJobIdIn(any()))
+                .thenReturn(Collections.singletonList(new Object[]{300L, 2L}));
 
         ProcessLogResponse log = processLogController.getProcessLogs(null, null, null, null, null, PageRequest.of(0, 10))
                 .getData().getContent().get(0);

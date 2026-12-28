@@ -9,6 +9,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import vn.ipoms.controller.quality.DefectReportOperationController;
 import vn.ipoms.dto.request.quality.DispositionRequest;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.*;
@@ -174,20 +176,19 @@ class QcPhase3Test {
         when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(300L)).thenReturn(List.of(exec1, exec2, exec3, exec4, exec5));
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
-        when(jobLensRepository.findById(501L)).thenReturn(Optional.of(lensR));
-        when(jobLensRepository.findById(502L)).thenReturn(Optional.of(lensL));
         when(employeeRepository.findById(90L)).thenReturn(Optional.of(qcEmployee));
         when(qcInspectionRepository.save(any(QcInspection.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("checkpoint", "QC1");
-        Map<String, Object> insR = new HashMap<>();
-        insR.put("eye", "R");
-        insR.put("measuredSph", -2.50);
-        insR.put("measuredCyl", -0.75);
-        insR.put("measuredAxis", 180);
-        insR.put("remarks", "Pass standard");
-        body.put("inspections", List.of(insR));
+        QcJobPassRequest body = QcJobPassRequest.builder()
+                .checkpoint("QC1")
+                .eyes(List.of(QcJobPassRequest.QcEyeReadingRequest.builder()
+                        .eye("R")
+                        .measuredSph(new BigDecimal("-2.50"))
+                        .measuredCyl(new BigDecimal("-0.75"))
+                        .measuredAxis(180)
+                        .remarks("Pass standard")
+                        .build()))
+                .build();
 
         qcInspectionService.passJobQc(300L, 90L, body);
 
@@ -209,7 +210,7 @@ class QcPhase3Test {
     void testWorkerReportDefectDirectToLab() {
         Employee workerEmp = Employee.builder().id(88L).fullName("Worker 1").department("PRODUCTION").build();
         when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
-        when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(Collections.emptyList());
+        when(defectReportRepository.existsOpenByProductionJobId(300L)).thenReturn(false);
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
         when(defectCodeRepository.findById(70L)).thenReturn(Optional.of(defectCode));
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
@@ -221,13 +222,14 @@ class QcPhase3Test {
             return saved;
         });
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("eye", "R");
-        body.put("defectCodeId", 70L);
-        body.put("originStageId", 2L);
-        body.put("responsibleEmployeeId", 88L);
-        body.put("description", "Phát hiện xước mặt trước");
-        body.put("qcRecommendation", "REWORK");
+        ReportDefectRequest body = ReportDefectRequest.builder()
+                .eye("R")
+                .defectCodeId(70L)
+                .originStageId(2L)
+                .responsibleEmployeeId(88L)
+                .description("Phát hiện xước mặt trước")
+                .qcRecommendation("REWORK")
+                .build();
 
         var resp = defectReportService.reportDefect(300L, body, null, 88L);
 
@@ -403,7 +405,7 @@ class QcPhase3Test {
         // QC reports must name the responsible worker (UC-QC-02, MSG-QC-04).
         when(employeeRepository.findById(88L)).thenReturn(Optional.of(Employee.builder().id(88L).fullName("Worker 1").build()));
         when(productionJobRepository.findById(300L)).thenReturn(Optional.of(job));
-        when(defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(300L)).thenReturn(Collections.emptyList());
+        when(defectReportRepository.existsOpenByProductionJobId(300L)).thenReturn(false);
         when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(lensR, lensL));
         when(defectCodeRepository.findById(70L)).thenReturn(Optional.of(defectCode));
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(stage2));
@@ -423,20 +425,29 @@ class QcPhase3Test {
             return dr;
         });
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("eye", "L");
-        body.put("defectCodeId", 70L);
-        body.put("originStageId", 2L);
-        body.put("description", "Sai độ mắt trái");
-        body.put("qcRecommendation", "REMAKE");
-        body.put("responsibleWorkerId", 88L);
-        body.put("inspection", Map.of(
-                "checkpoint", "QC2",
-                "eyes", List.of(
-                        Map.of("eye", "R", "result", "PASS", "measuredSph", -2.00, "measuredCyl", -0.50, "measuredAxis", 90),
-                        Map.of("eye", "L", "result", "FAIL", "measuredSph", -2.75, "measuredCyl", -0.75, "measuredAxis", 82)
-                )
-        ));
+        ReportDefectRequest body = ReportDefectRequest.builder()
+                .eye("L")
+                .defectCodeId(70L)
+                .originStageId(2L)
+                .description("Sai độ mắt trái")
+                .qcRecommendation("REMAKE")
+                .responsibleEmployeeId(88L)
+                .inspection(QcJobPassRequest.builder()
+                        .checkpoint("QC2")
+                        .eyes(List.of(
+                                QcJobPassRequest.QcEyeReadingRequest.builder()
+                                        .eye("R").result("PASS")
+                                        .measuredSph(new BigDecimal("-2.00"))
+                                        .measuredCyl(new BigDecimal("-0.50"))
+                                        .measuredAxis(90).build(),
+                                QcJobPassRequest.QcEyeReadingRequest.builder()
+                                        .eye("L").result("FAIL")
+                                        .measuredSph(new BigDecimal("-2.75"))
+                                        .measuredCyl(new BigDecimal("-0.75"))
+                                        .measuredAxis(82).build()
+                        ))
+                        .build())
+                .build();
 
         defectReportService.reportDefect(300L, body, null, 90L);
 

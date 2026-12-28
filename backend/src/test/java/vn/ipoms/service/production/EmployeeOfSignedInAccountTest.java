@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.EyeSide;
@@ -252,8 +253,13 @@ class EmployeeOfSignedInAccountTest {
         when(productionStageRepository.findById(2L)).thenReturn(Optional.of(surface));
     }
 
-    private static Map<String, Object> defectBody() {
-        return Map.of("eye", "R", "defectCodeId", 1L, "originStageId", 2L, "description", "Scratch on the front");
+    private static ReportDefectRequest defectBody() {
+        return ReportDefectRequest.builder()
+                .eye("R")
+                .defectCodeId(1L)
+                .originStageId(2L)
+                .description("Scratch on the front")
+                .build();
     }
 
     private static void assertForbidden(ThrowingCallable call) {

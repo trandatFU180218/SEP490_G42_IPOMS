@@ -13,8 +13,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.ipoms.controller.order.LabOrderOperationController;
+import vn.ipoms.dto.request.production.CancelOrderRequest;
 import vn.ipoms.dto.request.production.ProductionSetupItemDraftRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
 import vn.ipoms.entity.account.Employee;
@@ -407,7 +409,7 @@ class LabOrderPhase1Test {
                 doReturn(LabOrderSummaryResponse.builder().id(120L).status("CANCELLED").build())
                                 .when(spyLabService).getLabOrderSummary(120L);
 
-                controller.cancelOrder(120L, Map.of("reason", "Đại lý báo hủy khẩn"));
+                controller.cancelOrder(120L, CancelOrderRequest.builder().reason("Đại lý báo hủy khẩn").build());
 
                 assertThat(job.isJobActive()).isFalse();
                 assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
@@ -434,7 +436,7 @@ class LabOrderPhase1Test {
 
                 LocalDate futureDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(3);
                 controller.recordWaitingBlank(130L,
-                                Map.of("expectedDate", futureDate.toString(), "note", "Chờ phôi 1.67"));
+                                WaitingBlankRequest.builder().expectedDate(futureDate).note("Chờ phôi 1.67").build());
 
                 assertThat(order.getExpectedBlankDate()).isEqualTo(futureDate);
                 verify(rxOrderRepository, times(1)).save(order);
@@ -455,7 +457,8 @@ class LabOrderPhase1Test {
                                 .thenReturn(Optional.of(RecallRequest.builder().id(9L).rxOrder(order)
                                                 .status(RecallRequestStatus.PENDING).build()));
 
-                assertThatThrownBy(() -> service.cancelOrder(140L, Map.of("reason", "Tạm dừng vì sự cố"), 5L))
+                assertThatThrownBy(() -> service.cancelOrder(140L,
+                                CancelOrderRequest.builder().reason("Tạm dừng vì sự cố").build(), 5L))
                                 .isInstanceOf(AppException.class)
                                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
                                                 .isEqualTo(ErrorCode.RECALL_PENDING));

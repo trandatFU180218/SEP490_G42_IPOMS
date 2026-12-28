@@ -24,8 +24,10 @@ import vn.ipoms.dto.request.production.BatchCompleteRequest;
 import vn.ipoms.dto.request.production.BatchStartRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
 import vn.ipoms.dto.request.quality.DispositionRequest;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
 import vn.ipoms.dto.request.quality.RejectDispositionRequest;
 import vn.ipoms.dto.request.quality.RemakeDispositionRequest;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.dto.request.quality.ReworkDispositionRequest;
 import vn.ipoms.exception.AppException;
 import vn.ipoms.exception.ErrorCode;
@@ -68,8 +70,8 @@ class SignedInUserRequiredTest {
         return Stream.of(
                 action("POST /jobs/{id}/start", () -> jobs.startJob(1L)),
                 action("POST /jobs/{id}/complete", () -> jobs.completeJob(1L)),
-                action("POST /jobs/{id}/qc-pass", () -> jobs.qcPass(1L, Map.of())),
-                action("POST /jobs/{id}/defect-reports (JSON)", () -> jobs.reportDefectJson(1L, Map.of())),
+                action("POST /jobs/{id}/qc-pass", () -> jobs.qcPass(1L, new QcJobPassRequest())),
+                action("POST /jobs/{id}/defect-reports (JSON)", () -> jobs.reportDefectJson(1L, new ReportDefectRequest())),
                 action("POST /jobs/batch-start", () -> jobs.batchStart(new BatchStartRequest())),
                 action("POST /jobs/batch-complete", () -> jobs.batchComplete(new BatchCompleteRequest())),
                 action("PUT /rx-orders/{id}/production-setup",

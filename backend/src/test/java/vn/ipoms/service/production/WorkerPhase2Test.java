@@ -12,6 +12,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.ipoms.controller.order.LabOrderOperationController;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
@@ -270,12 +271,12 @@ class WorkerPhase2Test {
             return dr;
         });
 
-        Map<String, Object> body = Map.of(
-                "eye", "R",
-                "defectCodeId", 1L,
-                "originStageId", 2L,
-                "description", "Trầy mặt trước"
-        );
+        ReportDefectRequest body = ReportDefectRequest.builder()
+                .eye("R")
+                .defectCodeId(1L)
+                .originStageId(2L)
+                .description("Trầy mặt trước")
+                .build();
 
         service.reportDefect(10L, body, null, 5L);
 
