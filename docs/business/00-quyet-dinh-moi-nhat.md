@@ -57,7 +57,7 @@ Cancelled: **kết thúc, không khôi phục** (Report 3, Table 2.7, GBR-CM-10;
 - **Hủy**: Trước sản xuất không dùng `Cancel` của Lab để thay CS — Lab báo Cannot Produce / Waiting Blank và CS trả đơn (`Returned`, UC-CS-12). Trong sản xuất: (1) **UC-LL-08** khi tròng lỗi không làm lại được → JOB/tròng `CANCELLED`, nếu không còn active JOB thì đơn `CANCELLED` (**final, không khôi phục**) và bàn giao CS kèm `closeReason` thông báo đại lý; (2) **UC-LL-14** khi bất khả kháng (quá công suất, hỏng máy, hết phôi, không có recall PENDING) → `CANCELLED`: **backlog** theo Report 3 (GBR-CM-10, SC-28), màn hình không hiện nút Hủy đơn, API `POST /rx-orders/{id}/cancel` giữ lại. Mọi đơn `CANCELLED` đều **final, không khôi phục** (24/12: bỏ `POST /rx-orders/{id}/restore`).
 
 **Recall** (UC-DE-03, UC-CS-02) [nhóm chốt 25/11, theo Report 3 bản 23/11; thay phương án Request Order Change của file chốt 07/11 C.8]:
-- Dealer / Branch / Sales gửi yêu cầu thu hồi với lý do (bắt buộc, ≤ 255) và mô tả (tuỳ chọn); đơn **không đổi** dữ liệu và trạng thái (GBR-DE-03). Chỉ khi đơn đã gửi và chưa bắt đầu sản xuất (GBR-DE-01); mỗi đơn chỉ một yêu cầu đang chờ (GBR-DE-02).
+- Dealer / Branch / Sales gửi yêu cầu thu hồi với lý do (bắt buộc, ≤ 255); đơn **không đổi** dữ liệu và trạng thái (GBR-DE-03). Chỉ khi đơn đã gửi và chưa bắt đầu sản xuất (GBR-DE-01); mỗi đơn chỉ một yêu cầu đang chờ (GBR-DE-02).
 - CS quyết (UC-CS-02): chấp nhận → đơn **Returned**, người đặt sửa và gửi lại (UC-DE-13); từ chối → bắt buộc lý do, đơn giữ trạng thái. Báo người gửi.
 - **Còn yêu cầu đang chờ thì không được Start sản xuất**; CS phải xử lý thu hồi trước khi nhận đơn (MSG-CS-05).
 - Edit Returned Order (UC-DE-13) dùng chung cho đơn CS trả (UC-CS-01) và đơn thu hồi được chấp nhận.
