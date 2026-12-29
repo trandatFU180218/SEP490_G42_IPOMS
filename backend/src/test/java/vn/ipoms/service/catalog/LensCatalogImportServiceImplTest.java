@@ -292,21 +292,24 @@ class LensCatalogImportServiceImplTest {
     @DisplayName("UTC019 validate: price = 0")
     void refusesAZeroPrice() throws Exception {
         assertThat(validateRows(lensRow(PAIR, "0")).errors()).containsExactly(
-                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "0", "Price must be a positive whole VND amount, x or blank."));
+                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "0",
+                        "Price must be a positive whole VND amount, x or blank."));
     }
 
     @Test
     @DisplayName("UTC020 validate: price is negative")
     void refusesANegativePrice() throws Exception {
         assertThat(validateRows(lensRow(PAIR, "-500000")).errors()).containsExactly(
-                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "-500000", "Price must be a positive whole VND amount, x or blank."));
+                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "-500000",
+                        "Price must be a positive whole VND amount, x or blank."));
     }
 
     @Test
     @DisplayName("UTC021 validate: price is text")
     void refusesATextPrice() throws Exception {
         assertThat(validateRows(lensRow(PAIR, "abc")).errors()).containsExactly(
-                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "abc", "Price must be a positive whole VND amount, x or blank."));
+                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "abc",
+                        "Price must be a positive whole VND amount, x or blank."));
     }
 
     @Test
@@ -319,7 +322,8 @@ class LensCatalogImportServiceImplTest {
     @DisplayName("UTC023 validate: price of 16 digits")
     void refusesAPriceOfSixteenDigits() throws Exception {
         assertThat(validateRows(lensRow(PAIR, "1000000000000000")).errors()).containsExactly(
-                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "1000000000000000", "Price must be a positive whole VND amount, x or blank."));
+                new CatalogImportErrorResponse(2, "Đơn giá (cặp)", "1000000000000000",
+                        "Price must be a positive whole VND amount, x or blank."));
     }
 
     // ---------- getHistory ----------
