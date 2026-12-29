@@ -15,14 +15,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Validation rules for Worker station scans (UC-WK-01, UC-WK-02, GBR-WK-01).
+ * Tập hợp các quy tắc kiểm tra hợp lệ cho thao tác quét tại trạm của Worker (UC-WK-01, UC-WK-02, GBR-WK-01).
  */
 public final class WorkerStationValidator {
 
     private WorkerStationValidator() {
     }
 
-    /** UC-WK-02 step 11.1: a JOB closed by the Lab Leader (Cancelled, replaced by a Remake) takes no more scans. */
+    /** UC-WK-02 bước 11.1: JOB đã bị Lab Leader đóng (Cancelled hoặc bị thay thế bởi Remake) không cho phép quét tiếp. */
     public static void requireOpenJob(ProductionJob job) {
         if (!job.isJobActive()) {
             throw new AppException(ErrorCode.JOB_STATE_CHANGED);
@@ -94,7 +94,7 @@ public final class WorkerStationValidator {
         if (!StageExecutionPolicy.isCurrent(exec, allRuns)) {
             throw new AppException(ErrorCode.JOB_STATE_CHANGED);
         }
-        // GBR-WK-01, UC-WK-02 step 11.2: only the worker who started the stage completes it (MSG-CM-23).
+        // GBR-WK-01, UC-WK-02 bước 11.2: chỉ thợ đã bắt đầu công đoạn mới được hoàn thành công đoạn đó (MSG-CM-23).
         if (exec.getWorker() != null && !exec.getWorker().getId().equals(actor.getId())) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }

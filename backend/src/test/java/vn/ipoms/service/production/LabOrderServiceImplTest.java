@@ -200,7 +200,7 @@ class LabOrderServiceImplTest {
     // --- getLabOrders & getLabOrderSummary ---
 
     @Test
-    @DisplayName("UTC001 getLabOrders: sorts by dueDate ASC/DESC and cancelledAt ASC/DESC and maps batch summaries")
+    @DisplayName("UTC001 getLabOrders: sắp xếp theo dueDate/cancelledAt tăng giảm dần và map tóm tắt theo lô")
     void getLabOrders_SortsAndBatchMapping() {
         RxOrder o1 = order(1L, "WAITING_BLANK");
         o1.setExpectedBlankDate(LocalDate.of(2026, 12, 31));
@@ -253,7 +253,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC002 getLabOrderSummary: throws ResourceNotFoundException when order missing")
+    @DisplayName("UTC002 getLabOrderSummary: ném ResourceNotFoundException khi không tìm thấy đơn")
     void getLabOrderSummary_NotFound() {
         when(rxOrderRepository.findByIdAndDeletedFalse(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getLabOrderSummary(999L))
@@ -263,7 +263,7 @@ class LabOrderServiceImplTest {
     // --- getPackingOrders & getPackingOrder ---
 
     @Test
-    @DisplayName("UTC003 getPackingOrders & getPackingOrder: maps finished and pending packing orders")
+    @DisplayName("UTC003 getPackingOrders & getPackingOrder: map đơn đóng gói đã xong và đang chờ")
     void packingOrders_FoundAndNotFound() {
         RxOrder o = order(1L, "IN_PROCESS");
         OrderItem oi = OrderItem.builder().id(10L).rxOrder(o).build();
@@ -297,7 +297,7 @@ class LabOrderServiceImplTest {
     // --- getProductionSetup & saveProductionSetup ---
 
     @Test
-    @DisplayName("UTC004 getProductionSetup & saveProductionSetup: loads technical limit, attachments, recall, and saves draft")
+    @DisplayName("UTC004 getProductionSetup & saveProductionSetup: tải giới hạn kỹ thuật, ảnh, recall và lưu nháp")
     void productionSetup_GetAndSave() {
         authenticate(5L, "lablead");
         RxOrder o = order(1L, "RECEIVED");
@@ -341,7 +341,7 @@ class LabOrderServiceImplTest {
     // --- releaseToProduction ---
 
     @Test
-    @DisplayName("UTC005 releaseToProduction: happy path releases normal and warranty orders")
+    @DisplayName("UTC005 releaseToProduction: luồng chuẩn phát hành đơn thường và đơn bảo hành")
     void releaseToProduction_NormalAndWarranty() {
         authenticate(5L, "lablead");
         RxOrder o = order(1L, "RECEIVED");
@@ -393,7 +393,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC006 releaseToProduction: validates draft count, stages, jobNumber, blank, base reason, dia")
+    @DisplayName("UTC006 releaseToProduction: kiểm tra số lượng draft, công đoạn, số JOB, phôi, lý do đổi base và dia")
     void releaseToProduction_ValidationErrors() {
         RxOrder o = order(1L, "RECEIVED");
         OrderItem oi = item(10L, o, new BigDecimal("4.00"));
@@ -437,7 +437,7 @@ class LabOrderServiceImplTest {
     // --- recordWaitingBlank ---
 
     @Test
-    @DisplayName("UTC007 recordWaitingBlank: handles RECEIVED transition, repeated WAITING_BLANK note, and invalid inputs")
+    @DisplayName("UTC007 recordWaitingBlank: chuyển từ RECEIVED, cập nhật ghi chú WAITING_BLANK và chặn input sai")
     void recordWaitingBlank_Branches() {
         RxOrder wbOrder = order(1L, "WAITING_BLANK");
         User actor = User.builder().id(5L).build();
@@ -478,7 +478,7 @@ class LabOrderServiceImplTest {
     // --- cancelOrder ---
 
     @Test
-    @DisplayName("UTC008 cancelOrder: releases warranty claim and validates cancellable status / blank reason")
+    @DisplayName("UTC008 cancelOrder: giải phóng yêu cầu bảo hành và kiểm tra trạng thái/lý do hủy/recall")
     void cancelOrder_WarrantyAndErrors() {
         RxOrder o = order(1L, "RECEIVED");
         WarrantyRequest wr = WarrantyRequest.builder().id(88L)
@@ -513,7 +513,7 @@ class LabOrderServiceImplTest {
     // --- readyToDelivery ---
 
     @Test
-    @DisplayName("UTC009 readyToDelivery: validates order status and active jobs before marking ready")
+    @DisplayName("UTC009 readyToDelivery: kiểm tra trạng thái đơn và JOB đang mở trước khi xác nhận sẵn sàng giao")
     void readyToDelivery_ValidationErrors() {
         RxOrder o = order(1L, "RECEIVED");
         when(orderQueryService.getOrderDetail(1L)).thenReturn(o);
@@ -532,7 +532,7 @@ class LabOrderServiceImplTest {
     // --- getReasonCategories & getCannotProduceReports ---
 
     @Test
-    @DisplayName("UTC010 getReasonCategories: returns ordered reason categories")
+    @DisplayName("UTC010 getReasonCategories: trả về danh mục lý do theo thứ tự")
     void getReasonCategories_ReturnsList() {
         ReasonCategory rc = ReasonCategory.builder().id(1L).name("Vượt ngưỡng kỹ thuật").build();
         when(reasonCategoryRepository.findAllByOrderByIdAsc()).thenReturn(List.of(rc));
@@ -540,7 +540,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC011 getCannotProduceReports: maps cannot-produce reports for order")
+    @DisplayName("UTC011 getCannotProduceReports: map danh sách biên bản không thể sản xuất của đơn")
     void getCannotProduceReports_ReturnsList() {
         RxOrder o = order(1L, "RECEIVED");
         CannotProduceReport report = CannotProduceReport.builder()
@@ -556,7 +556,7 @@ class LabOrderServiceImplTest {
     // --- Additional coverage tests for LabOrderServiceImpl & LabOrderResponseMapper ---
 
     @Test
-    @DisplayName("UTC012 getLabOrders & getLabOrderSummary: handles null/blank statusCodes, recalls, null actors and minimal entities")
+    @DisplayName("UTC012 getLabOrders & getLabOrderSummary: xử lý statusCodes null/rỗng, recall, actor null và entity tối giản")
     void getLabOrdersAndSummary_NullActorsAndRecalls() {
         RxOrder o1 = RxOrder.builder().id(11L).orderCode("ORD-11")
                 .expectedDate(LocalDate.of(2026, 12, 31))
@@ -606,7 +606,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC013 getPackingOrder & getPackingOrders: succeeds on valid order and handles inactive/unfinished jobs")
+    @DisplayName("UTC013 getPackingOrder & getPackingOrders: chạy thành công đơn hợp lệ và xử lý JOB đóng/chưa xong")
     void packingOrders_ValidOrderAndUnfinishedRoutes() {
         RxOrder o = order(1L, "IN_PROCESS");
         OrderItem oi = OrderItem.builder().id(10L).rxOrder(o).build();
@@ -637,7 +637,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC014 getProductionSetup & saveProductionSetup: handles pending recall, malformed draft JSON, minimal item, and null request")
+    @DisplayName("UTC014 getProductionSetup & saveProductionSetup: xử lý recall chờ, JSON nháp lỗi, item tối giản và request null")
     void productionSetup_MinimalAndMalformedDraft() {
         RxOrder o = order(1L, "RECEIVED");
         o.setSetupDraft("{invalid-json");
@@ -673,7 +673,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC015 releaseToProduction: validates >20 char jobNo, duplicate jobNo in order, expired warranty jobNo, and non-reusable conflict")
+    @DisplayName("UTC015 releaseToProduction: kiểm tra số JOB >20 ký tự, trùng trong đơn, JOB bảo hành quá hạn và xung đột")
     void releaseToProduction_JobNumberValidationAndWarrantyConflicts() {
         RxOrder o = order(1L, "RECEIVED");
         OrderItem oi1 = item(10L, o, new BigDecimal("4.00"));
@@ -736,7 +736,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC016 releaseToProduction: skips job creation if active job exists and rejects invalid claim state")
+    @DisplayName("UTC016 releaseToProduction: bỏ qua tạo mới khi đã có JOB active và từ chối claim sai trạng thái")
     void releaseToProduction_ExistingJobAndInvalidClaimState() {
         RxOrder o = order(1L, "RECEIVED");
         OrderItem oi = item(10L, o, new BigDecimal("4.00"));
@@ -773,7 +773,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC017 cancelOrder: stops active/finished executions, skips stopped jobs, and handles FREE/CLOSED warranty claims")
+    @DisplayName("UTC017 cancelOrder: dừng lượt chạy đang làm, bỏ qua JOB đã dừng và xử lý claim FREE/CLOSED")
     void cancelOrder_StoppedJobsAndFreeOrClosedClaim() {
         RxOrder o = order(1L, "RECEIVED");
         WarrantyRequest freeClaim = WarrantyRequest.builder().id(88L)
@@ -807,7 +807,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC018 readyToDelivery: transitions lenses/jobs and returns PackingOrderResponse on happy path")
+    @DisplayName("UTC018 readyToDelivery: chuyển trạng thái tròng/JOB và trả về PackingOrderResponse ở luồng chuẩn")
     void readyToDelivery_HappyPath() {
         RxOrder o = order(1L, "IN_PROCESS");
         OrderItem oi = OrderItem.builder().id(10L).rxOrder(o).build();
@@ -842,7 +842,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC019 releaseToProduction: covers expired warranty reuse, remake-chain reuse, null draft fields, and CHARGEABLE claim")
+    @DisplayName("UTC019 releaseToProduction: phủ case bảo hành quá hạn, chuỗi remake, draft null và claim CHARGEABLE")
     void releaseToProduction_RemainingWarrantyAndNullBranches() {
         RxOrder o = order(1L, "RECEIVED");
         OrderItem oiNoLens = OrderItem.builder().id(10L).rxOrder(o).lensProduct(null).eyes(null).build();
@@ -922,7 +922,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC020 LabOrderServiceImpl: covers remaining sort, summary, actor cache, cancel, and readyToDelivery edge branches")
+    @DisplayName("UTC020 LabOrderServiceImpl: phủ các nhánh sắp xếp, tóm tắt, cache tên, hủy đơn và đóng gói còn lại")
     void remainingEdgeBranches() {
         // 1) getLabOrders with dueDate ASC, blank employee/user fields, and declined recall
         RxOrder o1 = order(1L, "RECEIVED");
@@ -1013,7 +1013,7 @@ class LabOrderServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC021 LabOrderServiceImpl: pushes remaining null/empty-collection/reusable-job checks past 95% branch coverage")
+    @DisplayName("UTC021 LabOrderServiceImpl: phủ nốt các nhánh null/tập rỗng/JOB tái sử dụng đạt >95% nhánh")
     void pushPast95BranchCoverage() {
         // 1) saveProductionSetup with non-null request having null stageIds & null items
         RxOrder o = order(1L, "RECEIVED");

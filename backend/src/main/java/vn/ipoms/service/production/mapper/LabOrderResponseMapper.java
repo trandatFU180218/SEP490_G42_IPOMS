@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Stateless Entity-to-DTO mapper for Lab Leader order summaries, packing readiness, and production setup views.
+ * Mapper stateless chuyển đổi Entity sang DTO cho danh sách đơn của Lab Leader, hàng chờ đóng gói và màn hình thiết lập sản xuất.
  */
 public final class LabOrderResponseMapper {
 

@@ -87,7 +87,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC001 approveAndCreateJob: custom stageIds creates ORIGINAL job, 2 lenses, sorted executions")
+    @DisplayName("UTC001 approveAndCreateJob: stageIds tuỳ chọn tạo JOB ORIGINAL, 2 tròng và lượt chạy đã sắp xếp")
     void approveAndCreateJob_WithStageIds() {
         OrderItem item = itemWithOrder(100L, 10L, true);
         User labLead = User.builder().id(40L).build();
@@ -129,7 +129,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC002 approveAndCreateJob: null stageIds with AR coating creates default stages 1..5")
+    @DisplayName("UTC002 approveAndCreateJob: stageIds null với lớp phủ AR tạo mặc định công đoạn 1..5")
     void approveAndCreateJob_DefaultArStages() {
         OrderItem item = itemWithOrder(100L, 10L, true);
         when(orderItemRepository.findById(10L)).thenReturn(Optional.of(item));
@@ -149,7 +149,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC003 approveAndCreateJob: null stageIds without AR coating (or null coating) creates stages 1,2,3,5")
+    @DisplayName("UTC003 approveAndCreateJob: stageIds null không có AR (hoặc coating null) tạo công đoạn 1,2,3,5")
     void approveAndCreateJob_DefaultNoArStages() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         item.getLensProduct().setCoating(null);
@@ -169,7 +169,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC004 approveAndCreateJob: reuses existing rxOrderStages when stageIds is null")
+    @DisplayName("UTC004 approveAndCreateJob: dùng lại rxOrderStages sẵn có khi stageIds là null")
     void approveAndCreateJob_ReusesExistingOrderStages() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         RxOrder order = item.getRxOrder();
@@ -190,7 +190,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC005 approveAndCreateJob: non-existent blankId throws BAD_REQUEST")
+    @DisplayName("UTC005 approveAndCreateJob: blankId không tồn tại ném BAD_REQUEST")
     void approveAndCreateJob_InvalidBlankId_ThrowsBadRequest() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         when(orderItemRepository.findById(10L)).thenReturn(Optional.of(item));
@@ -203,7 +203,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC006 approveAndCreateJob: no compatible blank throws NO_SUGGESTED_BLANK")
+    @DisplayName("UTC006 approveAndCreateJob: không có phôi tương thích ném NO_SUGGESTED_BLANK")
     void approveAndCreateJob_NoCompatibleBlank_ThrowsNoSuggestedBlank() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         when(orderItemRepository.findById(10L)).thenReturn(Optional.of(item));
@@ -216,7 +216,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC007 approveAndCreateJob: unknown stageId throws RESOURCE_NOT_FOUND")
+    @DisplayName("UTC007 approveAndCreateJob: stageId không tồn tại ném RESOURCE_NOT_FOUND")
     void approveAndCreateJob_UnknownStage_ThrowsNotFound() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         when(orderItemRepository.findById(10L)).thenReturn(Optional.of(item));
@@ -232,7 +232,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC014 approveAndCreateJob: missing orderItem or labLeader throws ResourceNotFoundException")
+    @DisplayName("UTC014 approveAndCreateJob: thiếu orderItem hoặc labLeader ném ResourceNotFoundException")
     void approveAndCreateJob_MissingItemOrLeader() {
         when(orderItemRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.approveAndCreateJob(999L, "J", null, null, 40L))
@@ -246,7 +246,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC008 createRemakeJob: 3-arg overload creates attempt 2, stops parent, restarts stages")
+    @DisplayName("UTC008 createRemakeJob: hàm 3 tham số tạo lần thử 2, dừng JOB cha và chạy lại công đoạn")
     void createRemakeJob_3Arg_StopsParentAndIncrementsAttempt() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         ProductionJob parent = ProductionJob.builder()
@@ -279,7 +279,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC010 createRemakeJob: 5-arg overload with blankId and stageIds uses attempt max+1 and chosen blank")
+    @DisplayName("UTC010 createRemakeJob: hàm 5 tham số dùng attempt max+1 và phôi/công đoạn được chọn")
     void createRemakeJob_5Arg_WithBlankAndStages() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         ProductionJob attempt1 = ProductionJob.builder().id(100L).orderItem(item).attemptNo(1).jobActive(true).build();
@@ -307,7 +307,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC011 createRemakeJob: falls back to first parent blank, compatible blank, or all order eyes when target eye missing")
+    @DisplayName("UTC011 createRemakeJob: fallback về phôi cha, phôi tương thích hoặc toàn bộ mắt khi thiếu mắt mục tiêu")
     void createRemakeJob_BlankAndEyeFallbacks() {
         OrderItem item = itemWithOrder(100L, 10L, false);
         ProductionJob parent = ProductionJob.builder().id(100L).orderItem(item).attemptNo(1).jobActive(true).build();
@@ -341,7 +341,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC013 createRemakeJob: missing parent JOB or labLeader throws ResourceNotFoundException")
+    @DisplayName("UTC013 createRemakeJob: thiếu JOB cha hoặc labLeader ném ResourceNotFoundException")
     void createRemakeJob_MissingParentOrLeader() {
         when(productionJobRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.createRemakeJob(999L, "J", 40L))
@@ -358,7 +358,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC015 getJobDetail: returns job when found and throws ResourceNotFoundException when missing")
+    @DisplayName("UTC015 getJobDetail: trả về JOB khi tìm thấy và ném ResourceNotFoundException khi thiếu")
     void getJobDetail_FoundAndNotFound() {
         ProductionJob job = ProductionJob.builder().id(100L).jobNo("J-100").build();
         when(productionJobRepository.findById(100L)).thenReturn(Optional.of(job));
@@ -370,7 +370,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC016 getJobLenses: returns lenses of the JOB")
+    @DisplayName("UTC016 getJobLenses: trả về danh sách tròng kính của JOB")
     void getJobLenses_ReturnsList() {
         JobLens lens = JobLens.builder().id(1L).build();
         when(jobLensRepository.findByProductionJobId(100L)).thenReturn(List.of(lens));
@@ -378,7 +378,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC017 getJobStageExecutions: returns ordered stage executions")
+    @DisplayName("UTC017 getJobStageExecutions: trả về các lượt chạy công đoạn theo thứ tự")
     void getJobStageExecutions_ReturnsList() {
         StageExecution exec = StageExecution.builder().id(1L).seq(1).build();
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(100L)).thenReturn(List.of(exec));
@@ -386,7 +386,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC018 getAllStages: returns all stages ordered by stageNo")
+    @DisplayName("UTC018 getAllStages: trả về tất cả công đoạn sắp xếp theo stageNo")
     void getAllStages_ReturnsList() {
         ProductionStage s1 = stage(1L, 1);
         when(productionStageRepository.findAllByOrderByStageNoAsc()).thenReturn(List.of(s1));
@@ -394,7 +394,7 @@ class ProductionJobServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC019 searchJobs: delegates specification and pageable to repository")
+    @DisplayName("UTC019 searchJobs: chuyển tiếp specification và pageable xuống repository")
     void searchJobs_ReturnsPage() {
         @SuppressWarnings("unchecked")
         Specification<ProductionJob> spec = mock(Specification.class);

@@ -253,35 +253,35 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("Finishing AR Coat queues the lenses for QC2")
+    @DisplayName("Hoàn thành Phủ AR đẩy các tròng sang hàng chờ QC2")
     void completingArCoatQueuesQc2() {
         assertThat(finishStage(4, List.of(1, 2, 3, 4, 5), LensStatus.PASS_1))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
     }
 
     @Test
-    @DisplayName("Finishing Hard Coat queues QC2 when the route has no AR Coat")
+    @DisplayName("Hoàn thành Phủ cứng đẩy sang QC2 khi tuyến không có Phủ AR")
     void completingHardCoatWithoutArQueuesQc2() {
         assertThat(finishStage(3, List.of(1, 2, 3, 5), LensStatus.PASS_1))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
     }
 
     @Test
-    @DisplayName("Finishing Hard Coat does not queue QC2 when AR Coat follows")
+    @DisplayName("Hoàn thành Phủ cứng không đẩy sang QC2 khi phía sau còn Phủ AR")
     void completingHardCoatBeforeArKeepsStatus() {
         assertThat(finishStage(3, List.of(1, 2, 3, 4, 5), LensStatus.PASS_1))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.PASS_1);
     }
 
     @Test
-    @DisplayName("Finishing Printing and Packing keeps the QC2 result")
+    @DisplayName("Hoàn thành In & Đóng gói vẫn giữ nguyên kết quả QC2")
     void completingPrintingKeepsQc2Result() {
         assertThat(finishStage(5, List.of(1, 2, 3, 4, 5), LensStatus.PASS_2))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.PASS_2);
     }
 
     @Test
-    @DisplayName("Stage 5 cannot start before every lens passed QC2")
+    @DisplayName("Không thể bắt đầu công đoạn 5 khi chưa đủ tất cả tròng đạt QC2")
     void startingStage5BeforeQc2IsRejected() {
         sampleExecution.setStage(ProductionStage.builder().id(5L).stageNo(5).name("Printing & Packing").build());
         sampleExecution.setStatus(StageExecutionStatus.NOT_STARTED);
@@ -307,33 +307,33 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("Stage 3 cannot start before every lens passed QC1")
+    @DisplayName("Không thể bắt đầu công đoạn 3 khi chưa đủ tất cả tròng đạt QC1")
     void startingHardCoatBeforeQc1IsRejected() {
         assertStartRejected(3, LensStatus.IN_PRODUCTION);
     }
 
     @Test
-    @DisplayName("A reworked lens cannot start stage 5 without passing QC2 again")
+    @DisplayName("Tròng đang Rework không thể bắt đầu công đoạn 5 nếu chưa đạt QC2 lại")
     void reworkedLensCannotStartStage5() {
         assertStartRejected(5, LensStatus.REWORK);
     }
 
     @Test
-    @DisplayName("Reworking Surface sends the lenses back to QC1")
+    @DisplayName("Rework công đoạn Tạo mặt sẽ đẩy tròng quay lại QC1")
     void reworkedSurfaceGoesBackToQc1() {
         assertThat(finishStage(2, List.of(1, 2, 3, 4, 5), LensStatus.REWORK))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC1);
     }
 
     @Test
-    @DisplayName("Reworking Hard Coat on a route without AR Coat sends the lenses back to QC2")
+    @DisplayName("Rework Phủ cứng trên tuyến không có Phủ AR sẽ đẩy tròng quay lại QC2")
     void reworkedLastCoatingGoesBackToQc2() {
         assertThat(finishStage(3, List.of(1, 2, 3, 5), LensStatus.REWORK))
                 .allMatch(lens -> lens.getLensStatus() == LensStatus.WAITING_QC2);
     }
 
     @Test
-    @DisplayName("A reworked lens cannot start Hard Coat while the reworked Surface is unfinished")
+    @DisplayName("Tròng Rework không thể bắt đầu Phủ cứng khi công đoạn Tạo mặt làm lại chưa xong")
     void reworkedLensCannotSkipSurface() {
         StageExecution surface = StageExecution.builder().id(1000L).productionJob(sampleJob).seq(2)
                 .stage(ProductionStage.builder().id(2L).stageNo(2).build())
@@ -362,7 +362,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("Finishing faster than half the standard stage duration persists flagged=true")
+    @DisplayName("Hoàn thành nhanh hơn một nửa thời gian chuẩn lưu cờ flagged=true")
     void scanFinishStage_FastCompletion_SetsFlaggedTrue() {
         sampleExecution.setStage(ProductionStage.builder().id(1L).stageNo(1).name("Preparation").build());
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
@@ -378,7 +378,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("Finishing within normal duration leaves flagged=false")
+    @DisplayName("Hoàn thành trong thời gian bình thường giữ flagged=false")
     void scanFinishStage_NormalDuration_LeavesFlaggedFalse() {
         sampleExecution.setStage(ProductionStage.builder().id(1L).stageNo(1).name("Preparation").build());
         sampleExecution.setStatus(StageExecutionStatus.IN_PROCESS);
@@ -482,7 +482,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("T6: standard 15 min, 7 min 30 s is not flagged (compared in seconds, no integer division)")
+    @DisplayName("T6: chuẩn 15 phút, làm 7 phút 30 giây không bị gắn cờ (so sánh theo giây)")
     void halfOfTheStandardExactlyIsNotFast() {
         StageExecution finished = finishAfter(7, 30, 15);
         assertThat(finished.isFlagged()).isFalse();
@@ -490,13 +490,13 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("T6: standard 15 min, 7 min 29 s is flagged")
+    @DisplayName("T6: chuẩn 15 phút, làm 7 phút 29 giây bị gắn cờ làm nhanh")
     void underHalfOfTheStandardIsFast() {
         assertThat(finishAfter(7, 29, 15).isFlagged()).isTrue();
     }
 
     @Test
-    @DisplayName("T6: a stage whose standard minutes total 0 is never flagged")
+    @DisplayName("T6: công đoạn có tổng phút chuẩn bằng 0 không bao giờ bị gắn cờ")
     void zeroStandardIsNeverFast() {
         StageExecution finished = finishAfter(0, 5, 0);
         assertThat(finished.isFlagged()).isFalse();
@@ -506,7 +506,7 @@ class WorkerStationServiceTest {
     // --- Missing branches & methods in WorkerStationServiceImpl ---
 
     @Test
-    @DisplayName("UTC030 getStationQueue: returns empty when no active jobs in candidates")
+    @DisplayName("UTC030 getStationQueue: trả rỗng khi không có JOB active trong danh sách chờ")
     void getStationQueue_AllInactiveOrEmpty_ReturnsEmpty() {
         when(stageExecutionRepository.findByStageIdAndStatus(1L, StageExecutionStatus.NOT_STARTED))
                 .thenReturn(List.of());
@@ -522,7 +522,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC031 scanStartStage: does not transition order when status is already IN_PROCESS or order missing")
+    @DisplayName("UTC031 scanStartStage: không chuyển trạng thái đơn khi đơn đã IN_PROCESS hoặc bị thiếu")
     void scanStartStage_OrderAlreadyInProcessOrNullStatus_NoTransition() {
         RxOrder order = RxOrder.builder().id(10L)
                 .orderStatus(OrderStatus.builder().id(7L).code("IN_PROCESS").build()).build();
@@ -555,7 +555,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC032 scanStartStage: throws ResourceNotFoundException when execution or worker missing")
+    @DisplayName("UTC032 scanStartStage: ném ResourceNotFoundException khi thiếu lượt chạy hoặc thợ")
     void scanStartStage_MissingExecOrWorker_ThrowsNotFound() {
         when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> workerStationService.scanStartStage(999L, 101L))
@@ -572,7 +572,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC033 startJob: picks first NOT_STARTED after FINISHED or throws when IN_PROCESS/none waiting")
+    @DisplayName("UTC033 startJob: chọn bước NOT_STARTED đầu tiên sau FINISHED hoặc báo lỗi khi đang IN_PROCESS/hết bước chờ")
     void startJob_Branches() {
         ProductionStage stNull = null;
         StageExecution inProcNullStage = StageExecution.builder().id(1002L).productionJob(sampleJob)
@@ -600,7 +600,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC034 scanFinishStage: skips non-actionable or non-matching eye lenses and handles null stage")
+    @DisplayName("UTC034 scanFinishStage: bỏ qua tròng không hợp lệ/khác mắt và xử lý stage null")
     void scanFinishStage_NullStageAndEyeFilter() {
         ProductionStage surface = ProductionStage.builder().id(2L).stageNo(2).name("Surface").build();
         sampleExecution.setStage(surface);
@@ -630,7 +630,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC035 completeJob: skips non-IN_PROCESS or throws when no stage is IN_PROCESS")
+    @DisplayName("UTC035 completeJob: bỏ qua bước không phải IN_PROCESS hoặc báo lỗi khi không có bước đang chạy")
     void completeJob_Branches() {
         when(productionJobRepository.findById(501L)).thenReturn(Optional.of(sampleJob));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(501L))
@@ -642,7 +642,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC036 holdJobStage: marks execution STOPPED with reason or throws when not found")
+    @DisplayName("UTC036 holdJobStage: đánh dấu lượt chạy STOPPED kèm lý do hoặc báo lỗi khi không tìm thấy")
     void holdJobStage_SuccessAndNotFound() {
         when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> workerStationService.holdJobStage(999L, "Machine down", 101L))
@@ -656,7 +656,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC037 markLensReadyToDelivery: handles missing lens, already ready, no active jobs, and empty effective lenses")
+    @DisplayName("UTC037 markLensReadyToDelivery: xử lý thiếu tròng, đã sẵn sàng, không có JOB active và không còn tròng hiệu lực")
     void markLensReadyToDelivery_EdgeBranches() {
         when(jobLensRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> workerStationService.markLensReadyToDelivery(999L))
@@ -682,7 +682,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC038 lookupByJobNo: finds active job, falls back to newest historical job, or throws not found")
+    @DisplayName("UTC038 lookupByJobNo: tìm JOB active, fallback về JOB lịch sử mới nhất hoặc báo không tìm thấy")
     void lookupByJobNo_Branches() {
         when(productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue("JOB-HIST"))
                 .thenReturn(Optional.empty());
@@ -708,7 +708,7 @@ class WorkerStationServiceTest {
     }
 
     @Test
-    @DisplayName("UTC039 startJob & markLensReadyToDelivery: covers no waiting stage and invalid lens status")
+    @DisplayName("UTC039 startJob & markLensReadyToDelivery: phủ trường hợp hết bước chờ và trạng thái tròng không hợp lệ")
     void startJobNoWaitingAndMarkLensInvalidStatus() {
         StageExecution finished = StageExecution.builder().id(1000L).productionJob(sampleJob)
                 .stage(sampleStage).seq(1).status(StageExecutionStatus.FINISHED).build();

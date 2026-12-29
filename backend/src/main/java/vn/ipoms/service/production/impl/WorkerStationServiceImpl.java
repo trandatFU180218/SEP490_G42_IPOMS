@@ -63,7 +63,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public List<StageExecution> getStationQueue(Long stageId) {
-        // Only open JOBs and current runs (batch-load runs by jobIds to avoid N+1).
+        // Chỉ lấy các JOB đang mở và lượt chạy hiện tại (tải theo lô theo jobIds để tránh lỗi N+1).
         List<StageExecution> candidates = stageExecutionRepository.findByStageIdAndStatus(
                 stageId, StageExecutionStatus.NOT_STARTED);
         Set<Long> activeJobIds = new LinkedHashSet<>();
@@ -97,7 +97,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional
     public StageExecution scanStartStage(Long stageExecutionId, Long workerId) {
-        // 1. Load & validate
+        // 1. Tải dữ liệu & kiểm tra điều kiện hợp lệ
         StageExecution exec = stageExecutionRepository.findById(stageExecutionId)
                 .orElseThrow(ResourceNotFoundException::new);
         ProductionJob job = exec.getProductionJob();
@@ -105,7 +105,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(job.getId());
         WorkerStationValidator.requireStartable(exec, allRuns, lenses);
 
-        // 2. Execute: assign worker, start stage, transition order from READY_FOR_PRODUCTION -> IN_PROCESS
+        // 2. Thực thi: gán thợ, bắt đầu công đoạn, chuyển trạng thái đơn READY_FOR_PRODUCTION -> IN_PROCESS
         Employee worker = resolveWorker(workerId);
         exec.setWorker(worker);
         exec.setStartedAt(LocalDateTime.now());
@@ -157,7 +157,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional
     public StageExecution scanFinishStage(Long stageExecutionId, Long workerId) {
-        // 1. Load & validate (load allRuns once and reuse for QC2 gate check)
+        // 1. Tải dữ liệu & kiểm tra điều kiện hợp lệ (tải allRuns một lần để dùng lại cho bước kiểm tra cổng QC2)
         StageExecution exec = stageExecutionRepository.findById(stageExecutionId)
                 .orElseThrow(ResourceNotFoundException::new);
         ProductionJob job = exec.getProductionJob();
@@ -165,7 +165,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         Employee actor = exec.getWorker() != null ? resolveWorker(workerId) : null;
         WorkerStationValidator.requireFinishable(exec, allRuns, actor);
 
-        // 2. Execute: complete stage, capture standard minutes & fast flag, advance QC gate status
+        // 2. Thực thi: hoàn thành công đoạn, lưu thời gian chuẩn & cờ làm nhanh, cập nhật trạng thái cổng QC
         exec.setCompletedAt(LocalDateTime.now());
         exec.setStatus(StageExecutionStatus.FINISHED);
         exec.setNgQty(0);
@@ -264,7 +264,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
     @Override
     @Transactional(readOnly = true)
     public StationJobLookupResponse lookupByJobNo(String jobNo) {
-        // A warranty rework may reuse the number of a finished job: the open job wins, else the newest one.
+        // Rework bảo hành có thể dùng lại số của JOB đã hoàn thành: ưu tiên JOB đang mở, nếu không có thì lấy JOB mới nhất.
         ProductionJob job = productionJobRepository.findByJobNoIgnoreCaseAndJobActiveTrue(jobNo)
                 .or(() -> productionJobRepository.findFirstByJobNoIgnoreCaseOrderByIdDesc(jobNo))
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Job not found with code: " + jobNo));
@@ -281,7 +281,7 @@ public class WorkerStationServiceImpl implements WorkerStationService {
         return StationJobLookupResponse.from(job, lensResponses, stages);
     }
 
-    /** The login id comes first; an employee without a web account is found by employee id. */
+    /** Ưu tiên tìm theo userId đăng nhập; nếu nhân viên không có tài khoản web thì tìm theo employeeId. */
     private Employee resolveWorker(Long workerId) {
         return employeeRepository.findByUserId(workerId)
                 .orElseGet(() -> employeeRepository.findById(workerId)

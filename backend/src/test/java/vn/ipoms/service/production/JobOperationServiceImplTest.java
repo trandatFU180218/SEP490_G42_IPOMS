@@ -98,7 +98,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC001 getJobs: barcode code scan returns active job or empty page when not found")
+    @DisplayName("UTC001 getJobs: quét mã vạch trả về JOB đang mở hoặc trang rỗng khi không tìm thấy")
     void getJobs_ByBarcodeCode() {
         when(productionJobRepository.findByJobNoIgnoreCaseOrderByJobActiveDescAttemptNoDesc("NO-JOB"))
                 .thenReturn(List.of());
@@ -124,7 +124,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC002 getJobs: paged search without statusFilter resolves active successor IDs")
+    @DisplayName("UTC002 getJobs: tìm kiếm phân trang không có statusFilter tự quy đổi sang ID JOB đang mở")
     void getJobs_PagedWithIdsResolution() {
         ProductionJob stoppedJob = sampleJob(10L, "JOB-010", ProductionJobStatus.STOPPED, false);
         ProductionJob activeSuccessor = sampleJob(11L, "JOB-011", ProductionJobStatus.ACTIVE, true);
@@ -146,7 +146,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC003 getJobs: display status filter evaluates WAITING_QC, FAIL, IN_PROGRESS, STOPPED, CANCELLED, REPLACED")
+    @DisplayName("UTC003 getJobs: lọc trạng thái hiển thị WAITING_QC, FAIL, IN_PROGRESS, STOPPED, CANCELLED, REPLACED")
     void getJobs_StatusFilterAndDerivedStatuses() {
         ProductionJob jWaitQc1 = sampleJob(1L, "J1", ProductionJobStatus.ACTIVE, true);
         ProductionJob jFail = sampleJob(2L, "J2", ProductionJobStatus.ACTIVE, true);
@@ -179,7 +179,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC004 getJobDetail: maps prescription, blank codes, coating, reworkCount and throws when missing")
+    @DisplayName("UTC004 getJobDetail: ánh xạ toa kính, mã phôi, lớp phủ, số lần làm lại và báo lỗi khi thiếu")
     void getJobDetail_FoundAndNotFound() {
         when(productionJobRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getJobDetail(999L))
@@ -215,7 +215,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC005 startJob & completeJob: delegates to workerStationService or throws FORBIDDEN without employee")
+    @DisplayName("UTC005 startJob & completeJob: uỷ quyền sang workerStationService hoặc ném FORBIDDEN khi thiếu nhân viên")
     void startAndCompleteJob_SuccessAndForbidden() {
         when(employeeRepository.findByUserId(99L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.startJob(10L, 99L))
@@ -244,7 +244,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC006 qcPass: resolves inspector employee and delegates to qcInspectionService")
+    @DisplayName("UTC006 qcPass: tìm nhân viên kiểm định và uỷ quyền sang qcInspectionService")
     void qcPass_Success() {
         Employee inspector = Employee.builder().id(40L).build();
         ProductionJob job = sampleJob(10L, "JOB-010", ProductionJobStatus.COMPLETED, true);
@@ -261,7 +261,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC007 batchStart & batchComplete: handles null, jobIds list, and items list")
+    @DisplayName("UTC007 batchStart & batchComplete: xử lý request null, danh sách jobIds và danh sách items")
     void batchStartAndBatchComplete_AllBranches() {
         assertThat(service.batchStart(null, 20L)).isEmpty();
         assertThat(service.batchStart(new BatchStartRequest(null), 20L)).isEmpty();
@@ -295,7 +295,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC008 getJobs: blank code, empty filters, missing ids and minimal job without statusFilter")
+    @DisplayName("UTC008 getJobs: xử lý mã rỗng, bộ lọc rỗng, ID thiếu và JOB tối giản không có statusFilter")
     void getJobs_BlankCodeAndMinimalEntity() {
         ProductionJob minimalJob = ProductionJob.builder()
                 .id(50L).jobNo("JOB-MIN").jobActive(true).build();
@@ -328,7 +328,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC009 getJobDetail: handles minimal eyes/product/executions and STOPPED stage fallback")
+    @DisplayName("UTC009 getJobDetail: xử lý thông số mắt/sản phẩm/lượt chạy tối giản và trạng thái STOPPED")
     void getJobDetail_MinimalFieldsAndStoppedStage() {
         OrderItem minimalItem = OrderItem.builder().id(201L).build();
         minimalItem.setEyes(List.of(OrderEye.builder().id(1L).build()));
@@ -357,7 +357,7 @@ class JobOperationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC010 getJobs: handles inactive job with null orderItem in ID filter")
+    @DisplayName("UTC010 getJobs: xử lý JOB đã đóng có orderItem null trong bộ lọc ID")
     void getJobs_InactiveJobWithNullOrderItem() {
         ProductionJob inactiveNoItem = ProductionJob.builder()
                 .id(80L).jobNo("JOB-080").jobActive(false).orderItem(null).build();
