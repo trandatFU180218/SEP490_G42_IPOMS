@@ -300,48 +300,54 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC022 process: diameter = 32767")
+    @DisplayName("UTC022 process: diameter = 1")
+    void acceptsTheSmallestDiameter() throws Exception {
+        assertThat(blankErrors(blankRow(5, "1"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("UTC023 process: diameter = 32767")
     void acceptsTheLargestDiameter() throws Exception {
         assertThat(blankErrors(blankRow(5, "32767"))).isEmpty();
     }
 
     @Test
-    @DisplayName("UTC023 process: diameter = 32768")
+    @DisplayName("UTC024 process: diameter = 32768")
     void refusesADiameterThatDoesNotFit() throws Exception {
         assertThat(blankErrors(blankRow(5, "32768"))).containsExactly(
                 "Dia must be a positive integer in millimeters.");
     }
 
     @Test
-    @DisplayName("UTC024 process: diameter = 70.5")
+    @DisplayName("UTC025 process: diameter = 70.5")
     void refusesADecimalDiameter() throws Exception {
         assertThat(blankErrors(blankRow(5, "70.5"))).containsExactly(
                 "Dia must be a positive integer in millimeters.");
     }
 
     @Test
-    @DisplayName("UTC025 process: diameter is not a number")
+    @DisplayName("UTC026 process: diameter is not a number")
     void refusesADiameterThatIsNotANumber() throws Exception {
         assertThat(blankErrors(blankRow(5, "x"))).containsExactly(
                 "Dia must be a positive integer in millimeters.");
     }
 
     @Test
-    @DisplayName("UTC026 process: ADD is not a number")
+    @DisplayName("UTC027 process: ADD is not a number")
     void refusesAnAddThatIsNotANumber() throws Exception {
         assertThat(blankErrors(blankRow(6, "x"))).containsExactly(
                 "ADD must be a valid decimal and is required for FT, RT and PAL.");
     }
 
     @Test
-    @DisplayName("UTC027 process: PAL blank without ADD")
+    @DisplayName("UTC028 process: PAL blank without ADD")
     void needsAnAddForAProgressiveBlank() throws Exception {
         assertThat(blankErrors(blankRow(7, "PAL"))).containsExactly(
                 "ADD must be a valid decimal and is required for FT, RT and PAL.");
     }
 
     @Test
-    @DisplayName("UTC028 process: PAL blank with ADD")
+    @DisplayName("UTC029 process: PAL blank with ADD")
     void acceptsAProgressiveBlankWithAdd() throws Exception {
         String[] row = blankRow(6, "2.00");
         row[7] = "pal";
@@ -350,14 +356,14 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC029 process: type is unknown")
+    @DisplayName("UTC030 process: type is unknown")
     void refusesAnUnknownType() throws Exception {
         assertThat(blankErrors(blankRow(7, "XX"))).containsExactly(
                 "Type must be SV, FT, RT or PAL.");
     }
 
     @Test
-    @DisplayName("UTC030 process: conversion with an unknown lens and an unknown blank")
+    @DisplayName("UTC031 process: conversion with an unknown lens and an unknown blank")
     void refusesAConversionWithoutLensAndBlank() throws Exception {
         catalog();
 
@@ -370,7 +376,7 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC031 process: the same conversion twice")
+    @DisplayName("UTC032 process: the same conversion twice")
     void refusesADuplicateConversion() throws Exception {
         catalog();
 
@@ -382,7 +388,7 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC032 process: file without name")
+    @DisplayName("UTC033 process: file without name")
     void usesADefaultFileName() throws Exception {
         catalog();
         MockMultipartFile content = workbookFile(List.<String[]>of(BLANK), List.of());
@@ -393,25 +399,25 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC033 process: file name with a Windows folder")
+    @DisplayName("UTC034 process: file name with a Windows folder")
     void removesTheFolderOfTheFileName() throws Exception {
         assertThat(previewNamed("C:\\data\\blanks.xlsx").fileName()).isEqualTo("blanks.xlsx");
     }
 
     @Test
-    @DisplayName("UTC034 process: file name of 255 characters")
+    @DisplayName("UTC035 process: file name of 255 characters")
     void acceptsAFileNameOf255Characters() throws Exception {
         assertThat(previewNamed("a".repeat(255)).fileName()).hasSize(255);
     }
 
     @Test
-    @DisplayName("UTC035 process: file name of 256 characters")
+    @DisplayName("UTC036 process: file name of 256 characters")
     void refusesAFileNameOf256Characters() throws Exception {
         assertError(() -> previewNamed("a".repeat(256)), ErrorCode.EXCEL_PROCESSING_ERROR);
     }
 
     @Test
-    @DisplayName("UTC036 process: file name is only a folder")
+    @DisplayName("UTC037 process: file name is only a folder")
     void refusesAFileNameThatIsAFolder() throws Exception {
         assertError(() -> previewNamed("data/"), ErrorCode.EXCEL_PROCESSING_ERROR);
     }
@@ -419,7 +425,7 @@ class BlankImportServiceImplTest {
     // ---------- getHistory ----------
 
     @Test
-    @DisplayName("UTC037 getHistory: two versions")
+    @DisplayName("UTC038 getHistory: two versions")
     void returnsTheVersions() {
         when(imports.findAllByImportTypeOrderByVersionNoDesc(CatalogImportType.BLANK))
                 .thenReturn(List.of(version(2L, 4), version(1L, 3)));
@@ -437,7 +443,7 @@ class BlankImportServiceImplTest {
     // ---------- getDetail ----------
 
     @Test
-    @DisplayName("UTC038 getDetail: version with a blank and a conversion")
+    @DisplayName("UTC039 getDetail: version with a blank and a conversion")
     void returnsTheRowsOfAVersion() {
         when(imports.findByIdAndImportType(2L, CatalogImportType.BLANK)).thenReturn(Optional.of(version(2L, 4)));
         Blank blank = Blank.builder().id(9L).blankCode("B001").brand(new Brand(1L, "ZENOPTIC"))
@@ -459,7 +465,7 @@ class BlankImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC039 getDetail: version does not exist")
+    @DisplayName("UTC040 getDetail: version does not exist")
     void refusesAnUnknownVersion() {
         assertError(() -> service.getDetail(99L), ErrorCode.RESOURCE_NOT_FOUND);
     }
