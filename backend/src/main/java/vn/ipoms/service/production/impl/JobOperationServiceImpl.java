@@ -49,7 +49,7 @@ public class JobOperationServiceImpl implements JobOperationService {
     private final JobLensRepository jobLensRepository;
     private final EmployeeRepository employeeRepository;
     private final DefectReportRepository defectReportRepository;
-    @SuppressWarnings("unused") // Kept in constructor for backward compatibility with existing unit tests.
+    @SuppressWarnings("unused") // Giữ lại trong constructor để tương thích ngược với các unit test hiện có.
     private final LabDispositionRepository labDispositionRepository;
     private final WorkerStationService workerStationService;
     private final QcInspectionService qcInspectionService;
@@ -69,7 +69,7 @@ public class JobOperationServiceImpl implements JobOperationService {
         List<String> statusFilter = ProductionPageHelper.normalizeTokens(
                 displayStatuses != null && !displayStatuses.isEmpty() ? displayStatuses : statusCodes);
 
-        // 1. Direct barcode scan by exact JOB number: active attempt wins over stopped history.
+        // 1. Quét mã vạch trực tiếp theo số JOB: ưu tiên lần chạy đang mở (active) hơn lịch sử đã dừng.
         if (code != null && !code.isBlank()) {
             List<ProductionJob> matches = productionJobRepository
                     .findByJobNoIgnoreCaseOrderByJobActiveDescAttemptNoDesc(code.trim());
@@ -81,20 +81,20 @@ public class JobOperationServiceImpl implements JobOperationService {
             return new PageImpl<>(ProductionPageHelper.slice(filtered, normalizedPage), normalizedPage, filtered.size());
         }
 
-        // 2. Resolve requested JOB IDs once in batch (replaces inactive attempts with active ones).
+        // 2. Quy đổi danh sách ID JOB theo lô (thay thế các lần chạy cũ đã đóng bằng JOB đang mở).
         boolean filterByIds = ids != null && !ids.isEmpty();
         List<Long> resolvedIds = filterByIds ? resolveActiveJobIds(ids) : NO_ID_FILTER;
 
         String keywordPattern = ProductionPageHelper.toLikePattern(keyword);
 
-        // 3. No derived display-status filter: paginate directly in DB, then batch-load children for 1 page.
+        // 3. Không lọc theo trạng thái hiển thị suy diễn: phân trang trực tiếp trên DB rồi tải theo lô cho 1 trang.
         if (statusFilter.isEmpty()) {
             Page<ProductionJob> page = productionJobRepository.searchLatestJobs(
                     orderId, keywordPattern, filterByIds, resolvedIds, ProductionPageHelper.unsorted(normalizedPage));
             return new PageImpl<>(mapToJobResponses(page.getContent()), normalizedPage, page.getTotalElements());
         }
 
-        // 4. With derived display-status filter: reuse the same JPQL with Pageable.unpaged(), then filter & slice.
+        // 4. Có lọc theo trạng thái hiển thị suy diễn: dùng chung JPQL với Pageable.unpaged(), sau đó lọc & cắt trang.
         List<ProductionJob> candidates = productionJobRepository.searchLatestJobs(
                 orderId, keywordPattern, filterByIds, resolvedIds, Pageable.unpaged()).getContent();
         List<JobResponse> filtered = filterByDisplayStatus(mapToJobResponses(candidates), statusFilter);

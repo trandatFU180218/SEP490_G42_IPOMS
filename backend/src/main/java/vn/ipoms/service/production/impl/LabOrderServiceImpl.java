@@ -136,7 +136,7 @@ public class LabOrderServiceImpl implements LabOrderService {
     private final OrderQueryService orderQueryService;
     private final ProductionJobService productionJobService;
     private final ObjectMapper objectMapper;
-    @SuppressWarnings("unused") // Kept in constructor for backward compatibility with existing unit tests.
+    @SuppressWarnings("unused") // Giữ lại trong constructor để tương thích ngược với các unit test hiện có.
     private final LabDispositionRepository labDispositionRepository;
     private final WarrantyRequestRepository warrantyRequestRepository;
 
@@ -262,7 +262,7 @@ public class LabOrderServiceImpl implements LabOrderService {
     @Override
     @Transactional
     public LabOrderSummaryResponse releaseToProduction(Long orderId, SaveProductionSetupRequest request, Long userId) {
-        // 1. Validate order state, stages, job numbers, blanks, base and diameter
+        // 1. Kiểm tra trạng thái đơn, công đoạn, số JOB, phôi, độ cong base và đường kính dia
         RxOrder order = rxOrderRepository.findByIdAndDeletedFalse(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Order not found"));
         ensureSetupEditable(order);
@@ -327,7 +327,7 @@ public class LabOrderServiceImpl implements LabOrderService {
             throw AppException.withFieldErrors(errorCode, errors, errors.get(0).message());
         }
 
-        // 2. Execute: persist stages/draft, free reused warranty jobs, update eyes, create jobs, transition order
+        // 2. Thực thi: lưu tuyến công đoạn/bản nháp, giải phóng JOB bảo hành tái sử dụng, cập nhật mắt kính, tạo JOB, chuyển trạng thái đơn
         List<Long> sortedStageIds = chosenStageIds.stream()
                 .distinct()
                 .map(stageById::get)

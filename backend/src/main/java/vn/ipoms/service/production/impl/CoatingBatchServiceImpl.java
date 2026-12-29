@@ -74,7 +74,7 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
             throw new AppException(ErrorCode.BAD_REQUEST, "Công đoạn của JOB không khớp với công đoạn của mẻ phủ");
         }
 
-        // A batch start is a station start: same prior-stage, QC1/QC2 and lens-state gates (GBR-QC-03, GBR-QC-05).
+        // Bắt đầu mẻ là bắt đầu tại trạm: áp dụng cùng cổng kiểm tra công đoạn trước, QC1/QC2 và trạng thái tròng (GBR-QC-03, GBR-QC-05).
         StageExecution started = workerStationService.scanStartStage(exec.getId(), workerRef(batch.getWorker()));
         started.setCoatingBatch(batch);
         started.setStartedAt(batch.getStartedAt());
@@ -90,7 +90,7 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         if (batch.getCompletedAt() != null) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Coating batch is already completed");
         }
-        // GBR-WK-01, UC-WK-02 step 11.2: only the worker who started the batch completes it (MSG-CM-23).
+        // GBR-WK-01, UC-WK-02 bước 11.2: chỉ thợ đã bắt đầu mẻ mới được hoàn thành mẻ đó (MSG-CM-23).
         if (workerId != null) {
             Employee finisher = employeeRepository.findByUserId(workerId)
                     .orElseGet(() -> employeeRepository.findById(workerId)
@@ -104,9 +104,9 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         batch.setCompletedAt(now);
         CoatingBatch savedBatch = coatingBatchRepository.save(batch);
 
-        // A batch finish is a station finish for each JOB, so the coating stage that closes the route queues QC2.
+        // Hoàn thành mẻ là hoàn thành tại trạm cho từng JOB, nên công đoạn phủ cuối tuyến sẽ đẩy sang chờ QC2.
         Long finisherId = workerId != null ? workerId : workerRef(batch.getWorker());
-        // Only current runs are completed; a run of the batch replaced meanwhile by a Rework run stays as it is.
+        // Chỉ hoàn thành các lượt chạy hiện tại; lượt chạy trong mẻ đã bị thay thế bởi Rework sẽ giữ nguyên.
         for (StageExecution exec : stageExecutionRepository.findByCoatingBatchId(batchId)) {
             if (exec.getStatus() == StageExecutionStatus.IN_PROCESS
                     && (exec.getProductionJob() == null || StageExecutionPolicy.isCurrent(exec,
@@ -118,7 +118,7 @@ public class CoatingBatchServiceImpl implements CoatingBatchService {
         return savedBatch;
     }
 
-    /** Station services resolve a worker by user id first, so pass the login id when the employee has one. */
+    /** Các service tại trạm ưu tiên tìm thợ theo userId, nên truyền userId đăng nhập nếu nhân viên có tài khoản. */
     private static Long workerRef(Employee worker) {
         return worker.getUser() != null ? worker.getUser().getId() : worker.getId();
     }

@@ -68,7 +68,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Override
     @Transactional
     public ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long blankId, Long routeId, List<Long> stageIds, Long labLeaderUserId) {
-        // 1. Load & validate
+        // 1. Tải dữ liệu & kiểm tra điều kiện hợp lệ
         OrderItem item = orderItemRepository.findById(orderItemId)
                 .orElseThrow(ResourceNotFoundException::new);
         RxOrder order = item.getRxOrder();
@@ -76,7 +76,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                 .orElseThrow(ResourceNotFoundException::new);
         Blank blank = resolveApprovedBlank(item, blankId);
 
-        // 2. Execute: create job, job lenses, order/job stages, transition order
+        // 2. Thực thi: tạo JOB, tròng kính của JOB, công đoạn của đơn/JOB, chuyển trạng thái đơn
         ProductionJob savedJob = productionJobRepository.save(ProductionJob.builder()
                 .orderItem(item)
                 .jobNo(jobNo)
@@ -161,7 +161,7 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                     .build());
         }
 
-        // UC-LL-05: a Remake runs every stage of its order from stage 1 (rx_order_stage).
+        // UC-LL-05: Remake sẽ chạy lại toàn bộ tuyến công đoạn của đơn hàng từ công đoạn 1 (rx_order_stage).
         List<ProductionStage> route = resolveRemakeStages(parentJob, stageIds);
         int seq = 1;
         for (ProductionStage stage : route) {

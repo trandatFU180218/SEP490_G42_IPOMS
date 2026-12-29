@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Shared pagination, filter normalization and stage-code helpers for Lab Leader, QC and Worker modules.
+ * Tiện ích dùng chung cho phân trang, chuẩn hóa bộ lọc và mã công đoạn của Lab Leader, QC và Worker.
  */
 public final class ProductionPageHelper {
 
     private ProductionPageHelper() {
     }
 
-    /** Normalizes page number (>= 0) and page size into [1, MAX_PAGE_SIZE], preserving sort. */
+    /** Chuẩn hóa số trang (>= 0) và kích thước trang trong [1, MAX_PAGE_SIZE], giữ nguyên thứ tự sắp xếp. */
     public static Pageable normalize(Pageable pageable) {
         if (pageable == null || pageable.isUnpaged()) {
             return PageRequest.of(AppConstants.DEFAULT_PAGE, AppConstants.DEFAULT_PAGE_SIZE);
@@ -33,18 +33,18 @@ public final class ProductionPageHelper {
         return PageRequest.of(page, size, pageable.getSort());
     }
 
-    /** Alias kept for existing callers; delegates to {@link #normalize(Pageable)}. */
+    /** Tên gọi cũ giữ lại để tương thích với các nơi đang gọi; uỷ quyền sang {@link #normalize(Pageable)}. */
     public static Pageable clamp(Pageable pageable) {
         return normalize(pageable);
     }
 
-    /** Returns an unsorted copy of the pageable for queries that define ORDER BY directly in JPQL. */
+    /** Trả về bản sao Pageable không kèm Sort cho các query đã định nghĩa ORDER BY trực tiếp trong JPQL. */
     public static Pageable unsorted(Pageable pageable) {
         Pageable clamped = clamp(pageable);
         return PageRequest.of(clamped.getPageNumber(), clamped.getPageSize());
     }
 
-    /** Converts a search keyword into a lowercase SQL LIKE pattern, or null when blank. */
+    /** Chuyển từ khóa tìm kiếm thành mẫu SQL LIKE chữ thường, hoặc null nếu rỗng. */
     public static String toLikePattern(String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return null;
@@ -52,7 +52,7 @@ public final class ProductionPageHelper {
         return "%" + keyword.trim().toLowerCase() + "%";
     }
 
-    /** Trims non-blank tokens from a query-param list (handles both repeated params and comma values). */
+    /** Cắt khoảng trắng và lọc bỏ phần tử rỗng từ danh sách tham số (hỗ trợ cả tham số lặp và chuỗi ngăn cách dấu phẩy). */
     public static List<String> normalizeTokens(List<String> raw) {
         if (raw == null || raw.isEmpty()) {
             return List.of();
@@ -72,7 +72,7 @@ public final class ProductionPageHelper {
         return result;
     }
 
-    /** Returns trimmed, uppercased unique tokens from a query-param list. */
+    /** Trả về danh sách token duy nhất đã cắt khoảng trắng và viết hoa từ tham số truy vấn. */
     public static Set<String> normalizeUpperTokens(List<String> raw) {
         Set<String> result = new LinkedHashSet<>();
         for (String token : normalizeTokens(raw)) {
@@ -81,7 +81,7 @@ public final class ProductionPageHelper {
         return result;
     }
 
-    /** Slices an in-memory list according to pageable offset and page size. */
+    /** Cắt danh sách trong bộ nhớ theo vị trí offset và kích thước trang của Pageable. */
     public static <T> List<T> slice(List<T> list, Pageable pageable) {
         if (list == null || list.isEmpty()) {
             return List.of();
@@ -94,7 +94,7 @@ public final class ProductionPageHelper {
         return list.subList(start, end);
     }
 
-    /** Single source of truth for stage code from a ProductionStage entity. */
+    /** Nguồn chuẩn duy nhất suy ra mã công đoạn từ entity ProductionStage. */
     public static String resolveStageCode(ProductionStage stage) {
         if (stage == null) {
             return "PREPARATION";

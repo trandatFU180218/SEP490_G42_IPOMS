@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Validation rules for Lab Leader order setup, release, waiting-blank, cancel and packing readiness.
+ * Tập hợp các quy tắc kiểm tra hợp lệ cho Lab Leader khi thiết lập sản xuất, phát hành đơn, chờ phôi, hủy đơn và kiểm tra điều kiện đóng gói.
  */
 public final class LabOrderValidator {
 
@@ -78,7 +78,7 @@ public final class LabOrderValidator {
         if (!CANCELLABLE_STATUSES.contains(currentCode)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }
-        // A "-BH" order (free or chargeable) cannot be cancelled once in production (file 00 §5, 03/12/2026).
+        // Đơn "-BH" (miễn phí hoặc tính phí) không được phép hủy khi đã vào sản xuất (file 00 §5, 03/12/2026).
         if (order.getWarrantyRequest() != null && OrderStatusCode.IN_PROCESS.name().equals(currentCode)) {
             throw new AppException(ErrorCode.ORDER_STATE_CHANGED);
         }

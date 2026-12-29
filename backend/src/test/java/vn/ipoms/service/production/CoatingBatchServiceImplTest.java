@@ -74,7 +74,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("Adding a JOB to a batch is rejected when the station gate rejects its start")
+    @DisplayName("Thêm JOB vào mẻ bị từ chối khi cổng trạm không cho phép bắt đầu")
     void addingJobUsesStationStartGate() {
         StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.NOT_STARTED);
         when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
@@ -89,7 +89,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("A JOB of another stage cannot join the batch")
+    @DisplayName("JOB thuộc công đoạn khác không thể tham gia mẻ phủ")
     void addingJobOfOtherStageIsRejected() {
         StageExecution exec = execution(22L, ProductionStage.builder().id(4L).stageNo(4).build(),
                 StageExecutionStatus.NOT_STARTED);
@@ -103,7 +103,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("Completing a batch finishes each running JOB through the station, which queues QC")
+    @DisplayName("Hoàn thành mẻ sẽ kết thúc từng JOB đang chạy qua trạm và đẩy sang chờ QC")
     void completingBatchFinishesThroughStation() {
         StageExecution running = execution(21L, hardCoat, StageExecutionStatus.IN_PROCESS);
         StageExecution alreadyFinished = execution(23L, hardCoat, StageExecutionStatus.FINISHED);
@@ -149,7 +149,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC001 createBatch: valid stage and worker creates batch with generated code")
+    @DisplayName("UTC001 createBatch: công đoạn và thợ hợp lệ tạo mẻ phủ kèm mã sinh tự động")
     void createBatch_Success() {
         Employee worker = Employee.builder().id(1L).fullName("Worker 1").build();
         ProductionStage arStage = ProductionStage.builder().id(4L).stageNo(4).name("AR Coat").build();
@@ -167,7 +167,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC002 createBatch: stage not found throws ResourceNotFoundException")
+    @DisplayName("UTC002 createBatch: không tìm thấy công đoạn ném ResourceNotFoundException")
     void createBatch_StageNotFound_ThrowsResourceNotFound() {
         when(productionStageRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -177,7 +177,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC008 createBatch: worker not found throws ResourceNotFoundException")
+    @DisplayName("UTC008 createBatch: không tìm thấy thợ ném ResourceNotFoundException")
     void createBatch_WorkerNotFound_ThrowsResourceNotFound() {
         when(productionStageRepository.findById(4L)).thenReturn(Optional.of(hardCoat));
         when(employeeRepository.findById(999L)).thenReturn(Optional.empty());
@@ -188,7 +188,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC003 addExecutionToBatch: matching open batch starts and assigns execution")
+    @DisplayName("UTC003 addExecutionToBatch: mẻ đang mở khớp công đoạn bắt đầu và gán lượt chạy")
     void addExecutionToBatch_Success_WithUserLinkedWorker() {
         batch.setWorker(Employee.builder().id(101L).user(User.builder().id(501L).build()).build());
         StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.NOT_STARTED);
@@ -204,7 +204,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC004 addExecutionToBatch: completed batch throws BAD_REQUEST")
+    @DisplayName("UTC004 addExecutionToBatch: mẻ đã hoàn thành ném BAD_REQUEST")
     void addExecutionToBatch_CompletedBatch_ThrowsBadRequest() {
         batch.setCompletedAt(LocalDateTime.now().minusMinutes(5));
         StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.NOT_STARTED);
@@ -217,7 +217,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC009 addExecutionToBatch: batch or execution not found or null stage rejected")
+    @DisplayName("UTC009 addExecutionToBatch: từ chối khi thiếu mẻ, thiếu lượt chạy hoặc stage bị null")
     void addExecutionToBatch_NotFoundAndNullStage() {
         when(coatingBatchRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> coatingBatchService.addExecutionToBatch(999L, 21L))
@@ -243,7 +243,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC006 completeBatch: already completed batch throws BAD_REQUEST")
+    @DisplayName("UTC006 completeBatch: mẻ đã hoàn thành trước đó ném BAD_REQUEST")
     void completeBatch_AlreadyCompleted_ThrowsBadRequest() {
         batch.setCompletedAt(LocalDateTime.now().minusMinutes(5));
         when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
@@ -254,7 +254,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC007 completeBatch: batch with zero executions completes cleanly")
+    @DisplayName("UTC007 completeBatch: mẻ không có lượt chạy nào vẫn hoàn thành sạch sẽ")
     void completeBatch_EmptyExecutions_CompletesCleanly() {
         when(coatingBatchRepository.findById(7L)).thenReturn(Optional.of(batch));
         when(employeeRepository.findByUserId(101L)).thenReturn(Optional.empty());
@@ -269,7 +269,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC010 completeBatch: unknown batch or finisher throws ResourceNotFoundException")
+    @DisplayName("UTC010 completeBatch: mẻ hoặc người hoàn thành không tồn tại ném ResourceNotFoundException")
     void completeBatch_NotFound_ThrowsResourceNotFound() {
         when(coatingBatchRepository.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> coatingBatchService.completeBatch(999L, 101L))
@@ -283,7 +283,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC012 listBatches: returns paginated batches")
+    @DisplayName("UTC012 listBatches: trả về danh sách mẻ phủ có phân trang")
     void listBatches_ReturnsPage() {
         Pageable pageable = PageRequest.of(0, 10);
         Page<CoatingBatch> expected = new PageImpl<>(List.of(batch), pageable, 1);
@@ -296,7 +296,7 @@ class CoatingBatchServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC013 getBatchExecutions: returns executions belonging to batch")
+    @DisplayName("UTC013 getBatchExecutions: trả về danh sách lượt chạy thuộc mẻ phủ")
     void getBatchExecutions_ReturnsList() {
         StageExecution exec = execution(21L, hardCoat, StageExecutionStatus.IN_PROCESS);
         when(stageExecutionRepository.findByCoatingBatchId(7L)).thenReturn(List.of(exec));

@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Stateless Entity-to-DTO mapper for shopfloor JOB list items and JOB detail views.
+ * Mapper stateless chuyển đổi Entity sang DTO cho danh sách JOB tại xưởng và chi tiết JOB.
  */
 public final class JobResponseMapper {
 
