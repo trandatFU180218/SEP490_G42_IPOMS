@@ -16,7 +16,7 @@ export const dealerApi = {
   /** Assigned dealers (UC-SL-01) and dealer debt list (UC-SL-05): same rows, debt figures calculated at load time. */
   getDealers: ({ statuses, ...filter }: DealerFilter) =>
     http.get<PageResponse<DealerResponse>>('/dealers', { params: { ...filter, statuses: statuses?.length ? statuses.join(',') : undefined } }),
-  // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address) | UC-DE-01, GBR-CM-11
+  // GET /api/v1/dealers/me | KHỚP BE (DealerResponse có salesName, address; không có defaultDiscountPct, Branch không có creditLimit / paymentTermDays) | UC-DE-01, GBR-CM-11, GBR-CM-08, GBR-DE-04
   /** Dealer of the signed-in dealer / branch account (order header, GBR-CM-11). */
   getMyDealer: () => http.get<DealerResponse>('/dealers/me'),
   // GET /api/v1/dealers/{dealerId}/branches | KHỚP BE (develop 20d264d: BranchResponse có branchCode, address) | UC-DE-01, GBR-CM-11
@@ -24,7 +24,7 @@ export const dealerApi = {
   getDealerBranches: (dealerId: number) => http.get<BranchOptionResponse[]>(`/dealers/${dealerId}/branches`),
   // GET /api/v1/dealers/{id} | KHỚP BE (createdBy từ develop c4045bbe, chỉ trả cho SALES) | UC-SL-02
   getDealer: (id: number) => http.get<DealerDetailDto>(`/dealers/${id}`).then(toDealerDetail),
-  // GET /api/v1/dealers/by-code?dealerCode= | KHỚP BE (develop 3ca57b3; chỉ SALES; mã khớp chính xác, không phân biệt hoa thường; ngoài phạm vi → 404, không Active → 409 DEALER_STATUS_NOT_ALLOWED) | UC-DE-01 luồng 1.1
+  // GET /api/v1/dealers/by-code?dealerCode= | KHỚP BE (develop 3ca57b3; chỉ SALES; mã khớp chính xác, không phân biệt hoa thường; ngoài phạm vi hoặc đại lý không Active → 404 RESOURCE_NOT_FOUND) | UC-DE-01 luồng 1.1
   /** Sales creating an order on behalf of a dealer: the full dealer code typed in step 1 finds that one dealer. */
   getDealerByCode: (dealerCode: string) => http.get<DealerDetailDto>('/dealers/by-code', { params: { dealerCode } }).then(toDealerDetail),
   // GET /api/v1/dealers/creation-defaults | KHỚP BE (develop 20d264d, chỉ SALES) | UC-SL-03, GBR-SL-02, file 00 §6, UC-SL-12

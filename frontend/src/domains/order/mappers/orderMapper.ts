@@ -34,6 +34,18 @@ function toEyeDto(eye: OrderEye, frame: OrderFrame | null): OrderEyeRequestDto |
   }
 }
 
+/**
+ * Các dòng và mắt thực sự nằm trong request, theo đúng thứ tự items[] / eyes[] mà BE dùng trong đường dẫn lỗi
+ * (items[i].eyes[j].field). Mắt không đặt (số lượng 0) và dòng không còn mắt nào không được gửi, nên eyes[0] có thể là
+ * mắt L. `bodyIndex`: vị trí dòng trong body.items.
+ */
+export function sentItemEyes(body: SaveRxOrderRequest): { bodyIndex: number; sides: OrderEye['side'][] }[] {
+  return body.items.flatMap((item, bodyIndex) => {
+    const sides = item.eyes.filter(eye => toEyeDto(eye, item.frame)).map(eye => eye.side)
+    return sides.length ? [{ bodyIndex, sides }] : []
+  })
+}
+
 /** Form content → SaveRxOrderRequest. Services of the order go on its line (one line per order, user 16/11). */
 export function toSaveRequestDto(body: SaveRxOrderRequest): SaveRxOrderRequestDto {
   const items: OrderItemRequestDto[] = body.items.flatMap(item => {
@@ -154,6 +166,8 @@ export function fromDetailDto(dto: RxOrderDetailDto): RxOrderResponse {
     mirrorColor: (dto.mirrorColor as string | null | undefined) ?? dto.items.find(item => item.mirrorColor)?.mirrorColor ?? '',
     items: dto.items.map(toItem), additionalServices: services.map(service),
     retailTotal: dto.retailTotal ?? 0, warningCodes: dto.warningCodes ?? [],
+    // Cách Sales nhập giá: mở lại đơn bị trả về đúng dạng % hoặc số tiền đã nhập.
+    businessPriceMode: dto.discountInput ?? null, netAmount: dto.netAmount ?? null,
     photos: dto.photos ?? [],
     photoNames: dto.photos?.map(photo => photo.fileName) ?? (dto.photoNames as string[] | undefined) ?? [],
     ...csExtras(dto),

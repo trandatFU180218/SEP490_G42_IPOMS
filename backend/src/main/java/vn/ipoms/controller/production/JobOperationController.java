@@ -1,10 +1,10 @@
 package vn.ipoms.controller.production;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -25,17 +25,20 @@ import org.springframework.web.multipart.MultipartHttpServletRequest;
 import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.production.BatchCompleteRequest;
 import vn.ipoms.dto.request.production.BatchStartRequest;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.dto.response.production.JobDetailResponse;
 import vn.ipoms.dto.response.production.JobResponse;
 import vn.ipoms.dto.response.quality.DefectReportResponse;
+import vn.ipoms.exception.AppException;
+import vn.ipoms.exception.ErrorCode;
 import vn.ipoms.security.SecurityUtils;
 import vn.ipoms.service.production.JobOperationService;
+import vn.ipoms.service.production.ProductionPageHelper;
 import vn.ipoms.service.quality.DefectReportService;
 import vn.ipoms.util.AppConstants;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Tag(name = "Jobs", description = "Worker and QC operations on jobs")
 @RestController
@@ -54,13 +57,13 @@ public class JobOperationController {
     public ApiResponse<Page<JobResponse>> getJobs(
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String ids,
-            @RequestParam(required = false) String statusCodes,
-            @RequestParam(required = false) String displayStatuses,
+            @RequestParam(required = false) List<Long> ids,
+            @RequestParam(required = false) List<String> statusCodes,
+            @RequestParam(required = false) List<String> displayStatuses,
             @RequestParam(required = false) Long orderId,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE) Pageable pageable) {
         return ApiResponse.ok(jobOperationService.getJobs(
-                code, keyword, ids, statusCodes, displayStatuses, orderId, pageable));
+                code, keyword, ids, statusCodes, displayStatuses, orderId, ProductionPageHelper.clamp(pageable)));
     }
 
     @Operation(summary = "Get job detail")
@@ -74,16 +77,14 @@ public class JobOperationController {
     @PostMapping("/{id}/start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> startJob(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(jobOperationService.startJob(id, userId));
+        return ApiResponse.ok(jobOperationService.startJob(id, currentUserId()));
     }
 
     @Operation(summary = "Complete a job")
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<JobResponse> completeJob(@PathVariable Long id) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(jobOperationService.completeJob(id, userId));
+        return ApiResponse.ok(jobOperationService.completeJob(id, currentUserId()));
     }
 
     @Operation(summary = "Mark a job as passed by QC")
@@ -91,9 +92,8 @@ public class JobOperationController {
     @PreAuthorize("hasAnyRole('QC', 'ADMIN')")
     public ApiResponse<JobResponse> qcPass(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(jobOperationService.qcPass(id, userId, body));
+            @Valid @RequestBody(required = false) QcJobPassRequest body) {
+        return ApiResponse.ok(jobOperationService.qcPass(id, currentUserId(), body));
     }
 
     @Operation(summary = "Report a defect on a job",
@@ -105,9 +105,8 @@ public class JobOperationController {
             @RequestPart(value = "request", required = false) String requestJson,
             @RequestPart(value = "photos", required = false) List<MultipartFile> photos,
             HttpServletRequest request) {
-        Map<String, Object> body = parseDefectRequestBody(requestJson, request);
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.reportDefect(id, body, photos, userId));
+        ReportDefectRequest body = parseDefectRequestBody(requestJson, request);
+        return ApiResponse.ok(defectReportService.reportDefect(id, body, photos, currentUserId()));
     }
 
     @Operation(summary = "Report a defect on a job",
@@ -116,46 +115,48 @@ public class JobOperationController {
     @PreAuthorize("hasAnyRole('WORKER', 'QC', 'ADMIN')")
     public ApiResponse<DefectReportResponse> reportDefectJson(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> body) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(defectReportService.reportDefect(id, body, null, userId));
+            @Valid @RequestBody ReportDefectRequest body) {
+        return ApiResponse.ok(defectReportService.reportDefect(id, body, null, currentUserId()));
     }
 
     @Operation(summary = "Start several jobs at once")
     @PostMapping("/batch-start")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchStart(@RequestBody BatchStartRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(jobOperationService.batchStart(request, userId));
+        return ApiResponse.ok(jobOperationService.batchStart(request, currentUserId()));
     }
 
     @Operation(summary = "Complete several jobs at once")
     @PostMapping("/batch-complete")
     @PreAuthorize("hasAnyRole('WORKER', 'ADMIN')")
     public ApiResponse<List<JobResponse>> batchComplete(@RequestBody(required = false) BatchCompleteRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
-        return ApiResponse.ok(jobOperationService.batchComplete(request, userId));
+        return ApiResponse.ok(jobOperationService.batchComplete(request, currentUserId()));
     }
 
-    private Map<String, Object> parseDefectRequestBody(String requestJson, HttpServletRequest request) {
-        Map<String, Object> body = new HashMap<>();
+    private Long currentUserId() {
+        return SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
+    }
+
+    private ReportDefectRequest parseDefectRequestBody(String requestJson, HttpServletRequest request) {
         try {
             if (requestJson != null && !requestJson.isBlank()) {
-                body = objectMapper.readValue(requestJson, new TypeReference<Map<String, Object>>() {});
-            } else if (request instanceof MultipartHttpServletRequest multipartRequest) {
+                return objectMapper.readValue(requestJson, ReportDefectRequest.class);
+            }
+            if (request instanceof MultipartHttpServletRequest multipartRequest) {
                 var filePart = multipartRequest.getFile("request");
                 if (filePart != null) {
-                    body = objectMapper.readValue(filePart.getInputStream(), new TypeReference<Map<String, Object>>() {});
-                } else {
-                    String param = multipartRequest.getParameter("request");
-                    if (param != null && !param.isBlank()) {
-                        body = objectMapper.readValue(param, new TypeReference<Map<String, Object>>() {});
-                    }
+                    return objectMapper.readValue(filePart.getInputStream(), ReportDefectRequest.class);
+                }
+                String param = multipartRequest.getParameter("request");
+                if (param != null && !param.isBlank()) {
+                    return objectMapper.readValue(param, ReportDefectRequest.class);
                 }
             }
         } catch (Exception e) {
             log.warn("Failed to parse request part JSON: {}", e.getMessage());
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Invalid defect report payload");
         }
-        return body;
+        return new ReportDefectRequest();
     }
 }

@@ -24,7 +24,6 @@ public class LabOrderSummaryResponse {
     private Long id;
     private String orderCode;
     private String status;
-    private String customerName;
     
     @JsonProperty("isUrgent")
     private boolean isUrgent;
@@ -61,7 +60,5 @@ public class LabOrderSummaryResponse {
         private String reason;
         private String cancelledBy;
         private LocalDateTime cancelledAt;
-        @Builder.Default
-        private boolean restorable = true;
     }
 }

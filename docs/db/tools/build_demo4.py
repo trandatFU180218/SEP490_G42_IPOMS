@@ -1,4 +1,6 @@
-"""Build docs/db/ipoms-data-demo4.sql: the upgrade of a member DB built from the old file set to the current demo data.
+"""Build docs/db/ipoms-data-demo4.sql: the upgrade of a member DB built from the old file set to the demo data of 12/2026.
+
+HISTORY: the current ipoms-data-demo.sql comes from build_demo_data.py --demo-date and no longer matches check c below.
 
 Usage (repo root, Docker running):  python docs/db/tools/build_demo4.py
 

@@ -40,7 +40,9 @@ import vn.ipoms.service.production.StageExecutionPolicy;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -66,27 +68,16 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Override
     @Transactional
     public ProductionJob approveAndCreateJob(Long orderItemId, String jobNo, Long blankId, Long routeId, List<Long> stageIds, Long labLeaderUserId) {
+        // 1. Load & validate
         OrderItem item = orderItemRepository.findById(orderItemId)
                 .orElseThrow(ResourceNotFoundException::new);
         RxOrder order = item.getRxOrder();
-
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
+        Blank blank = resolveApprovedBlank(item, blankId);
 
-        // Resolve selected coded blank or fallback compatible blank for this lens product
-        Blank blank;
-        if (blankId != null) {
-            blank = blankRepository.findById(blankId)
-                    .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Select a suggested coded blank."));
-        } else {
-            blank = blankRepository.findCompatibleBlanks(item.getLensProduct().getId()).stream()
-                    .findFirst()
-                    .orElseGet(() -> blankRepository.findAll().stream().findFirst()
-                            .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "No blank found in catalog for this lens product")));
-        }
-
-        // Create ProductionJob (ORIGINAL)
-        ProductionJob job = ProductionJob.builder()
+        // 2. Execute: create job, job lenses, order/job stages, transition order
+        ProductionJob savedJob = productionJobRepository.save(ProductionJob.builder()
                 .orderItem(item)
                 .jobNo(jobNo)
                 .attemptNo(1)
@@ -94,81 +85,31 @@ public class ProductionJobServiceImpl implements ProductionJobService {
                 .jobActive(true)
                 .status(ProductionJobStatus.ACTIVE)
                 .approvedBy(labLeader)
-                .build();
+                .build());
 
-        ProductionJob savedJob = productionJobRepository.save(job);
-
-        // Create JobLens for each eye
-        List<OrderEye> eyes = orderEyeRepository.findByOrderItemId(orderItemId);
-        for (OrderEye eye : eyes) {
-            JobLens lens = JobLens.builder()
+        for (OrderEye eye : orderEyeRepository.findByOrderItemId(orderItemId)) {
+            jobLensRepository.save(JobLens.builder()
                     .productionJob(savedJob)
                     .orderEye(eye)
                     .blank(blank)
                     .lensStatus(LensStatus.IN_PRODUCTION)
-                    .build();
-            jobLensRepository.save(lens);
+                    .build());
         }
 
-        // Determine stages for this order/job
-        List<ProductionStage> targetStages = new ArrayList<>();
-        if (stageIds != null && !stageIds.isEmpty()) {
-            for (Long sId : stageIds) {
-                ProductionStage st = productionStageRepository.findById(sId)
-                        .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Stage not found: " + sId));
-                targetStages.add(st);
-            }
-            // Save to rx_order_stage if not yet populated
-            if (!rxOrderStageRepository.existsByIdRxOrderId(order.getId())) {
-                for (ProductionStage st : targetStages) {
-                    RxOrderStage orderStage = RxOrderStage.builder()
-                            .id(new RxOrderStageId(order.getId(), st.getId()))
-                            .rxOrder(order)
-                            .stage(st)
-                            .setBy(labLeader)
-                            .build();
-                    rxOrderStageRepository.save(orderStage);
-                }
-            }
-        } else {
-            List<RxOrderStage> existingStages = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(order.getId());
-            if (!existingStages.isEmpty()) {
-                targetStages = new ArrayList<>(existingStages.stream().map(RxOrderStage::getStage).toList());
-            } else {
-                // Default stages: 1, 2, 3, 5 mandatory; 4 if coating.hasArCoat
-                boolean hasArCoat = item.getLensProduct().getCoating() != null && item.getLensProduct().getCoating().isHasArCoat();
-                List<Integer> defaultNos = hasArCoat ? List.of(1, 2, 3, 4, 5) : List.of(1, 2, 3, 5);
-                for (Integer sNo : defaultNos) {
-                    productionStageRepository.findByStageNo(sNo).ifPresent(targetStages::add);
-                }
-                for (ProductionStage st : targetStages) {
-                    RxOrderStage orderStage = RxOrderStage.builder()
-                            .id(new RxOrderStageId(order.getId(), st.getId()))
-                            .rxOrder(order)
-                            .stage(st)
-                            .setBy(labLeader)
-                            .build();
-                    rxOrderStageRepository.save(orderStage);
-                }
-            }
-        }
-
-        // Sort by stage_no to ensure sequential execution
+        List<ProductionStage> targetStages = resolveAndPersistOrderStages(order, item, stageIds, labLeader);
         targetStages.sort(Comparator.comparingInt(ProductionStage::getStageNo));
         int seq = 1;
         for (ProductionStage stage : targetStages) {
-            StageExecution exec = StageExecution.builder()
+            stageExecutionRepository.save(StageExecution.builder()
                     .productionJob(savedJob)
                     .stage(stage)
                     .seq(seq++)
                     .status(StageExecutionStatus.NOT_STARTED)
-                    .build();
-            stageExecutionRepository.save(exec);
+                    .build());
         }
 
-        // Transition order status to READY_FOR_PRODUCTION (Worker first scan moves it to IN_PROCESS)
-        orderStateMachineService.transition(order.getId(), OrderStatusCode.READY_FOR_PRODUCTION, "Job assigned: " + jobNo, labLeaderUserId);
-
+        orderStateMachineService.transition(
+                order.getId(), OrderStatusCode.READY_FOR_PRODUCTION, "Job assigned: " + jobNo, labLeaderUserId);
         return savedJob;
     }
 
@@ -189,128 +130,49 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     public ProductionJob createRemakeJob(Long parentJobId, String jobNo, Long blankId, List<Long> stageIds, String eye, boolean keepParentActive, Long labLeaderUserId) {
         ProductionJob parentJob = productionJobRepository.findById(parentJobId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         String targetEye = StageExecutionPolicy.normalizeEye(eye, StageExecutionPolicy.EYE_BOTH);
 
-        // Deactivate superseded active jobs to avoid duplicate active_job_key while preserving sibling active jobs for the other eye.
-        List<ProductionJob> allJobs = productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(parentJob.getOrderItem().getId());
-        for (ProductionJob pj : allJobs) {
-            if (!pj.isJobActive()) {
-                continue;
-            }
-            if (StageExecutionPolicy.EYE_BOTH.equals(targetEye)) {
-                pj.setJobActive(false);
-                pj.setStatus(ProductionJobStatus.STOPPED);
-                productionJobRepository.save(pj);
-            } else if (pj.getId().equals(parentJob.getId()) && !keepParentActive) {
-                pj.setJobActive(false);
-                pj.setStatus(ProductionJobStatus.STOPPED);
-                productionJobRepository.save(pj);
-            }
-        }
-        productionJobRepository.flush();
-
-        int maxAttempt = allJobs.stream()
-                .mapToInt(ProductionJob::getAttemptNo)
-                .max()
-                .orElse(parentJob.getAttemptNo());
-        int nextAttempt = maxAttempt + 1;
+        List<ProductionJob> allJobs = productionJobRepository
+                .findByOrderItemIdOrderByAttemptNoAsc(parentJob.getOrderItem().getId());
+        int nextAttempt = deactivateSupersededJobs(allJobs, parentJob, targetEye, keepParentActive) + 1;
 
         User labLeader = userRepository.findById(labLeaderUserId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Create new Remake job
-        ProductionJob remakeJob = ProductionJob.builder()
+        ProductionJob savedRemakeJob = productionJobRepository.save(ProductionJob.builder()
                 .orderItem(parentJob.getOrderItem())
                 .jobNo(jobNo)
                 .attemptNo(nextAttempt)
                 .attemptType(AttemptType.REMAKE)
                 .parentJob(parentJob)
-                // A remake during a warranty rework stays linked to its request (several jobs per request).
                 .warrantyRequest(parentJob.getWarrantyRequest())
                 .jobActive(true)
                 .status(ProductionJobStatus.ACTIVE)
                 .approvedBy(labLeader)
-                .build();
+                .build());
 
-        ProductionJob savedRemakeJob = productionJobRepository.save(remakeJob);
-
-        // Resolve blank from specified blankId, parent lenses or compatible
-        Blank defaultBlank = null;
-        if (blankId != null) {
-            defaultBlank = blankRepository.findById(blankId).orElse(null);
-        }
-        if (defaultBlank == null) {
-            List<JobLens> parentLenses = jobLensRepository.findByProductionJobId(parentJobId);
-            defaultBlank = parentLenses.stream()
-                    .filter(l -> StageExecutionPolicy.matchesEye(l, targetEye) && l.getBlank() != null)
-                    .map(JobLens::getBlank)
-                    .findFirst()
-                    .orElseGet(() -> parentLenses.isEmpty() || parentLenses.get(0).getBlank() == null
-                            ? blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId()).stream().findFirst().orElse(null)
-                            : parentLenses.get(0).getBlank());
-        }
-
-        // Re-create JobLens only for the selected eye(s) to remake
-        List<OrderEye> allOrderEyes = orderEyeRepository.findByOrderItemId(parentJob.getOrderItem().getId());
-        List<OrderEye> selectedEyes = allOrderEyes.stream()
-                .filter(e -> StageExecutionPolicy.EYE_BOTH.equals(targetEye)
-                        || (e.getSide() != null && targetEye.equalsIgnoreCase(e.getSide().name())))
-                .toList();
-        if (selectedEyes.isEmpty()) {
-            selectedEyes = allOrderEyes;
-        }
-        for (OrderEye orderEye : selectedEyes) {
-            JobLens lens = JobLens.builder()
+        Blank defaultBlank = resolveRemakeBlank(parentJob, blankId, targetEye);
+        for (OrderEye orderEye : selectRemakeEyes(parentJob.getOrderItem().getId(), targetEye)) {
+            jobLensRepository.save(JobLens.builder()
                     .productionJob(savedRemakeJob)
                     .orderEye(orderEye)
                     .blank(defaultBlank)
                     .lensStatus(LensStatus.IN_PRODUCTION)
-                    .build();
-            jobLensRepository.save(lens);
+                    .build());
         }
 
-        // UC-LL-05: a Remake runs every stage of its order from stage 1 (rx_order_stage), not the runs left on the parent:
-        // after a one-eye Remake the parent's remaining runs belong to the other eye only.
-        if (stageIds != null && !stageIds.isEmpty()) {
-            int seq = 1;
-            for (Long sId : stageIds) {
-                ProductionStage ps = productionStageRepository.findById(sId).orElse(null);
-                if (ps != null) {
-                    StageExecution exec = StageExecution.builder()
-                            .productionJob(savedRemakeJob)
-                            .stage(ps)
-                            .seq(seq++)
-                            .eye(targetEye)
-                            .status(StageExecutionStatus.NOT_STARTED)
-                            .build();
-                    stageExecutionRepository.save(exec);
-                }
-            }
-        } else {
-            List<ProductionStage> route = rxOrderStageRepository
-                    .findByIdRxOrderIdOrderByStageStageNoAsc(parentJob.getOrderItem().getRxOrder().getId()).stream()
-                    .map(RxOrderStage::getStage)
-                    .toList();
-            if (route.isEmpty()) {
-                // An order without rx_order_stage rows: the stages of the parent, whichever eye their runs belong to.
-                route = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJobId).stream()
-                        .map(StageExecution::getStage)
-                        .distinct()
-                        .toList();
-            }
-            int seq = 1;
-            for (ProductionStage stage : route) {
-                stageExecutionRepository.save(StageExecution.builder()
-                        .productionJob(savedRemakeJob)
-                        .stage(stage)
-                        .seq(seq++)
-                        .eye(targetEye)
-                        .status(StageExecutionStatus.NOT_STARTED)
-                        .build());
-            }
+        // UC-LL-05: a Remake runs every stage of its order from stage 1 (rx_order_stage).
+        List<ProductionStage> route = resolveRemakeStages(parentJob, stageIds);
+        int seq = 1;
+        for (ProductionStage stage : route) {
+            stageExecutionRepository.save(StageExecution.builder()
+                    .productionJob(savedRemakeJob)
+                    .stage(stage)
+                    .seq(seq++)
+                    .eye(targetEye)
+                    .status(StageExecutionStatus.NOT_STARTED)
+                    .build());
         }
-
         return savedRemakeJob;
     }
 
@@ -343,5 +205,140 @@ public class ProductionJobServiceImpl implements ProductionJobService {
     @Transactional(readOnly = true)
     public Page<ProductionJob> searchJobs(Specification<ProductionJob> spec, Pageable pageable) {
         return productionJobRepository.findAll(spec, pageable);
+    }
+
+    private Blank resolveApprovedBlank(OrderItem item, Long blankId) {
+        if (blankId != null) {
+            return blankRepository.findById(blankId)
+                    .orElseThrow(() -> new AppException(ErrorCode.BAD_REQUEST, "Select a suggested coded blank."));
+        }
+        List<Blank> compatible = blankRepository.findCompatibleBlanks(item.getLensProduct().getId());
+        if (compatible.isEmpty()) {
+            throw new AppException(ErrorCode.NO_SUGGESTED_BLANK);
+        }
+        return compatible.get(0);
+    }
+
+    private List<ProductionStage> resolveAndPersistOrderStages(
+            RxOrder order, OrderItem item, List<Long> stageIds, User labLeader) {
+        List<ProductionStage> targetStages = new ArrayList<>();
+        if (stageIds != null && !stageIds.isEmpty()) {
+            for (Long sId : stageIds) {
+                ProductionStage st = productionStageRepository.findById(sId)
+                        .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Stage not found: " + sId));
+                targetStages.add(st);
+            }
+            if (!rxOrderStageRepository.existsByIdRxOrderId(order.getId())) {
+                saveOrderStages(order, targetStages, labLeader);
+            }
+            return targetStages;
+        }
+
+        List<RxOrderStage> existing = rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(order.getId());
+        if (!existing.isEmpty()) {
+            for (RxOrderStage os : existing) {
+                targetStages.add(os.getStage());
+            }
+            return targetStages;
+        }
+
+        boolean hasArCoat = item.getLensProduct().getCoating() != null && item.getLensProduct().getCoating().isHasArCoat();
+        List<Integer> defaultNos = hasArCoat ? List.of(1, 2, 3, 4, 5) : List.of(1, 2, 3, 5);
+        for (Integer sNo : defaultNos) {
+            productionStageRepository.findByStageNo(sNo).ifPresent(targetStages::add);
+        }
+        saveOrderStages(order, targetStages, labLeader);
+        return targetStages;
+    }
+
+    private void saveOrderStages(RxOrder order, List<ProductionStage> stages, User labLeader) {
+        for (ProductionStage st : stages) {
+            rxOrderStageRepository.save(RxOrderStage.builder()
+                    .id(new RxOrderStageId(order.getId(), st.getId()))
+                    .rxOrder(order)
+                    .stage(st)
+                    .setBy(labLeader)
+                    .build());
+        }
+    }
+
+    private int deactivateSupersededJobs(
+            List<ProductionJob> allJobs, ProductionJob parentJob, String targetEye, boolean keepParentActive) {
+        int maxAttempt = parentJob.getAttemptNo();
+        for (ProductionJob pj : allJobs) {
+            if (pj.getAttemptNo() > maxAttempt) {
+                maxAttempt = pj.getAttemptNo();
+            }
+            if (!pj.isJobActive()) {
+                continue;
+            }
+            boolean shouldStop = StageExecutionPolicy.EYE_BOTH.equals(targetEye)
+                    || (pj.getId().equals(parentJob.getId()) && !keepParentActive);
+            if (shouldStop) {
+                pj.setJobActive(false);
+                pj.setStatus(ProductionJobStatus.STOPPED);
+                productionJobRepository.save(pj);
+            }
+        }
+        productionJobRepository.flush();
+        return maxAttempt;
+    }
+
+    private Blank resolveRemakeBlank(ProductionJob parentJob, Long blankId, String targetEye) {
+        if (blankId != null) {
+            Blank chosen = blankRepository.findById(blankId).orElse(null);
+            if (chosen != null) {
+                return chosen;
+            }
+        }
+        List<JobLens> parentLenses = jobLensRepository.findByProductionJobId(parentJob.getId());
+        for (JobLens lens : parentLenses) {
+            if (StageExecutionPolicy.matchesEye(lens, targetEye) && lens.getBlank() != null) {
+                return lens.getBlank();
+            }
+        }
+        if (!parentLenses.isEmpty() && parentLenses.get(0).getBlank() != null) {
+            return parentLenses.get(0).getBlank();
+        }
+        List<Blank> compatible = blankRepository.findCompatibleBlanks(parentJob.getOrderItem().getLensProduct().getId());
+        return compatible.isEmpty() ? null : compatible.get(0);
+    }
+
+    private List<OrderEye> selectRemakeEyes(Long orderItemId, String targetEye) {
+        List<OrderEye> allOrderEyes = orderEyeRepository.findByOrderItemId(orderItemId);
+        if (StageExecutionPolicy.EYE_BOTH.equals(targetEye)) {
+            return allOrderEyes;
+        }
+        List<OrderEye> selected = new ArrayList<>();
+        for (OrderEye eye : allOrderEyes) {
+            if (eye.getSide() != null && targetEye.equalsIgnoreCase(eye.getSide().name())) {
+                selected.add(eye);
+            }
+        }
+        return selected.isEmpty() ? allOrderEyes : selected;
+    }
+
+    private List<ProductionStage> resolveRemakeStages(ProductionJob parentJob, List<Long> stageIds) {
+        List<ProductionStage> route = new ArrayList<>();
+        if (stageIds != null && !stageIds.isEmpty()) {
+            for (Long sId : stageIds) {
+                productionStageRepository.findById(sId).ifPresent(route::add);
+            }
+            return route;
+        }
+        for (RxOrderStage os : rxOrderStageRepository.findByIdRxOrderIdOrderByStageStageNoAsc(
+                parentJob.getOrderItem().getRxOrder().getId())) {
+            route.add(os.getStage());
+        }
+        if (!route.isEmpty()) {
+            return route;
+        }
+        Set<ProductionStage> unique = new LinkedHashSet<>();
+        for (StageExecution exec : stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(parentJob.getId())) {
+            if (exec.getStage() != null) {
+                unique.add(exec.getStage());
+            }
+        }
+        return new ArrayList<>(unique);
     }
 }

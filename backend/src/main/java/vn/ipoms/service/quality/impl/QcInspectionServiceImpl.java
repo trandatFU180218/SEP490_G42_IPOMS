@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.enums.DefectSource;
 import vn.ipoms.entity.enums.LensStatus;
@@ -38,7 +39,10 @@ import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.QcInspectionService;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -66,145 +70,74 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     public QcInspection submitQcPass(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, String remarks, Long qcEmployeeId) {
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
-        requireQc1Ready(lens, checkpoint);
-        requireQc2Ready(lens, checkpoint);
+        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
+        requireQcGateReady(lens, checkpoint, runs);
 
         Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
                 .orElseGet(() -> employeeRepository.findById(qcEmployeeId)
                         .orElseThrow(ResourceNotFoundException::new));
 
-        QcInspection inspection = QcInspection.builder()
-                .jobLens(lens)
-                .checkpoint(checkpoint)
-                .result(QcResult.PASS)
-                .measuredSph(sph)
-                .measuredCyl(cyl)
-                .measuredAxis(axis)
-                .remarks(remarks)
-                .inspectedBy(inspector)
-                .build();
-
-        QcInspection saved = qcInspectionRepository.save(inspection);
-
-        lens.setLensStatus(checkpoint == QcCheckpoint.QC1 ? LensStatus.PASS_1 : LensStatus.PASS_2);
-        jobLensRepository.save(lens);
-
-        return saved;
+        return recordPass(lens, checkpoint, sph, cyl, axis, remarks, inspector);
     }
 
     @Override
     @Transactional
-    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId) {
-        return passJobQc(jobId, qcEmployeeId, null);
+    public ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId) {
+        return passJobQc(jobId, inspectorEmployeeId, null);
     }
 
     @Override
     @Transactional
-    public ProductionJob passJobQc(Long jobId, Long qcEmployeeId, java.util.Map<String, Object> body) {
+    public ProductionJob passJobQc(Long jobId, Long inspectorEmployeeId, QcJobPassRequest request) {
+        // 1. Validate & load once (avoid per-lens DB re-fetches)
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy JOB: " + jobId));
-
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(jobId);
         if (lenses.isEmpty()) {
             throw new AppException(ErrorCode.BAD_REQUEST, "JOB không có tròng kính nào");
         }
+        Employee inspector = employeeRepository.findById(inspectorEmployeeId)
+                .orElseThrow(ResourceNotFoundException::new);
 
-        Employee inspector = employeeRepository.findByUserId(qcEmployeeId)
-                .orElseGet(() -> employeeRepository.findById(qcEmployeeId).orElse(null));
-        Long inspectorId = inspector != null ? inspector.getId() : 1L;
-
-        boolean isQc2 = lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2);
+        boolean isQc2 = false;
+        for (JobLens lens : lenses) {
+            if (lens.getLensStatus() == LensStatus.WAITING_QC2) {
+                isQc2 = true;
+                break;
+            }
+        }
         LensStatus waitingStatus = isQc2 ? LensStatus.WAITING_QC2 : LensStatus.WAITING_QC1;
-        List<JobLens> waitingLenses = lenses.stream().filter(lens -> lens.getLensStatus() == waitingStatus).toList();
+        List<JobLens> waitingLenses = new ArrayList<>();
+        for (JobLens lens : lenses) {
+            if (lens.getLensStatus() == waitingStatus) {
+                waitingLenses.add(lens);
+            }
+        }
         if (waitingLenses.isEmpty()) {
             throw new AppException(ErrorCode.BAD_REQUEST, "JOB không có tròng kính đang chờ kiểm tra QC");
         }
+
         QcCheckpoint cp = isQc2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
-
-        // Parse readings from body if present (accepts "eyes" or "inspections")
-        java.util.Map<String, java.util.Map<String, Object>> readingsByEye = new java.util.HashMap<>();
-        Object eyeListObj = (body != null) ? (body.get("eyes") != null ? body.get("eyes") : body.get("inspections")) : null;
-        if (eyeListObj instanceof List<?> list) {
-            for (Object item : list) {
-                if (item instanceof java.util.Map<?, ?> m) {
-                    Object eyeKey = m.get("eye");
-                    if (eyeKey != null) {
-                        java.util.Map<String, Object> eyeMap = new java.util.HashMap<>();
-                        m.forEach((k, v) -> eyeMap.put(k.toString(), v));
-                        readingsByEye.put(eyeKey.toString().toUpperCase(), eyeMap);
-                    }
-                }
-            }
+        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        for (JobLens lens : waitingLenses) {
+            requireQcGateReady(lens, cp, runs);
         }
 
-        for (JobLens l : waitingLenses) {
-            String eye = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
-                    ? l.getOrderEye().getSide().name().toUpperCase() : "";
-            java.util.Map<String, Object> reading = readingsByEye.get(eye);
+        // 2. Execute: record PASS inspections for all waiting lenses
+        Map<String, QcJobPassRequest.QcEyeReadingRequest> readingsByEye = indexEyeReadings(request);
+        for (JobLens lens : waitingLenses) {
+            String eye = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
+                    ? lens.getOrderEye().getSide().name().toUpperCase() : "";
+            QcJobPassRequest.QcEyeReadingRequest reading = readingsByEye.get(eye);
 
-            BigDecimal sph = BigDecimal.ZERO;
-            BigDecimal cyl = BigDecimal.ZERO;
-            Integer axis = 0;
-            String remarks = "QC Passed";
+            BigDecimal sph = (reading != null && reading.getMeasuredSph() != null) ? reading.getMeasuredSph() : BigDecimal.ZERO;
+            BigDecimal cyl = (reading != null && reading.getMeasuredCyl() != null) ? reading.getMeasuredCyl() : BigDecimal.ZERO;
+            Integer axis = (reading != null && reading.getMeasuredAxis() != null) ? reading.getMeasuredAxis() : 0;
+            String remarks = (reading != null && reading.getRemarks() != null) ? reading.getRemarks() : "QC Passed";
 
-            if (reading != null) {
-                if (reading.get("measuredSph") != null) {
-                    try { sph = new BigDecimal(reading.get("measuredSph").toString()); } catch (Exception ignored) {}
-                }
-                if (reading.get("measuredCyl") != null) {
-                    try { cyl = new BigDecimal(reading.get("measuredCyl").toString()); } catch (Exception ignored) {}
-                }
-                if (reading.get("measuredAxis") != null) {
-                    try { axis = Integer.valueOf(reading.get("measuredAxis").toString()); } catch (Exception ignored) {}
-                }
-                if (reading.get("remarks") != null) {
-                    remarks = reading.get("remarks").toString();
-                }
-            }
-
-            submitQcPass(l.getId(), cp, sph, cyl, axis, remarks, inspectorId);
+            recordPass(lens, cp, sph, cyl, axis, remarks, inspector);
         }
-
-        return productionJobRepository.findById(jobId).orElse(job);
-    }
-
-    /**
-     * QC1 (UC-QC-01, decided 10/12): only after the worker finished Surface (stage 2) for the eye being checked. Every
-     * QC1 entry goes through here: one lens (PASS / FAIL), the whole pair and a barcode scan ({@link #passJobQc}).
-     * QC1 records the result only; it never closes stage 2 for the worker nor names the inspector as the one who did it.
-     */
-    private void requireQc1Ready(JobLens lens, QcCheckpoint checkpoint) {
-        if (checkpoint != QcCheckpoint.QC1) {
-            return;
-        }
-        // Every run of the JOB, not one per seq: after a one-eye Rework the other eye still reads its earlier run.
-        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId());
-        if (!QcGatePolicy.surfaceFinished(runs, QcGatePolicy.sideOf(lens))) {
-            throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
-        }
-    }
-
-    /**
-     * QC2 (file 00 §3, user 27/11): the lens waits for QC2, the QC2 gate stage of its route (AR Coat, or Hard Coat
-     * without AR Coat) is finished and Printing & Packing has not started yet.
-     */
-    private void requireQc2Ready(JobLens lens, QcCheckpoint checkpoint) {
-        if (checkpoint != QcCheckpoint.QC2) {
-            return;
-        }
-        // Current runs of this lens's eye: the other eye's Rework neither opens nor blocks QC2 for it.
-        List<StageExecution> route = StageExecutionPolicy.currentRows(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(lens.getProductionJob().getId()),
-                QcGatePolicy.sideOf(lens));
-        Integer gate = QcGatePolicy.qc2GateStageNo(route);
-        boolean gateFinished = gate != null && route.stream().anyMatch(exec -> QcGatePolicy.stageNoOf(exec) == gate
-                && exec.getStatus() == StageExecutionStatus.FINISHED);
-        boolean printingStarted = route.stream().anyMatch(exec ->
-                QcGatePolicy.stageNoOf(exec) == QcGatePolicy.PRINTING_PACKING_STAGE_NO
-                        && exec.getStatus() != StageExecutionStatus.NOT_STARTED);
-        if (lens.getLensStatus() != LensStatus.WAITING_QC2 || !gateFinished || printingStarted) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "Tròng kính phải phủ xong (công đoạn trước In & Đóng gói) và đang chờ QC2");
-        }
+        return job;
     }
 
     @Override
@@ -216,31 +149,29 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Override
     @Transactional
     public DefectReport submitQcFail(Long jobLensId, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl, Integer axis, Long defectCodeId, Long responsibleStageId, Long responsibleWorkerId, String description, Long qcEmployeeId) {
+        // 1. Validate
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
-        requireQc1Ready(lens, checkpoint);
-        requireQc2Ready(lens, checkpoint);
+        ProductionJob job = lens.getProductionJob();
+        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        requireQcGateReady(lens, checkpoint, runs);
 
         if (responsibleWorkerId == null) {
             throw new AppException(ErrorCode.VALIDATION_FAILED,
                     "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
         }
-
         Employee responsibleWorker = employeeRepository.findById(responsibleWorkerId)
                 .orElseThrow(() -> new AppException(ErrorCode.VALIDATION_FAILED,
                         "Không tìm thấy nhân viên chịu trách nhiệm: " + responsibleWorkerId));
-
         Employee inspector = employeeRepository.findById(qcEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         DefectCode defectCode = defectCodeRepository.findById(defectCodeId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         ProductionStage responsibleStage = productionStageRepository.findById(responsibleStageId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        // Create QC inspection record
-        QcInspection inspection = QcInspection.builder()
+        // 2. Execute: save inspection, fail lens, stop job & in-process stages, save defect report
+        QcInspection savedInspection = qcInspectionRepository.save(QcInspection.builder()
                 .jobLens(lens)
                 .checkpoint(checkpoint)
                 .result(QcResult.FAIL)
@@ -249,32 +180,16 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .measuredAxis(axis)
                 .remarks(description)
                 .inspectedBy(inspector)
-                .build();
-        QcInspection savedInspection = qcInspectionRepository.save(inspection);
+                .build());
 
-        // Update lens status
         lens.setLensStatus(checkpoint == QcCheckpoint.QC1 ? LensStatus.FAIL_1 : LensStatus.FAIL_2);
         jobLensRepository.save(lens);
+        stopJobAndInProcessStages(job, runs, "QC Fail: " + defectCode.getName());
 
-        // Stop the production job and any in-process stage execution
-        ProductionJob job = lens.getProductionJob();
-        job.setStatus(ProductionJobStatus.STOPPED);
-        productionJobRepository.save(job);
-
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-        for (StageExecution exec : executions) {
-            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
-                exec.setStatus(StageExecutionStatus.STOPPED);
-                exec.setStopReason("QC Fail: " + defectCode.getName());
-                stageExecutionRepository.save(exec);
-            }
-        }
-
-        // Create DefectReport
         String eye = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
                 ? lens.getOrderEye().getSide().name() : "L";
-        DefectReport report = DefectReport.builder()
-                .productionJob(lens.getProductionJob())
+        return defectReportRepository.save(DefectReport.builder()
+                .productionJob(job)
                 .eye(eye)
                 .qcInspection(savedInspection)
                 .source(DefectSource.QC)
@@ -283,47 +198,34 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .responsibleWorker(responsibleWorker)
                 .description(description)
                 .reportedBy(inspector)
-                .build();
-
-        return defectReportRepository.save(report);
+                .build());
     }
 
     @Override
     @Transactional
     public DefectReport submitWorkerDefectReport(Long jobLensId, Long defectCodeId, Long responsibleStageId, String description, Long workerEmployeeId) {
+        // 1. Validate
         JobLens lens = jobLensRepository.findById(jobLensId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         Employee worker = employeeRepository.findById(workerEmployeeId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         DefectCode defectCode = defectCodeRepository.findById(defectCodeId)
                 .orElseThrow(ResourceNotFoundException::new);
-
         ProductionStage responsibleStage = productionStageRepository.findById(responsibleStageId)
                 .orElseThrow(ResourceNotFoundException::new);
 
-        LensStatus failStatus = (responsibleStage.getStageNo() > 2) ? LensStatus.FAIL_2 : LensStatus.FAIL_1;
-        lens.setLensStatus(failStatus);
+        // 2. Execute
+        lens.setLensStatus(responsibleStage.getStageNo() > 2 ? LensStatus.FAIL_2 : LensStatus.FAIL_1);
         jobLensRepository.save(lens);
 
         ProductionJob job = lens.getProductionJob();
-        job.setStatus(ProductionJobStatus.STOPPED);
-        productionJobRepository.save(job);
-
-        List<StageExecution> executions = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
-        for (StageExecution exec : executions) {
-            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
-                exec.setStatus(StageExecutionStatus.STOPPED);
-                exec.setStopReason("Worker defect: " + defectCode.getName());
-                stageExecutionRepository.save(exec);
-            }
-        }
+        List<StageExecution> runs = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId());
+        stopJobAndInProcessStages(job, runs, "Worker defect: " + defectCode.getName());
 
         String eye = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
                 ? lens.getOrderEye().getSide().name() : "L";
-        DefectReport report = DefectReport.builder()
-                .productionJob(lens.getProductionJob())
+        return defectReportRepository.save(DefectReport.builder()
+                .productionJob(job)
                 .eye(eye)
                 .source(DefectSource.WORKER)
                 .defectCode(defectCode)
@@ -331,9 +233,7 @@ public class QcInspectionServiceImpl implements QcInspectionService {
                 .responsibleWorker(worker)
                 .description(description)
                 .reportedBy(worker)
-                .build();
-
-        return defectReportRepository.save(report);
+                .build());
     }
 
     @Override
@@ -359,5 +259,77 @@ public class QcInspectionServiceImpl implements QcInspectionService {
     @Transactional(readOnly = true)
     public List<DefectCode> listDefectCodesByGroup(Long defectGroupId) {
         return defectCodeRepository.findByDefectGroupIdAndActiveTrue(defectGroupId);
+    }
+
+    private QcInspection recordPass(
+            JobLens lens, QcCheckpoint checkpoint, BigDecimal sph, BigDecimal cyl,
+            Integer axis, String remarks, Employee inspector) {
+        QcInspection saved = qcInspectionRepository.save(QcInspection.builder()
+                .jobLens(lens)
+                .checkpoint(checkpoint)
+                .result(QcResult.PASS)
+                .measuredSph(sph)
+                .measuredCyl(cyl)
+                .measuredAxis(axis)
+                .remarks(remarks)
+                .inspectedBy(inspector)
+                .build());
+
+        lens.setLensStatus(checkpoint == QcCheckpoint.QC1 ? LensStatus.PASS_1 : LensStatus.PASS_2);
+        jobLensRepository.save(lens);
+        return saved;
+    }
+
+    private void requireQcGateReady(JobLens lens, QcCheckpoint checkpoint, List<StageExecution> runs) {
+        if (checkpoint == QcCheckpoint.QC1) {
+            if (!QcGatePolicy.surfaceFinished(runs, QcGatePolicy.sideOf(lens))) {
+                throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
+            }
+            return;
+        }
+        if (checkpoint == QcCheckpoint.QC2) {
+            List<StageExecution> route = StageExecutionPolicy.currentRows(runs, QcGatePolicy.sideOf(lens));
+            Integer gate = QcGatePolicy.qc2GateStageNo(route);
+            boolean gateFinished = false;
+            boolean printingStarted = false;
+            for (StageExecution exec : route) {
+                int stageNo = QcGatePolicy.stageNoOf(exec);
+                if (gate != null && stageNo == gate && exec.getStatus() == StageExecutionStatus.FINISHED) {
+                    gateFinished = true;
+                }
+                if (stageNo == QcGatePolicy.PRINTING_PACKING_STAGE_NO && exec.getStatus() != StageExecutionStatus.NOT_STARTED) {
+                    printingStarted = true;
+                }
+            }
+            if (lens.getLensStatus() != LensStatus.WAITING_QC2 || !gateFinished || printingStarted) {
+                throw new AppException(ErrorCode.BAD_REQUEST,
+                        "Tròng kính phải phủ xong (công đoạn trước In & Đóng gói) và đang chờ QC2");
+            }
+        }
+    }
+
+    private void stopJobAndInProcessStages(ProductionJob job, List<StageExecution> runs, String stopReason) {
+        job.setStatus(ProductionJobStatus.STOPPED);
+        productionJobRepository.save(job);
+        for (StageExecution exec : runs) {
+            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                exec.setStatus(StageExecutionStatus.STOPPED);
+                exec.setStopReason(stopReason);
+                stageExecutionRepository.save(exec);
+            }
+        }
+    }
+
+    private Map<String, QcJobPassRequest.QcEyeReadingRequest> indexEyeReadings(QcJobPassRequest request) {
+        Map<String, QcJobPassRequest.QcEyeReadingRequest> readingsByEye = new HashMap<>();
+        if (request == null || request.getEyes() == null) {
+            return readingsByEye;
+        }
+        for (QcJobPassRequest.QcEyeReadingRequest item : request.getEyes()) {
+            if (item != null && item.getEye() != null && !item.getEye().isBlank()) {
+                readingsByEye.put(item.getEye().trim().toUpperCase(), item);
+            }
+        }
+        return readingsByEye;
     }
 }

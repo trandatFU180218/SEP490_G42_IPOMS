@@ -12,7 +12,7 @@ import { SearchField } from '@/components/common/SearchField'
 import { StatStrip, StatTile } from '@/components/common/StatStrip'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Toolbar } from '@/components/common/Toolbar'
-import { EDITABLE_RETURNED_STATUS } from '@/constants/orderRules'
+import { canEntrantHandleReturned } from '@/constants/orderRules'
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useApiErrorMessage } from '@/hooks/useApiErrorMessage'
@@ -170,7 +170,7 @@ export function OrderListPage() {
       key: 'actions', header: '', cell: row => !opensDetail ? null
         : row.status === ORDER_STATUS.DRAFT ? <Button size="sm" variant="outline" onPress={() => openDraft(row)}>{t('list.continueDraft')}</Button>
         // UC-DE-13: the list only holds orders of the actor's data scope (Branch: its own, Head Office: every branch, Sales: assigned dealers).
-        : row.status === EDITABLE_RETURNED_STATUS ? <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.ORDER_EDIT_RETURNED, { orderId: String(row.id) }))}>{t('list.editReturned')}</Button>
+        : canEntrantHandleReturned(row) ? <Button size="sm" variant="primary" onPress={() => navigate(generatePath(ROUTES.ORDER_EDIT_RETURNED, { orderId: String(row.id) }))}>{t('list.editReturned')}</Button>
         : null,
     },
   ]

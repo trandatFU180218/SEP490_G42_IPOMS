@@ -10,16 +10,23 @@ import vn.ipoms.dto.response.production.JobOwnerResponse;
 import vn.ipoms.dto.response.production.JobStageResponse;
 import vn.ipoms.dto.response.production.ProcessLogResponse;
 import vn.ipoms.entity.enums.StageExecutionStatus;
+import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.StageExecution;
 import vn.ipoms.repository.production.JobLensRepository;
 import vn.ipoms.repository.production.StageExecutionRepository;
-import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.production.ProcessLogService;
+import vn.ipoms.service.production.ProductionPageHelper;
+import vn.ipoms.service.production.StageExecutionPolicy;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -34,119 +41,119 @@ public class ProcessLogServiceImpl implements ProcessLogService {
             Boolean fastOnly,
             Long employeeId,
             Long jobId,
-            String from,
-            String to,
+            LocalDate from,
+            LocalDate to,
             Pageable pageable) {
 
-        List<StageExecution> all = stageExecutionRepository.findAll();
-        List<ProcessLogResponse> mapped = all.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.FINISHED || e.getStatus() == StageExecutionStatus.STOPPED)
-                .filter(e -> jobId == null || (e.getProductionJob() != null && jobId.equals(e.getProductionJob().getId())))
-                .filter(e -> employeeId == null || (e.getWorker() != null && employeeId.equals(e.getWorker().getId())))
-                .filter(e -> {
-                    if (from != null && !from.isBlank() && e.getCompletedAt() != null) {
-                        try {
-                            LocalDate fromDate = LocalDate.parse(from.trim().substring(0, 10));
-                            if (e.getCompletedAt().toLocalDate().isBefore(fromDate)) return false;
-                        } catch (Exception ignored) {}
-                    }
-                    if (to != null && !to.isBlank() && e.getCompletedAt() != null) {
-                        try {
-                            LocalDate toDate = LocalDate.parse(to.trim().substring(0, 10));
-                            if (e.getCompletedAt().toLocalDate().isAfter(toDate)) return false;
-                        } catch (Exception ignored) {}
-                    }
-                    return true;
-                })
-                .sorted((a, b) -> {
-                    LocalDateTime timeA = a.getCompletedAt() != null ? a.getCompletedAt() : a.getStartedAt();
-                    LocalDateTime timeB = b.getCompletedAt() != null ? b.getCompletedAt() : b.getStartedAt();
-                    if (timeA != null && timeB != null) {
-                        return timeB.compareTo(timeA);
-                    }
-                    return Long.compare(b.getId() != null ? b.getId() : 0, a.getId() != null ? a.getId() : 0);
-                })
-                .map(this::mapToResponse)
-                .filter(log -> fastOnly == null || !fastOnly || log.isFastFlag())
-                .toList();
+        Pageable clamped = ProductionPageHelper.clamp(pageable);
+        LocalDateTime fromStart = from != null ? from.atStartOfDay() : null;
+        LocalDateTime toExclusive = to != null ? to.plusDays(1).atStartOfDay() : null;
 
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), mapped.size());
-        List<ProcessLogResponse> content = start <= end ? mapped.subList(start, end) : List.of();
-        return new PageImpl<>(content, pageable, mapped.size());
+        Page<StageExecution> page = stageExecutionRepository.searchProcessLogs(
+                Boolean.TRUE.equals(fastOnly),
+                employeeId,
+                jobId,
+                fromStart,
+                toExclusive,
+                ProductionPageHelper.unsorted(clamped));
+
+        List<StageExecution> rows = page.getContent();
+        if (rows.isEmpty()) {
+            return new PageImpl<>(List.of(), clamped, page.getTotalElements());
+        }
+
+        Map<Long, Integer> lensCountByJobId = loadLensCountsByJob(rows);
+        List<ProcessLogResponse> responses = new ArrayList<>(rows.size());
+        for (StageExecution exec : rows) {
+            responses.add(mapToResponse(exec, lensCountByJobId));
+        }
+
+        return new PageImpl<>(responses, clamped, page.getTotalElements());
     }
 
-    private ProcessLogResponse mapToResponse(StageExecution e) {
-        long duration = 15;
-        if (e.getStartedAt() != null && e.getCompletedAt() != null) {
-            duration = Duration.between(e.getStartedAt(), e.getCompletedAt()).toMinutes();
+    private Map<Long, Integer> loadLensCountsByJob(List<StageExecution> rows) {
+        Set<Long> jobIds = new LinkedHashSet<>();
+        for (StageExecution exec : rows) {
+            if (exec.getProductionJob() != null && exec.getProductionJob().getId() != null) {
+                jobIds.add(exec.getProductionJob().getId());
+            }
+        }
+        Map<Long, Integer> counts = new HashMap<>();
+        if (jobIds.isEmpty()) {
+            return counts;
+        }
+        for (Object[] row : jobLensRepository.countByProductionJobIdIn(jobIds)) {
+            Long jId = (Long) row[0];
+            Number count = (Number) row[1];
+            counts.put(jId, count != null ? count.intValue() : 0);
+        }
+        return counts;
+    }
+
+    private ProcessLogResponse mapToResponse(StageExecution exec, Map<Long, Integer> lensCountByJobId) {
+        long duration = 0L;
+        if (exec.getStartedAt() != null && exec.getCompletedAt() != null) {
+            duration = Duration.between(exec.getStartedAt(), exec.getCompletedAt()).toMinutes();
         }
         // Read what was stored at completion; never recomputed, so an SC-18 change leaves past runs as they were.
-        Integer standardMinutes = e.getStdMinutesApplied();
-        boolean isFast = e.getStatus() == StageExecutionStatus.FINISHED && e.isFlagged();
+        Integer standardMinutes = exec.getStdMinutesApplied();
+        boolean isFast = exec.getStatus() == StageExecutionStatus.FINISHED && exec.isFlagged();
 
-        String stageCode = e.getStage() != null ? switch (e.getStage().getStageNo()) {
-            case 1 -> "PREPARATION";
-            case 2 -> "SURFACE";
-            case 3 -> "QC1";
-            case 4 -> "HARD_COAT";
-            case 5 -> "AR_COAT";
-            case 6 -> "PRINTING";
-            case 7 -> "QC2";
-            case 8 -> "PACKING";
-            default -> "STAGE_" + e.getStage().getStageNo();
-        } : "PREPARATION";
+        JobStageResponse stageResp = null;
+        if (exec.getStage() != null) {
+            stageResp = JobStageResponse.builder()
+                    .id(exec.getStage().getId())
+                    .stageCode(ProductionPageHelper.resolveStageCode(exec.getStage()))
+                    .stageName(exec.getStage().getName())
+                    .seqNo(exec.getSeq())
+                    .stageNo(exec.getStage().getStageNo())
+                    .build();
+        }
 
-        JobStageResponse stageResp = e.getStage() != null ? JobStageResponse.builder()
-                .id(e.getStage().getId())
-                .stageCode(stageCode)
-                .stageName(e.getStage().getName())
-                .seqNo(e.getSeq())
-                .stageNo(e.getStage().getStageNo())
-                .build() : null;
+        JobOwnerResponse workerResp = null;
+        if (exec.getWorker() != null) {
+            workerResp = JobOwnerResponse.builder()
+                    .employeeId(exec.getWorker().getId())
+                    .name(exec.getWorker().getFullName())
+                    .build();
+        }
 
-        JobOwnerResponse workerResp = JobOwnerResponse.builder()
-                .employeeId(e.getWorker() != null ? e.getWorker().getId() : 1L)
-                .name(e.getWorker() != null ? e.getWorker().getFullName() : "KTV Lab")
-                .build();
+        ProductionJob job = exec.getProductionJob();
+        Long jobId = job != null ? job.getId() : null;
+        String jobNo = job != null ? job.getJobNo() : null;
+        String orderCode = (job != null && job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null)
+                ? job.getOrderItem().getRxOrder().getOrderCode()
+                : null;
 
-        String jobNo = e.getProductionJob() != null ? e.getProductionJob().getJobNo() : "JOB";
-        String orderCode = (e.getProductionJob() != null
-                && e.getProductionJob().getOrderItem() != null
-                && e.getProductionJob().getOrderItem().getRxOrder() != null)
-                ? e.getProductionJob().getOrderItem().getRxOrder().getOrderCode()
-                : "ORD";
-
-        int lensCount = (e.getProductionJob() != null)
-                ? jobLensRepository.findByProductionJobId(e.getProductionJob().getId()).size()
-                : 2;
-        if (lensCount == 0) lensCount = 2;
-        int processedCount = StageExecutionPolicy.eyeCount(e, lensCount);
-
-        int okQty = (e.getStatus() == StageExecutionStatus.FINISHED) ? processedCount : 0;
-        int ngQty = (e.getNgQty() != null && e.getNgQty() > 0)
-                ? e.getNgQty()
-                : ((e.getStatus() == StageExecutionStatus.STOPPED) ? 1 : 0);
+        int lensCount = jobId != null ? lensCountByJobId.getOrDefault(jobId, 2) : 2;
+        if (lensCount == 0) {
+            lensCount = 2;
+        }
+        int processedCount = StageExecutionPolicy.eyeCount(exec, lensCount);
+        int okQty = exec.getStatus() == StageExecutionStatus.FINISHED ? processedCount : 0;
+        int ngQty = (exec.getNgQty() != null && exec.getNgQty() > 0)
+                ? exec.getNgQty()
+                : (exec.getStatus() == StageExecutionStatus.STOPPED ? 1 : 0);
 
         return ProcessLogResponse.builder()
-                .id(e.getId())
-                .jobId(e.getProductionJob() != null ? e.getProductionJob().getId() : null)
+                .id(exec.getId())
+                .jobId(jobId)
                 .jobNumber(jobNo)
                 .orderCode(orderCode)
                 .stage(stageResp)
-                .eye(e.getEye())
+                .eye(exec.getEye())
                 .worker(workerResp)
-                .startedAt(e.getStartedAt())
-                .finishedAt(e.getCompletedAt())
+                .startedAt(exec.getStartedAt())
+                .finishedAt(exec.getCompletedAt())
                 .durationMinutes(duration)
                 .standardMinutes(standardMinutes)
                 .machine(null)
                 .okQty(okQty)
                 .ngQty(ngQty)
                 .fastFlag(isFast)
-                .isRework(e.isRework())
-                .status(e.getStatus() != null ? e.getStatus().name() : null)
-                .stopReason(e.getStopReason())
+                .isRework(exec.isRework())
+                .status(exec.getStatus() != null ? exec.getStatus().name() : null)
+                .stopReason(exec.getStopReason())
                 .build();
     }
 }

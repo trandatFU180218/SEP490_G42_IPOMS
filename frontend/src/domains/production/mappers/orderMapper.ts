@@ -13,7 +13,6 @@ export const toLabOrderSummary = (row: RxOrderSummaryResponse): LabOrderSummaryR
   id: row.id,
   orderCode: row.orderCode ?? '',
   status: row.status as LabOrderStatus,
-  customerName: row.customerName ?? '',
   isUrgent: row.isUrgent ?? false,
   dueDate: row.dueDate ?? null,
   itemCount: row.itemCount ?? 0,

@@ -2,7 +2,7 @@ import type { AdditionalServiceResponse, EyeSide, FrameType, LensCatalogItem, Or
 import { choiceOf, emptyEye, type EyeInput, type LensChoice } from '../constants/rxOrderRules'
 import { GIFT_ORDER_ENABLED, pairTypeOf } from '@/constants/orderRules'
 
-/** Frame inputs as typed (PENDING BE: see OrderFrame). */
+/** Các ô thông số gọng, giữ nguyên chuỗi người dùng gõ (PENDING BE: xem OrderFrame). */
 export const FRAME_FIELDS = ['a', 'b', 'c', 'd', 'fhR', 'fhL', 'bvd', 'pantoscopicTilt', 'zTilt'] as const
 export type FrameField = (typeof FRAME_FIELDS)[number]
 
@@ -23,7 +23,7 @@ export interface FormState {
   branchId: string
   customerName: string
   storeStaffName: string
-  /** rx_order.is_urgent. */
+  /** Đơn gấp (cột rx_order.is_urgent). */
   isUrgent: boolean
   expectedDate: string
   note: string
@@ -35,7 +35,7 @@ export interface FormState {
   contactPhone: string
   serviceCode: string
   mirrorColor: string
-  /** Sales only (GBR-CM-15): price mode, discount % (PERCENT) or order total after discount (AMOUNT). */
+  /** Chỉ Sales (GBR-CM-15): cách tính giá, theo % chiết khấu (PERCENT) hoặc tổng tiền đơn sau chiết khấu (AMOUNT). */
   businessMode: BusinessPriceMode
   discountPercent: string
   netAmount: string
@@ -57,7 +57,7 @@ function eyeRequest(side: EyeSide, eye: EyeInput): OrderEye {
   return {
     side, prismBaseIn: num(eye.prismBaseIn), prismBaseOut: num(eye.prismBaseOut), prismBaseUp: num(eye.prismBaseUp), prismBaseDown: num(eye.prismBaseDown), sph: num(eye.sph), cyl: num(eye.cyl), axis: num(eye.axis), addPower: num(eye.addPower), pdFar: num(eye.pdFar), pdNear: num(eye.pdNear),
     decentration: num(eye.decentration), base: num(eye.base), dia: num(eye.dia), prism: Number.isFinite(Number(eye.prism)) ? num(eye.prism) : null, prismText: eye.prism,
-    // BE stores one base direction: the first base column with a number (B.I, B.O, B.U, B.D).
+    // BE chỉ lưu một hướng đáy prism: lấy cột đáy đầu tiên có số (B.I, B.O, B.U, B.D).
     prismBase: (eye.prismBaseIn.trim() ? 'BI' : eye.prismBaseOut.trim() ? 'BO' : eye.prismBaseUp.trim() ? 'BU' : eye.prismBaseDown.trim() ? 'BD' : null) as PrismBase | null,
     quantity: eye.quantity.trim() === '' ? 1 : Number(eye.quantity),
   }
@@ -72,8 +72,8 @@ function eyeInput(eye: OrderEye | undefined): EyeInput {
   }
 }
 
-/** Form → request body. Items without a decided lens are left out (a draft may be incomplete). */
-/** `salesDealerId`: order placed by a Sales for that dealer; adds the dealer and the business discount (UC-DE-01 flow 1.1). */
+/** Form → body gửi BE. Dòng tròng chưa chọn xong tròng thì bỏ qua (đơn nháp có thể chưa đủ). */
+/** `salesDealerId`: đơn do Sales lên cho đại lý đó; thêm dealerId và chiết khấu kinh doanh (UC-DE-01 luồng 1.1). */
 export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCatalogItem | undefined, salesDealerId?: number, businessDiscount = true): SaveRxOrderRequest {
   const note = form.note.trim()
   const discount = form.discountPercent.trim().replace(',', '.')
@@ -103,7 +103,7 @@ export function toRequest(form: FormState, lensOf: (item: ItemState) => LensCata
   }
 }
 
-/** Draft → form (UC-DE-01 flow 10.1: the user continues a saved draft). */
+/** Đơn (nháp / bị trả lại) → form (UC-DE-01 luồng 10.1: người dùng làm tiếp đơn nháp đã lưu). */
 export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): FormState {
   const items = order.items.map((item): ItemState => {
     const lens = lenses.find(entry => entry.id === item.lensId)
@@ -123,34 +123,53 @@ export function fromOrder(order: RxOrderResponse, lenses: LensCatalogItem[]): Fo
     serviceIds: order.additionalServices.map(service => service.additionalServiceId), photoNames: order.photoNames, taxCode: order.dealerTaxCode ?? '', contactAddress: order.contactAddress ?? '', contactPhone: order.contactPhone ?? '', serviceCode: order.serviceCode ?? '', mirrorColor: order.mirrorColor ?? '',
     businessMode: order.businessPriceMode ?? 'PERCENT',
     discountPercent: (order.businessPriceMode ?? 'PERCENT') === 'PERCENT' && order.discountPercent != null ? String(order.discountPercent) : '',
-    netAmount: order.businessPriceMode === 'AMOUNT' && order.total != null ? String(order.total) : '',
+    // AMOUNT: lấy đúng số Sales đã nhập (netAmount), không lấy total vì total đã cộng phí theo đơn (BE cộng lại khi gửi).
+    netAmount: order.businessPriceMode === 'AMOUNT' && order.netAmount != null ? String(order.netAmount) : '',
   }
 }
 
-/** A draft kept from when gift orders were offered: the same price 0 as a net amount, so the price field is never empty. */
+/** Nháp cũ từ thời còn đơn tặng (GIFT): đổi thành tổng tiền 0 (AMOUNT) cho cùng giá, để ô giá không bao giờ trống. */
 export const withoutHiddenGift = (form: FormState): FormState =>
   form.businessMode === 'GIFT' && !GIFT_ORDER_ENABLED ? { ...form, businessMode: 'AMOUNT', netAmount: '0' } : form
 
 /**
- * Services of the form split by where the submission carries them (BE develop 090af1ce): price unit ORDER (charged once per
- * order, e.g. urgent fee) → orderServiceIds; PAIR / PIECE → the lens line. An id missing from the catalogue stays on the line,
- * where the server answers as before.
+ * Tách dịch vụ của form theo chỗ BE nhận (BE develop 090af1ce): đơn vị giá ORDER (tính một lần mỗi đơn, vd phí gấp)
+ * → orderServiceIds; PAIR / PIECE → gắn vào dòng tròng. Id không có trong danh mục thì để ở dòng tròng, server xử lý như cũ.
  */
 export function splitServiceIds(ids: readonly number[], services: readonly Pick<AdditionalServiceResponse, 'id' | 'priceUnit'>[]) {
   const orderLevel = new Set(services.filter(service => service.priceUnit === 'ORDER').map(service => service.id))
   return { lineServiceIds: ids.filter(id => !orderLevel.has(id)), orderServiceIds: ids.filter(id => orderLevel.has(id)) }
 }
 
-/** Lens count of one eye as the server reads it: empty = 1 (same rule as the request). */
+/** Số tròng của một mắt theo cách server đọc: để trống = 1 (cùng luật với request). */
 const eyeCount = (quantity: string) => (quantity.trim() === '' ? 1 : Number(quantity) || 0)
 
-/**
- * Retail lens amount of one form line, priced like the server (RxOrderServiceImpl.buildItems / priceItem, DR-06): as many
- * pairs as min(R, L) at the pair price, the extra lenses of one eye at the piece price.
- */
-export function lensRetailAmount(lens: Pick<LensCatalogItem, 'unitPricePair' | 'unitPriceSingle'> | undefined, quantities: { R: string; L: string }): number {
-  if (!lens) return 0
+type LensPrices = Pick<LensCatalogItem, 'unitPricePair' | 'unitPriceSingle'>
+
+/** Số cặp và số tròng lẻ của một dòng, tách như server (RxOrderItemBuilder): cặp = min(R, L), lẻ = phần chênh lệch. */
+function splitPairs(quantities: { R: string; L: string }) {
   const right = eyeCount(quantities.R), left = eyeCount(quantities.L)
   const pairs = Math.min(right, left)
-  return pairs * (lens.unitPricePair ?? 0) + (right + left - 2 * pairs) * (lens.unitPriceSingle ?? 0)
+  return { pairs, singles: right + left - 2 * pairs }
+}
+
+/**
+ * Tiền tròng giá lẻ của một dòng trên form, tính giống server (RxOrderPricingCalculator.priceItem, DR-06):
+ * số cặp = min(R, L) tính giá cặp, số tròng dư của một mắt tính giá chiếc. Thiếu giá thì tính 0 ở đây,
+ * còn việc chặn gửi do lensPriceMissing lo.
+ */
+export function lensRetailAmount(lens: LensPrices | undefined, quantities: { R: string; L: string }): number {
+  if (!lens) return 0
+  const { pairs, singles } = splitPairs(quantities)
+  return pairs * (lens.unitPricePair ?? 0) + singles * (lens.unitPriceSingle ?? 0)
+}
+
+/**
+ * MSG-CM-21: dòng cần loại giá mà tròng chưa có. Có cặp thì cần giá cặp; R và L lệch số lượng thì cần giá chiếc.
+ * Server trả 422 LENS_COMBINATION_NOT_AVAILABLE trong đúng trường hợp này, nên form chặn gửi trước.
+ */
+export function lensPriceMissing(lens: LensPrices | undefined, quantities: { R: string; L: string }): boolean {
+  if (!lens) return false
+  const { pairs, singles } = splitPairs(quantities)
+  return (pairs > 0 && lens.unitPricePair == null) || (singles > 0 && lens.unitPriceSingle == null)
 }

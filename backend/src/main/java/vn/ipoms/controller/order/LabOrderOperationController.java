@@ -16,8 +16,9 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.request.order.CannotProduceRequest;
 import vn.ipoms.dto.request.order.RejectOrderRequest;
 import vn.ipoms.dto.request.order.SetOrderStagesRequest;
-import vn.ipoms.dto.request.order.TransitionStatusRequest;
+import vn.ipoms.dto.request.production.CancelOrderRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.order.CannotProduceReportResponse;
 import vn.ipoms.dto.response.order.OrderStageResponse;
 import vn.ipoms.dto.response.order.OrderStatusHistoryResponse;
@@ -26,7 +27,6 @@ import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.order.CannotProduceReport;
-import vn.ipoms.entity.order.OrderStatusHistory;
 import vn.ipoms.entity.order.ReasonCategory;
 import vn.ipoms.entity.production.ProductionStage;
 import vn.ipoms.entity.production.RxOrderStage;
@@ -40,7 +40,6 @@ import vn.ipoms.service.production.LabOrderService;
 import vn.ipoms.util.AppConstants;
 
 import java.util.List;
-import java.util.Map;
 
 @Tag(name = "Lab Order Operations", description = "Lab-side actions on RX orders: setup, release, stages, status changes")
 @RestController
@@ -66,7 +65,7 @@ public class LabOrderOperationController {
     public ApiResponse<ProductionSetupResponse> saveProductionSetup(
             @PathVariable Long id,
             @RequestBody SaveProductionSetupRequest request) {
-        Long userId = SecurityUtils.getCurrentUserId().orElse(1L);
+        Long userId = SecurityUtils.getCurrentUserId().orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
         return ApiResponse.ok(labOrderService.saveProductionSetup(id, request, userId));
     }
 
@@ -84,8 +83,8 @@ public class LabOrderOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> recordWaitingBlank(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(labOrderService.recordWaitingBlank(id, body, currentUserId()));
+            @Valid @RequestBody WaitingBlankRequest request) {
+        return ApiResponse.ok(labOrderService.recordWaitingBlank(id, request, currentUserId()));
     }
 
     @Operation(summary = "Cancel an order")
@@ -93,15 +92,8 @@ public class LabOrderOperationController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
     public ApiResponse<LabOrderSummaryResponse> cancelOrder(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(labOrderService.cancelOrder(id, body, currentUserId()));
-    }
-
-    @Operation(summary = "Restore a cancelled order")
-    @PostMapping("/{id}/restore")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<LabOrderSummaryResponse> restoreOrder(@PathVariable Long id) {
-        return ApiResponse.ok(labOrderService.restoreOrder(id, currentUserId()));
+            @Valid @RequestBody CancelOrderRequest request) {
+        return ApiResponse.ok(labOrderService.cancelOrder(id, request, currentUserId()));
     }
 
     @Operation(summary = "Mark an order as ready for delivery")
@@ -132,21 +124,6 @@ public class LabOrderOperationController {
             return ApiResponse.ok(suggested.stream().map(OrderStageResponse::from).toList());
         }
         return ApiResponse.ok(stages.stream().map(OrderStageResponse::from).toList());
-    }
-
-    @Operation(summary = "Transition an order to another status")
-    @PostMapping("/{id}/transition")
-    @PreAuthorize("hasAnyRole('LAB_LEADER', 'ADMIN')")
-    public ApiResponse<OrderStatusHistoryResponse> transitionStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody TransitionStatusRequest request) {
-        OrderStatusHistory history = orderStateMachineService.transition(
-                id,
-                request.getTargetStatus(),
-                request.getReason(),
-                currentUserId()
-        );
-        return ApiResponse.ok(OrderStatusHistoryResponse.from(history));
     }
 
     @Operation(summary = "List valid next statuses of an order")

@@ -15,10 +15,9 @@ import vn.ipoms.dto.ApiResponse;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.PackingOrderResponse;
 import vn.ipoms.service.production.LabOrderService;
+import vn.ipoms.service.production.ProductionPageHelper;
 import vn.ipoms.util.AppConstants;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 @Tag(name = "Lab Order Queues", description = "Order queues for the lab and for packing")
@@ -35,13 +34,11 @@ public class LabOrderController {
     @PreAuthorize("hasAnyRole('LAB_LEADER', 'DIRECTOR')")
     public ApiResponse<Page<LabOrderSummaryResponse>> getLabOrders(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String statusCodes,
+            @RequestParam(required = false) List<String> statusCodes,
             @RequestParam(required = false) Boolean onHold,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE) Pageable pageable) {
-        List<String> statuses = (statusCodes != null && !statusCodes.isBlank())
-                ? Arrays.stream(statusCodes.split(",")).map(String::trim).toList()
-                : Collections.emptyList();
-        return ApiResponse.ok(labOrderService.getLabOrders(keyword, statuses, onHold, pageable));
+        return ApiResponse.ok(labOrderService.getLabOrders(
+                keyword, statusCodes, onHold, ProductionPageHelper.clamp(pageable)));
     }
 
     @Operation(summary = "List orders in the packing queue (paged)")
@@ -50,6 +47,6 @@ public class LabOrderController {
     public ApiResponse<Page<PackingOrderResponse>> getPackingOrders(
             @RequestParam(required = false) String keyword,
             @PageableDefault(size = AppConstants.DEFAULT_PAGE_SIZE) Pageable pageable) {
-        return ApiResponse.ok(labOrderService.getPackingOrders(keyword, pageable));
+        return ApiResponse.ok(labOrderService.getPackingOrders(keyword, ProductionPageHelper.clamp(pageable)));
     }
 }

@@ -18,6 +18,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -31,7 +32,7 @@ public class GlobalExceptionHandler {
         if (ex.getErrorCode().getStatus().is5xxServerError()) {
             log.error("Application error {} at {}", ex.getErrorCode(), request.getRequestURI(), ex);
         }
-        return build(ex.getErrorCode(), ex.getArgs(), request, ex.getFieldErrors());
+        return build(ex.getErrorCode(), ex.getArgs(), request, ex.getFieldErrors(), ex.getDetails());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -90,6 +91,12 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> build(ErrorCode code, Object[] args, HttpServletRequest request,
                                                 List<ErrorResponse.FieldViolation> errors) {
+        return build(code, args, request, errors, null);
+    }
+
+    private ResponseEntity<ErrorResponse> build(ErrorCode code, Object[] args, HttpServletRequest request,
+                                                List<ErrorResponse.FieldViolation> errors,
+                                                Map<String, Object> details) {
         String message = messageSource.getMessage(code.getCode(), args, code.getCode(),
                 LocaleContextHolder.getLocale());
         if (code == ErrorCode.BAD_REQUEST && args != null && args.length > 0 && args[0] instanceof String customMsg) {
@@ -101,6 +108,7 @@ public class GlobalExceptionHandler {
                 .message(message)
                 .path(request.getRequestURI())
                 .errors(errors)
+                .details(details)
                 .build();
         return ResponseEntity.status(code.getStatus()).body(body);
     }

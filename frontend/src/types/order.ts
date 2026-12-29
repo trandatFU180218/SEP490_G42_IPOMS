@@ -350,8 +350,10 @@ export interface RxOrderResponse {
   discountAmount: number | null
   /** Sales code of the order code when a Sales placed the order (GBR-CM-16); null for a dealer's own order. */
   sourceCode?: string | null
-  /** Sales orders: how the business price was given; null for a dealer's own order. */
+  /** Cách nhập giá kinh doanh (discountInput của BE): PERCENT hoặc AMOUNT; null khi tài khoản đại lý / chi nhánh xem. */
   businessPriceMode?: BusinessPriceMode | null
+  /** Chỉ AMOUNT: đúng số tiền Sales đã nhập, chưa gồm phí theo đơn (khác total, total đã cộng phí). */
+  netAmount?: number | null
   /** Frozen at submission (retail total incl. VAT − discount on the retail total); a later dealer discount change does not move it. */
   /** TODO(BE-V11): DB V11 column total_amount (also discount_pct); ask whether the DTO keeps the name total (gap A30, Q3). */
   total: number | null
@@ -539,8 +541,12 @@ export interface LensCatalogItem {
   colorName: string | null
   /** Photochromic / Polar X feature; null for a plain lens. */
   polarxName: string | null
-  unitPricePair: number
-  unitPriceSingle: number
+  /** Giá cặp; null khi danh mục chưa có giá này (đơn cần giá này thì không gửi được, MSG-CM-21). */
+  unitPricePair: number | null
+  /** Giá chiếc; null khi danh mục chưa có giá này. */
+  unitPriceSingle: number | null
+  /** GBR-SA-01: no blank in the current conversion table (server reason NO_BLANK); shown, but cannot be submitted. */
+  notAvailable?: boolean
 }
 
 /**

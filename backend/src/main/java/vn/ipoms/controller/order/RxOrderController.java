@@ -132,9 +132,13 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.resubmitReturnedOrder(id, request));
     }
 
-    /** UC-DE-13 step 3.2: Dealer, Branch or Sales withdraws a returned order instead of resubmitting it. */
+    /**
+     * UC-DE-13 step 3.2: Dealer, Branch or Sales withdraws a returned order instead of resubmitting it. A returned
+     * "-BH" warranty order is withdrawn by CS only (UC-CS-14 step 8.1); its request stays Chargeable.
+     */
     @Operation(summary = "Withdraw a returned order",
-            description = "Withdraws the order instead of resubmitting it (UC-DE-13).")
+            description = "Withdraws the order instead of resubmitting it (UC-DE-13). "
+                    + "A \"-BH\" warranty order: CS only (UC-CS-14); Dealer, Branch and Sales get 403.")
     @PostMapping("/{id}/withdraw")
     public ApiResponse<RxOrderResponse> withdrawReturnedOrder(
             @PathVariable Long id,
@@ -152,10 +156,10 @@ public class RxOrderController {
         return ApiResponse.ok(rxOrderService.submit(request, photos));
     }
 
-    /** File of one photo, shown inline; same roles and data scope as the order detail. */
+    /** File of one photo, shown inline; same roles and data scope as the order detail (no Admin, decision 25/12). */
     @Operation(summary = "Get a photo of an order")
     @GetMapping("/{id}/photos/{photoId}")
-    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER', 'QC', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('DEALER', 'BRANCH', 'SALES', 'CS', 'ACCOUNTANT', 'DIRECTOR', 'LAB_LEADER', 'QC')")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long id, @PathVariable Long photoId) {
         OrderPhotoFile photo = rxOrderService.getPhoto(id, photoId);
         MediaType type = photo.mimeType() != null

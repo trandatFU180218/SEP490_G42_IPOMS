@@ -148,7 +148,7 @@
     "remakeEyeBoth": "Both eyes (when the pair must match tint or AR colour)",
     "remakeEyeHint": "Defaults to the failed eye only. Selecting Both requires a reason below.",
     "remakeBothReason": "Reason for remaking both eyes",
-    "remakeQc1JobHint": "If the other lens continues production on JOB {{job}}, enter a different JOB number for the remake lens.",
+    "remakeNewJobHint": "The other lens is still being made on JOB {{job}}, which keeps that number. Enter the new JOB number from LensWare for the remake lens.",
     "qcSuggests": "QC recommends: {{decision}}"
   },
   "qc": {

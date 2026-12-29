@@ -230,6 +230,8 @@ class EyeScopedCurrentRunTest {
         when(stageExecutionRepository.findById(32L)).thenReturn(Optional.of(oldInProcess));
         when(stageExecutionRepository.findByStageIdAndStatus(3L, StageExecutionStatus.NOT_STARTED))
                 .thenReturn(List.of(oldHardCoat, newHardCoat));
+        when(stageExecutionRepository.findWithDetailsByProductionJobIdInOrderBySeqAscIdAsc(any()))
+                .thenReturn(runs);
 
         assertThatThrownBy(() -> station.scanStartStage(30L, 9L))
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.JOB_STATE_CHANGED);
@@ -323,8 +325,7 @@ class EyeScopedCurrentRunTest {
                 .orderEye(lensR.getOrderEye()).build();
         lensL.setLensStatus(LensStatus.PASS_2);
         when(productionJobRepository.findByRxOrderId(100L)).thenReturn(List.of(job, remake));
-        when(jobLensRepository.findByProductionJobId(300L)).thenReturn(List.of(oldR, lensL));
-        when(jobLensRepository.findByProductionJobId(301L)).thenReturn(List.of(newR));
+        when(jobLensRepository.findByProductionJobIdIn(any())).thenReturn(List.of(oldR, lensL, newR));
         when(jobLensRepository.findById(402L)).thenReturn(Optional.of(lensL));
         when(jobLensRepository.findById(403L)).thenReturn(Optional.of(newR));
 

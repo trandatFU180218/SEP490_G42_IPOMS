@@ -11,10 +11,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import vn.ipoms.dto.response.delivery.DeliveryResponse;
+import vn.ipoms.entity.enums.DiscountInput;
 
 /**
- * Full RX order. Prices follow the caller's role (GBR-08): discountPercent, discountAmount and
- * total are null for Dealer / Branch accounts.
+ * Full RX order. Prices follow the caller's role (GBR-08): discountInput, discountPercent, netAmount and total are
+ * null for Dealer / Branch accounts.
  */
 @Getter
 @Setter
@@ -29,11 +30,7 @@ public class RxOrderResponse {
     /** Null while the order is a draft (GBR-18). */
     private String orderCode;
 
-    /** Snapshot of lensProduct.lwName when order is saved (LensWare code). */
-    private String lwCode;
 
-    private Long statusId;
-    private String statusName;
     private String status;
 
     private String returnReason;
@@ -50,8 +47,6 @@ public class RxOrderResponse {
     private Long branchId;
     private String branchName;
 
-    /** Sales in charge. */
-    private Long salesId;
     private String salesName;
 
     private String customerName;
@@ -61,8 +56,6 @@ public class RxOrderResponse {
     private String contactAddress;
     private String storeStaffName;
 
-    private Long priorityId;
-    private String priorityName;
     /** Urgent order (rx_order.is_urgent). */
     private boolean urgent;
 
@@ -91,8 +84,14 @@ public class RxOrderResponse {
     /** Retail total, VAT included; visible to every role. */
     private BigDecimal retailTotal;
 
+    /** How the discount was entered: PERCENT = discountPercent, AMOUNT = netAmount. */
+    private DiscountInput discountInput;
+
+    /** With AMOUNT this is derived and rounded to 2 decimals: for display only, never to compute the total again. */
     private BigDecimal discountPercent;
-    private BigDecimal discountAmount;
+
+    /** AMOUNT only: the exact net amount entered, without order-level fees; sent back as totalAmount on resubmission. */
+    private BigDecimal netAmount;
 
     /** Wholesale total after discount; Sales and internal roles only. */
     private BigDecimal total;
@@ -105,6 +104,4 @@ public class RxOrderResponse {
     /** "On Hold – Credit": waiting for the Accountant or the Director (GBR-CM-17, GBR-CM-20). */
     private boolean holdCredit;
 
-    /** Message codes to show after saving or submitting, e.g. MSG06 and MSG33. */
-    private List<String> warningCodes;
 }

@@ -284,8 +284,8 @@ class QcInspectionServiceTest {
         sampleLens.setLensStatus(LensStatus.WAITING_QC1);
         when(productionJobRepository.findById(701L)).thenReturn(Optional.of(sampleLens.getProductionJob()));
         when(jobLensRepository.findByProductionJobId(701L)).thenReturn(List.of(sampleLens));
-        when(employeeRepository.findByUserId(201L)).thenReturn(Optional.of(sampleQcInspector));
-        when(jobLensRepository.findById(601L)).thenReturn(Optional.of(sampleLens));
+        // passJobQc takes the inspector's employee id, already resolved from the signed-in account.
+        when(employeeRepository.findById(201L)).thenReturn(Optional.of(sampleQcInspector));
         when(stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(701L)).thenReturn(List.of(surfaceRun));
 
         assertThatThrownBy(() -> qcInspectionService.passJobQc(701L, 201L, null))

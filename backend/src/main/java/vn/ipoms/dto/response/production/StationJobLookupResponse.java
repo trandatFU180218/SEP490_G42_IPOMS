@@ -30,12 +30,10 @@ public class StationJobLookupResponse {
     private AttemptType attemptType;
     private ProductionJobStatus jobStatus;
 
-    // Order info
+    // Order info: no dealer and no end customer for the Worker (GBR-CM-05)
     private Long orderId;
     private String orderCode;
     private String lwCode;
-    private String customerName;
-    private String dealerName;
 
     // Order Item info
     private Long orderItemId;
@@ -89,8 +87,6 @@ public class StationJobLookupResponse {
                 .orderId(order != null ? order.getId() : null)
                 .orderCode(order != null ? order.getOrderCode() : null)
                 .lwCode((order != null && order.getItems() != null && !order.getItems().isEmpty() && order.getItems().get(0).getLensProduct() != null) ? order.getItems().get(0).getLensProduct().getLwCode() : null)
-                .customerName(order != null ? order.getCustomerName() : null)
-                .dealerName(order != null && order.getDealer() != null ? order.getDealer().getName() : null)
                 .orderItemId(item != null ? item.getId() : null)
                 .productName(item != null && item.getLensProduct() != null ? item.getLensProduct().getNameDaisy() : null)
                 .coatingName(item != null && item.getLensProduct() != null && item.getLensProduct().getCoating() != null

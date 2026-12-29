@@ -22,13 +22,23 @@ const ITEM: Record<string, string> = {
   frameA: FRAME_KEYS.a, frameB: FRAME_KEYS.b, frameC: FRAME_KEYS.c, frameD: FRAME_KEYS.d, bvd: FRAME_KEYS.bvd,
   pantoscopicTilt: FRAME_KEYS.pantoscopicTilt, zTilt: FRAME_KEYS.zTilt,
 }
-/** Request eye fields → EYE_FIELDS keys (the request sends R then L). */
+/** Field mắt của request → khoá EYE_FIELDS của form. */
 const EYE: Record<string, keyof typeof EYE_FIELDS> = {
   quantity: 'quantity', sph: 'sph', cyl: 'cyl', axis: 'axis', addPower: 'addPower', pdFar: 'pdFar', pdNear: 'pdNear', decentration: 'decentration',
   base: 'base', dia: 'dia', prism: 'prism', prismBaseIn: 'prismBaseIn', prismBaseOut: 'prismBaseOut', prismBaseUp: 'prismBaseUp', prismBaseDown: 'prismBaseDown',
+  // Kiểm tra @AssertTrue của OrderEyeRequest (BE báo theo tên thuộc tính): gắn vào ô người dùng cần sửa.
+  powerStepValid: 'sph', // SPH, CYL, ADD theo bước 0.25: câu báo nêu cả ba, hiện ở ô SPH.
+  axisValid: 'axis', // AXIS bắt buộc khi CYL khác 0 (và để trống khi CYL = 0).
+  pdStepValid: 'pdFar', // PD theo bước 0.5: hiện ở ô PD xa.
+  prismBaseEntered: 'prismBaseIn', // Có Prism thì phải nhập ít nhất một cột đáy: hiện ở cột đáy đầu tiên.
+  prismEntered: 'prism', // Có cột đáy thì phải nhập Prism.
+  opposingPrismBaseValid: 'prismBaseIn', // Không nhập cùng lúc In/Out hoặc Up/Down.
 }
 
-export function mapServerOrderErrors(errors: FieldViolation[], itemIndexes: number[]): ServerOrderErrors {
+/**
+ * `eyeSides[i]`: các mắt của request item i theo thứ tự đã gửi (orderMapper.sentItemEyes). Bỏ trống thì coi như gửi R rồi L.
+ */
+export function mapServerOrderErrors(errors: FieldViolation[], itemIndexes: number[], eyeSides?: ('R' | 'L')[][]): ServerOrderErrors {
   const result: ServerOrderErrors = { header: {}, items: {}, other: [] }
   const put = (line: number, key: string, message: string) => { (result.items[line] ??= {})[key] ??= message }
   for (const { field, message } of errors) {
@@ -37,7 +47,9 @@ export function mapServerOrderErrors(errors: FieldViolation[], itemIndexes: numb
     const eye = /^items\[(\d+)]\.eyes\[(\d+)]\.(\w+)$/.exec(field)
     const item = /^items\[(\d+)]\.(\w+)$/.exec(field)
     const line = eye ?? item ? itemIndexes[Number((eye ?? item)![1])] : undefined
-    if (eye && line !== undefined && EYE[eye[3]]) { put(line, `${eye[2] === '0' ? 'r' : 'l'}_${EYE_FIELDS[EYE[eye[3]]]}`, message); continue }
+    // Mắt lấy theo side đã gửi: đơn chỉ có mắt trái thì eyes[0] là mắt L.
+    const side = eye ? (eyeSides?.[Number(eye[1])] ?? ['R', 'L'])[Number(eye[2])] : undefined
+    if (eye && line !== undefined && side && EYE[eye[3]]) { put(line, `${side.toLowerCase()}_${EYE_FIELDS[EYE[eye[3]]]}`, message); continue }
     if (item && line !== undefined && ITEM[item[2]]) { put(line, ITEM[item[2]], message); continue }
     result.other.push(message)
   }

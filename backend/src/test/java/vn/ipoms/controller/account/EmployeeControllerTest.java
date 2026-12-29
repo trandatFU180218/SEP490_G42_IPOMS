@@ -7,22 +7,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.enums.UserAccountStatus;
 import vn.ipoms.repository.account.EmployeeRepository;
 import vn.ipoms.repository.account.UserRepository;
+import vn.ipoms.security.UserPrincipal;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,6 +48,14 @@ class EmployeeControllerTest {
     private Employee employee(String code, User user) {
         return employees.saveAndFlush(Employee.builder().employeeCode(code).fullName(code)
                 .department("SALES").user(user).build());
+    }
+
+    /** A signed-in account with {@code authority}: the actor recorded on the change. */
+    private static RequestPostProcessor signedIn(User account, String authority) {
+        List<SimpleGrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(authority));
+        UserPrincipal principal = UserPrincipal.builder().id(account.getId()).username(account.getUsername())
+                .enabled(true).authorities(authorities).build();
+        return authentication(new UsernamePasswordAuthenticationToken(principal, null, authorities));
     }
 
     @Test
@@ -96,14 +110,16 @@ class EmployeeControllerTest {
         String body = """
                 {"employeeCode":"%s","fullName":"Employee","department":"SALES","status":"ACTIVE","version":0}
                 """;
-        mvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(body.formatted("A2-NEW")))
+        User admin = account("a2-admin", null);
+        mvc.perform(post(EMPLOYEES).with(signedIn(admin, "EMPLOYEE_MANAGE"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted("A2-NEW")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.linkedUser").hasJsonPath())
                 .andExpect(jsonPath("$.data.linkedUser").value(nullValue()));
         User user = account("a2-update", null);
         Employee row = employee("A2-UPDATE", user);
-        mvc.perform(put(EMPLOYEES + "/{id}", row.getId()).contentType(MediaType.APPLICATION_JSON)
-                        .content(body.formatted(row.getEmployeeCode())))
+        mvc.perform(put(EMPLOYEES + "/{id}", row.getId()).with(signedIn(admin, "EMPLOYEE_MANAGE"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.formatted(row.getEmployeeCode())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.linkedUser.id").value(user.getId()));
     }

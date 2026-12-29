@@ -34,8 +34,12 @@ export interface LensProductResponse {
   colorFeatureId: number | null
   colorFeatureName: string | null
   /** VAT included, integer VND; the server sets the real price when the order is saved. */
-  retailPricePair: number
-  retailPricePiece: number
+  /** Null khi tròng chưa có giá cặp (BigDecimal của BE). */
+  retailPricePair: number | null
+  /** Null khi tròng chưa có giá chiếc; NO_PRICE chỉ khi thiếu cả hai giá. */
+  retailPricePiece: number | null
+  /** NOT_ACTIVE / NO_PRICE / NO_BLANK (LensProductServiceImpl#toResponse); NO_BLANK = no blank in the current conversion table. */
+  unavailableReasons?: string[] | null
   // ---- FE keeps (BE THIẾU FIELD)
   /** lens_product.lw_code VARCHAR(20) (DB V11 16/11, e.g. PV5UWW). */
   lwCode?: string | null

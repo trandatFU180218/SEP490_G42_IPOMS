@@ -17,7 +17,7 @@ export interface PickedDealer {
  * Dealer of a Sales order (UC-DE-01 flow 1.1, BE GET /dealers/by-code, develop 3ca57b3): one input; only the exact, full code of
  * a dealer assigned to the Sales finds it (no suggestions while typing). User 15/12: the match drops down right under the input
  * (like a combobox, over the fields below); click or Enter picks it and the open form takes the dealer in place.
- * Unknown code or a dealer of another Sales → 404 (not found); dealer not Active → 409.
+ * Mã không có, đại lý của Sales khác hoặc đại lý không Active → cùng 404 (không tìm thấy; BE không còn trả 409).
  */
 export function DealerCodePicker({
   selected,
@@ -45,11 +45,9 @@ export function DealerCodePicker({
   const error =
     !typed || isSelected || !lookup.error
       ? undefined
-      : status === 'DEALER_STATUS_NOT_ALLOWED'
-        ? t('sales.dealerNotActive', { code: typed })
-        : status === 'RESOURCE_NOT_FOUND'
-          ? t('sales.dealerNotFound')
-          : errorMessage(lookup.error)
+      : status === 'RESOURCE_NOT_FOUND'
+        ? t('sales.dealerNotFound')
+        : errorMessage(lookup.error)
   const match = !isSelected && lookup.data && lookup.data.dealerCode.toLowerCase() === typed.toLowerCase() ? lookup.data : null
   const searching = !!typed && !isSelected && lookup.isFetching
   const showList = open && (!!match || searching)

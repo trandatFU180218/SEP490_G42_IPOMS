@@ -13,8 +13,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.ipoms.controller.order.LabOrderOperationController;
+import vn.ipoms.dto.request.production.CancelOrderRequest;
 import vn.ipoms.dto.request.production.ProductionSetupItemDraftRequest;
 import vn.ipoms.dto.request.production.SaveProductionSetupRequest;
+import vn.ipoms.dto.request.production.WaitingBlankRequest;
 import vn.ipoms.dto.response.production.LabOrderSummaryResponse;
 import vn.ipoms.dto.response.production.ProductionSetupResponse;
 import vn.ipoms.entity.account.Employee;
@@ -25,7 +27,6 @@ import vn.ipoms.entity.catalog.LensDesign;
 import vn.ipoms.entity.catalog.LensProduct;
 import vn.ipoms.entity.catalog.LensType;
 import vn.ipoms.entity.catalog.RefractiveIndex;
-import vn.ipoms.entity.enums.DispositionDecision;
 import vn.ipoms.entity.enums.EyeSide;
 import vn.ipoms.entity.enums.OrderStatusCode;
 import vn.ipoms.entity.enums.ProductionJobStatus;
@@ -278,14 +279,14 @@ class LabOrderPhase1Test {
         }
 
         @Test
-        @DisplayName("Phase 1: State Machine cho phép Restore từ CANCELLED về RECEIVED, WAITING_BLANK, READY_FOR_PRODUCTION")
-        void orderStateMachine_AllowsRestoreTransitionsFromCancelled() {
+        @DisplayName("Phase 1: State Machine không cho đơn CANCELLED quay lại RECEIVED, WAITING_BLANK, READY_FOR_PRODUCTION")
+        void orderStateMachine_CancelledIsFinal() {
                 OrderStateMachineServiceImpl sm = new OrderStateMachineServiceImpl(
                                 rxOrderRepository, orderStatusRepository, orderStatusHistoryRepository, userRepository);
 
-                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.RECEIVED)).isTrue();
-                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.WAITING_BLANK)).isTrue();
-                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.READY_FOR_PRODUCTION)).isTrue();
+                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.RECEIVED)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.WAITING_BLANK)).isFalse();
+                assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.READY_FOR_PRODUCTION)).isFalse();
                 assertThat(sm.canTransition(OrderStatusCode.CANCELLED, OrderStatusCode.IN_PROCESS)).isFalse();
                 assertThat(sm.canTransition(OrderStatusCode.IN_PROCESS, OrderStatusCode.RETURNED)).isFalse();
                 assertThat(sm.canTransition(OrderStatusCode.RETURNED, OrderStatusCode.READY_FOR_PRODUCTION)).isFalse();
@@ -382,8 +383,8 @@ class LabOrderPhase1Test {
         }
 
         @Test
-        @DisplayName("Phase 1: Cancel đơn đang IN_PROCESS dừng JOB, và Restore khôi phục về READY_FOR_PRODUCTION")
-        void controller_CancelInProcessAndRestoreToReadyForProduction() {
+        @DisplayName("Phase 1: Cancel đơn đang IN_PROCESS dừng JOB")
+        void controller_CancelInProcessStopsJobs() {
                 authenticateAsLabLeader(5L);
                 LabOrderServiceImpl spyLabService = newSpyLabOrderService();
                 LabOrderOperationController controller = new LabOrderOperationController(
@@ -408,33 +409,12 @@ class LabOrderPhase1Test {
                 doReturn(LabOrderSummaryResponse.builder().id(120L).status("CANCELLED").build())
                                 .when(spyLabService).getLabOrderSummary(120L);
 
-                controller.cancelOrder(120L, Map.of("reason", "Đại lý báo hủy khẩn"));
+                controller.cancelOrder(120L, CancelOrderRequest.builder().reason("Đại lý báo hủy khẩn").build());
 
                 assertThat(job.isJobActive()).isFalse();
                 assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.STOPPED);
                 assertThat(runningExec.getStatus()).isEqualTo(StageExecutionStatus.STOPPED);
                 verify(orderStateMachineService).transition(120L, OrderStatusCode.CANCELLED, "Đại lý báo hủy khẩn", 5L);
-
-                // Now test Restore: order is CANCELLED, previous status was IN_PROCESS ->
-                // restores to READY_FOR_PRODUCTION
-                order.setOrderStatus(cancelledStatus);
-                OrderStatusHistory cancelHist = OrderStatusHistory.builder()
-                                .id(1L).rxOrder(order).fromStatus(inProcessStatus).toStatus(cancelledStatus)
-                                .reason("Đại lý báo hủy khẩn").changedAt(LocalDateTime.now()).build();
-                when(orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(120L))
-                                .thenReturn(List.of(cancelHist));
-                when(orderItemRepository.findByRxOrderIdOrderByLineNoAsc(120L)).thenReturn(List.of(item));
-                when(productionJobRepository.findByOrderItemIdOrderByAttemptNoAsc(220L)).thenReturn(List.of(job));
-                when(productionJobRepository.existsByJobNoIgnoreCaseAndJobActiveTrue("LW-120")).thenReturn(false);
-                when(jobLensRepository.findByProductionJobId(520L)).thenReturn(List.of());
-
-                controller.restoreOrder(120L);
-
-                assertThat(job.isJobActive()).isTrue();
-                assertThat(job.getStatus()).isEqualTo(ProductionJobStatus.ACTIVE);
-                assertThat(runningExec.getStatus()).isEqualTo(StageExecutionStatus.NOT_STARTED);
-                verify(orderStateMachineService).transition(120L, OrderStatusCode.READY_FOR_PRODUCTION,
-                                "Restored order", 5L);
         }
 
         @Test
@@ -456,7 +436,7 @@ class LabOrderPhase1Test {
 
                 LocalDate futureDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(3);
                 controller.recordWaitingBlank(130L,
-                                Map.of("expectedDate", futureDate.toString(), "note", "Chờ phôi 1.67"));
+                                WaitingBlankRequest.builder().expectedDate(futureDate).note("Chờ phôi 1.67").build());
 
                 assertThat(order.getExpectedBlankDate()).isEqualTo(futureDate);
                 verify(rxOrderRepository, times(1)).save(order);
@@ -477,15 +457,16 @@ class LabOrderPhase1Test {
                                 .thenReturn(Optional.of(RecallRequest.builder().id(9L).rxOrder(order)
                                                 .status(RecallRequestStatus.PENDING).build()));
 
-                assertThatThrownBy(() -> service.cancelOrder(140L, Map.of("reason", "Tạm dừng vì sự cố"), 5L))
+                assertThatThrownBy(() -> service.cancelOrder(140L,
+                                CancelOrderRequest.builder().reason("Tạm dừng vì sự cố").build(), 5L))
                                 .isInstanceOf(AppException.class)
                                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
                                                 .isEqualTo(ErrorCode.RECALL_PENDING));
         }
 
         @Test
-        @DisplayName("Branch 2B: restoreOrder bị chặn cho đơn hủy qua UC-LL-08 hoặc đơn có CannotProduceReport, và restorable=false")
-        void restoreOrder_BlocksDispositionCancelAndCannotProduce() {
+        @DisplayName("Branch 2B: tóm tắt đơn đã hủy có trạng thái trước khi hủy và lý do")
+        void summaryOfCancelledOrderShowsTheCancellation() {
                 LabOrderServiceImpl service = newSpyLabOrderService();
                 OrderStatus cancelledStatus = OrderStatus.builder().id(14L).code("CANCELLED").build();
                 OrderStatus inProcessStatus = OrderStatus.builder().id(7L).code("IN_PROCESS").build();
@@ -500,29 +481,13 @@ class LabOrderPhase1Test {
 
                 when(rxOrderRepository.findByIdAndDeletedFalse(141L)).thenReturn(Optional.of(order));
                 when(cannotProduceReportRepository.findByRxOrderId(141L)).thenReturn(List.of());
-                when(labDispositionRepository.existsByOrderIdAndDecision(141L, DispositionDecision.CANCELLED))
-                                .thenReturn(true);
-
-                assertThatThrownBy(() -> service.restoreOrder(141L, 5L))
-                                .isInstanceOf(AppException.class)
-                                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
-                                                .isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
-
                 when(orderItemRepository.findByRxOrderIdOrderByLineNoAsc(141L)).thenReturn(List.of());
                 when(recallRequestRepository.findByRxOrderIdOrderByRequestedAtDesc(141L)).thenReturn(List.of());
                 when(orderStatusHistoryRepository.findByRxOrderIdOrderByChangedAtDesc(141L))
                                 .thenReturn(List.of(cancelHist));
                 LabOrderSummaryResponse summary = service.getLabOrderSummary(141L);
                 assertThat(summary.getCancellation()).isNotNull();
-                assertThat(summary.getCancellation().isRestorable()).isFalse();
-
-                // CannotProduceReport also blocks restore independently
-                when(cannotProduceReportRepository.findByRxOrderId(141L))
-                                .thenReturn(List.of(CannotProduceReport.builder().id(1L).explanation("Quá giới hạn")
-                                                .createdAt(LocalDateTime.now()).build()));
-                assertThatThrownBy(() -> service.restoreOrder(141L, 5L))
-                                .isInstanceOf(AppException.class)
-                                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode())
-                                                .isEqualTo(ErrorCode.ORDER_STATE_CHANGED));
+                assertThat(summary.getCancellation().getPreviousStatus()).isEqualTo("IN_PROCESS");
+                assertThat(summary.getCancellation().getReason()).isEqualTo("Hỏng cả hai mắt");
         }
 }

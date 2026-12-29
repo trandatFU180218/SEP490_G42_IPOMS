@@ -148,7 +148,7 @@
     "remakeEyeBoth": "Cả 2 mắt (khi cần đồng màu nhuộm / màu AR)",
     "remakeEyeHint": "Mặc định chỉ làm lại mắt lỗi. Nếu chọn Cả 2 mắt, bắt buộc nhập lý do ở bên dưới.",
     "remakeBothReason": "Lý do Remake cả 2 mắt",
-    "remakeQc1JobHint": "Nếu mắt còn lại vẫn đang tiếp tục sản xuất trên JOB {{job}}, vui lòng nhập mã JOB khác cho tròng Remake.",
+    "remakeNewJobHint": "Mắt còn lại vẫn đang sản xuất trên JOB {{job}} nên số này còn được dùng. Nhập số JOB mới do LensWare cấp cho tròng làm lại.",
     "qcSuggests": "QC đề xuất: {{decision}}"
   },
   "qc": {

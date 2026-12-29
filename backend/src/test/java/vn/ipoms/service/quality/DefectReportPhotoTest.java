@@ -31,6 +31,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.Attachment;
@@ -184,7 +185,8 @@ class DefectReportPhotoTest {
     }
 
     private void report(List<MultipartFile> photos) {
-        service.reportDefect(10L, Map.of("eye", "R", "defectCodeId", 1L, "originStageId", 2L), photos, 5L);
+        service.reportDefect(10L, ReportDefectRequest.builder()
+                .eye("R").defectCodeId(1L).originStageId(2L).build(), photos, 5L);
     }
 
     private static MultipartFile photo(String type, byte[] content) {

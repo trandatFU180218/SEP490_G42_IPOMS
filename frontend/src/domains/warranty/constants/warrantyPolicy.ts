@@ -1,5 +1,6 @@
 import type { StatusTone } from '@/components/common/StatusBadge'
 import { ATTACHMENT_MAX_BYTES } from '@/constants/systemParams'
+import { ORDER_STATUS } from '@/types/order'
 import { REWORK_REUSE_ORIGINAL_DAYS, TECHNICAL_REASON_MIN_LENGTH } from '@/constants/productionRules'
 import {
   AUTO_CREATE_TICKET_ON_SUCCESS_DELIVERY, AXIS_MAX, CHARGEABLE_ORDER_CREATED_AT, CS_CAN_SEE_DEALER_CONTACT, CLOSE_ON_REWORK_DELIVERED, DIOPTER_STEP, FAULT_ATTRIBUTIONS,
@@ -172,11 +173,12 @@ export function oldLensNextStatuses(request: RequestState & Pick<WarrantyRequest
 
 /**
  * UC-CS-14 Process Chargeable Remake (Report 3 bản 23/11, BE develop 88e5e74 / 4286f96): an Accepted Chargeable request
- * without an active warranty order → CS creates the "-BH" order or records that the dealer declined.
+ * without an active warranty order → CS creates the "-BH" order or records that the dealer declined. The BE sends the newest
+ * "-BH" order even when Cancelled; a cancelled one counts as none, so CS creates "-BH2", "-BH3"… (step 1.1).
  */
 export function canProcessChargeable(request: RequestState & Pick<WarrantyRequestRow, 'release' | 'warrantyOrder'>): boolean {
   return request.requestStatus === WARRANTY_REQUEST_STATUS.ACCEPTED && request.processingStatus === WARRANTY_PROCESSING.CHARGEABLE
-    && !request.release && !request.warrantyOrder
+    && !request.release && (!request.warrantyOrder || request.warrantyOrder.status === ORDER_STATUS.CANCELLED)
 }
 
 /** UC-CS-14: note and reason (discount above the maximum) of the "-BH" warranty order. */

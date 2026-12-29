@@ -1,7 +1,5 @@
 package vn.ipoms.service.quality.impl;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -13,8 +11,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import java.time.LocalDateTime;
-import vn.ipoms.exception.ErrorResponse;
+import vn.ipoms.dto.request.quality.QcJobPassRequest;
+import vn.ipoms.dto.request.quality.ReportDefectRequest;
 import vn.ipoms.dto.response.order.OrderPhotoFile;
 import vn.ipoms.dto.response.production.JobPrescriptionEyeResponse;
 import vn.ipoms.dto.response.production.JobStageResponse;
@@ -23,8 +21,16 @@ import vn.ipoms.dto.response.quality.DefectReportResponse;
 import vn.ipoms.entity.account.Employee;
 import vn.ipoms.entity.account.User;
 import vn.ipoms.entity.common.Attachment;
-import vn.ipoms.entity.enums.*;
+import vn.ipoms.entity.enums.DefectSource;
+import vn.ipoms.entity.enums.DispositionDecision;
+import vn.ipoms.entity.enums.LensStatus;
+import vn.ipoms.entity.enums.ProductionJobStatus;
+import vn.ipoms.entity.enums.QcCheckpoint;
+import vn.ipoms.entity.enums.QcResult;
+import vn.ipoms.entity.enums.StageExecutionStatus;
 import vn.ipoms.entity.order.OrderEye;
+import vn.ipoms.entity.order.OrderItem;
+import vn.ipoms.entity.order.RxOrder;
 import vn.ipoms.entity.production.JobLens;
 import vn.ipoms.entity.production.ProductionJob;
 import vn.ipoms.entity.production.ProductionStage;
@@ -48,22 +54,28 @@ import vn.ipoms.repository.quality.DefectCodeRepository;
 import vn.ipoms.repository.quality.DefectReportRepository;
 import vn.ipoms.repository.quality.LabDispositionRepository;
 import vn.ipoms.repository.quality.QcInspectionRepository;
-import vn.ipoms.service.production.QcGatePolicy;
+import vn.ipoms.service.production.ProductionPageHelper;
 import vn.ipoms.service.production.StageExecutionPolicy;
 import vn.ipoms.service.quality.DefectReportService;
+import vn.ipoms.service.quality.validator.DefectReportValidator;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DefectReportServiceImpl implements DefectReportService {
 
-    /** Same limits as the report form (QcReportForm). */
-    private static final Set<String> PHOTO_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
-    private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
-    private static final int MAX_PHOTO_COUNT = 5;
+    private static final List<DispositionDecision> NO_DECISION_FILTER = List.of(DispositionDecision.REWORK);
 
     private final DefectReportRepository defectReportRepository;
     private final LabDispositionRepository labDispositionRepository;
@@ -80,193 +92,64 @@ public class DefectReportServiceImpl implements DefectReportService {
 
     @Override
     @Transactional
-    public DefectReportResponse reportDefect(Long jobId, Map<String, Object> body, List<MultipartFile> photos, Long currentUserId) {
-        List<MultipartFile> files = requireValidPhotos(photos);
+    public DefectReportResponse reportDefect(Long jobId, ReportDefectRequest request, List<MultipartFile> photos, Long currentUserId) {
+        // 1. Validate input & load core records
+        ReportDefectRequest req = request != null ? request : new ReportDefectRequest();
+        List<MultipartFile> files = DefectReportValidator.requireValidPhotos(photos);
         ProductionJob job = productionJobRepository.findById(jobId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production job not found: " + jobId));
-
-        // A closed JOB (Cancelled, replaced by a Remake) takes no new report: it would reopen a cancelled lens.
-        if (!job.isJobActive()) {
-            throw new AppException(ErrorCode.JOB_STATE_CHANGED);
-        }
-        boolean hasOpen = defectReportRepository.findByProductionJobIdOrderByReportedAtDesc(jobId).stream()
-                .anyMatch(dr -> labDispositionRepository.findByDefectReportId(dr.getId()).isEmpty());
-        if (hasOpen) {
-            throw new AppException(ErrorCode.DEFECT_ALREADY_OPEN);
-        }
-
         List<JobLens> lenses = jobLensRepository.findByProductionJobId(jobId);
-        if (lenses.isEmpty()) {
-            throw new AppException(ErrorCode.BAD_REQUEST, "No job lenses found for job " + jobId);
-        }
+        DefectReportValidator.requireReportableJob(job, defectReportRepository.existsOpenByProductionJobId(jobId), lenses);
 
-        // 1. Determine eye scope: 'R', 'L', or 'BOTH'
-        String eyeVal = body.get("eye") != null ? body.get("eye").toString().trim().toUpperCase() : "BOTH";
-        if (!"R".equalsIgnoreCase(eyeVal) && !"L".equalsIgnoreCase(eyeVal) && !"BOTH".equalsIgnoreCase(eyeVal)) {
-            eyeVal = "BOTH";
-        }
-
-        // 2. Identify affected lenses based on eye scope
+        String eyeVal = StageExecutionPolicy.normalizeEye(req.getEye(), StageExecutionPolicy.EYE_BOTH);
         List<JobLens> affectedLenses = getAffectedLenses(lenses, eyeVal);
         JobLens primaryLens = affectedLenses.isEmpty() ? lenses.get(0) : affectedLenses.get(0);
 
-        // 3. Parse defect details
-        Long defectCodeId = body.get("defectCodeId") != null ? Long.valueOf(body.get("defectCodeId").toString()) : 1L;
-        Long originStageId = body.get("originStageId") != null ? Long.valueOf(body.get("originStageId").toString()) : 2L;
-        String description = body.get("description") != null ? body.get("description").toString() : "Defect reported";
+        Long defectCodeId = req.getDefectCodeId() != null ? req.getDefectCodeId() : 1L;
+        Long originStageId = req.getOriginStageId() != null ? req.getOriginStageId() : 2L;
+        String description = req.getDescription() != null ? req.getDescription() : "Defect reported";
 
         DefectCode defectCode = defectCodeRepository.findById(defectCodeId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Defect code not found: " + defectCodeId));
         ProductionStage responsibleStage = productionStageRepository.findById(originStageId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Production stage not found: " + originStageId));
+        Employee reporter = employeeRepository.findByUserId(currentUserId)
+                .orElseThrow(() -> new AppException(ErrorCode.FORBIDDEN));
+        Employee responsibleWorker = req.getResponsibleEmployeeId() != null
+                ? employeeRepository.findById(req.getResponsibleEmployeeId()).orElse(null) : null;
 
-        Long reporterId = currentUserId != null ? currentUserId : 1L;
-        Employee reporter = employeeRepository.findByUserId(reporterId)
-                .orElseGet(() -> employeeRepository.findById(reporterId).orElse(null));
+        List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
+        List<StageExecution> currentRuns = StageExecutionPolicy.currentRows(allRuns, eyeVal);
+        StageExecution current = findActiveOrNextExecution(currentRuns);
+        boolean arCoated = isArCoatFinished(currentRuns);
 
-        Employee responsibleWorker = null;
-        Long responsibleWorkerId = null;
-        if (body.get("responsibleEmployeeId") != null) {
-            try {
-                responsibleWorkerId = Long.valueOf(body.get("responsibleEmployeeId").toString());
-            } catch (Exception ignored) {}
-        } else if (body.get("responsibleWorkerId") != null) {
-            try {
-                responsibleWorkerId = Long.valueOf(body.get("responsibleWorkerId").toString());
-            } catch (Exception ignored) {}
-        }
-        if (responsibleWorkerId != null) {
-            responsibleWorker = employeeRepository.findById(responsibleWorkerId).orElse(null);
-        }
+        String qcRecommendation = DefectReportValidator.requireRecommendation(req.getQcRecommendation(), arCoated);
+        boolean isQc = isQcReport(reporter, primaryLens, current);
 
-        // 4. Determine stage, recommendation & inspection type (QC vs Worker)
-        // Current runs of the eye reported, so a one-eye Rework of the other eye does not hide this eye's stage.
-        List<StageExecution> executions = StageExecutionPolicy.currentRows(
-                stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId), eyeVal);
-        StageExecution current = executions.stream()
-                .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS)
-                .findFirst()
-                .orElseGet(() -> executions.stream()
-                        .filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED)
-                        .findFirst()
-                        .orElse(null));
+        int stageNo = responsibleStage.getStageNo() != null ? responsibleStage.getStageNo() : 2;
+        QcJobPassRequest inspectionReq = req.getInspection();
+        QcCheckpoint checkpoint = resolveCheckpoint(inspectionReq, lenses, stageNo);
 
-        boolean arCoated = executions.stream()
-                .anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
-                        && e.getStage().getStageNo() == 4 && e.getStatus() == StageExecutionStatus.FINISHED);
+        DefectReportValidator.requireQcPrerequisites(
+                isQc, responsibleWorker, checkpoint, affectedLenses.isEmpty() ? lenses : affectedLenses, allRuns);
 
-        String rawRec = body.get("qcRecommendation") != null ? body.get("qcRecommendation").toString().trim().toUpperCase() : "";
-        String qcRecommendation;
-        if (rawRec.isBlank()) {
-            qcRecommendation = arCoated ? "REMAKE" : "REWORK";
-        } else if ("REWORK".equals(rawRec) || "REMAKE".equals(rawRec)) {
-            if ("REWORK".equals(rawRec) && arCoated) {
-                throw new AppException(ErrorCode.AR_COATED_ONCE);
-            }
-            qcRecommendation = rawRec;
-        } else {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Đề xuất xử lý chỉ nhận REWORK hoặc REMAKE");
-        }
-
-        boolean isQc = false;
-        if (reporter != null && ("QC".equalsIgnoreCase(reporter.getDepartment()) || "QUALITY".equalsIgnoreCase(reporter.getDepartment()))) {
-            isQc = true;
-        } else if (primaryLens.getLensStatus() == LensStatus.WAITING_QC1
-                || primaryLens.getLensStatus() == LensStatus.WAITING_QC2
-                || (current != null && current.getStage() != null &&
-                    ("QC1".equalsIgnoreCase(current.getStage().getName()) || "QC2".equalsIgnoreCase(current.getStage().getName())))) {
-            isQc = true;
-        }
-
-        if (isQc && responsibleWorker == null) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED,
-                    "Báo cáo lỗi từ QC bắt buộc chọn nhân viên chịu trách nhiệm (MSG-QC-04)");
-        }
-
-        QcInspection savedInspection = null;
-
-        int stageNo = (responsibleStage != null && responsibleStage.getStageNo() != null)
-                ? responsibleStage.getStageNo() : 2;
-        Map<String, Object> inspectionMap = body.get("inspection") instanceof Map<?, ?> m
-                ? toStringKeyMap(m) : null;
-        QcCheckpoint cp = resolveCheckpoint(inspectionMap, lenses, stageNo);
-        boolean isFail2 = cp == QcCheckpoint.QC2;
+        // 2. Execute: record QC inspections, lock lenses, save report & photos, stop running stage
+        boolean isFail2 = checkpoint == QcCheckpoint.QC2;
         LensStatus failStatus = isFail2 ? LensStatus.FAIL_2 : LensStatus.FAIL_1;
         LensStatus passStatus = isFail2 ? LensStatus.PASS_2 : LensStatus.PASS_1;
 
-        if (isQc) {
-            // QC1 results (this QC defect report records them) need stage 2 finished for each eye checked (UC-QC-01, 10/12).
-            if (cp == QcCheckpoint.QC1) {
-                List<StageExecution> allRuns = stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(jobId);
-                for (JobLens checked : affectedLenses.isEmpty() ? lenses : affectedLenses) {
-                    if (!QcGatePolicy.surfaceFinished(allRuns, QcGatePolicy.sideOf(checked))) {
-                        throw new AppException(ErrorCode.SURFACE_NOT_FINISHED);
-                    }
-                }
-            }
-            Map<String, Map<String, Object>> readingsByEye = extractInspectionEyes(inspectionMap);
-            for (JobLens l : lenses) {
-                String side = (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
-                        ? l.getOrderEye().getSide().name().toUpperCase() : "";
-                Map<String, Object> eyeData = readingsByEye.get(side);
-                if (eyeData == null) continue;
+        QcInspection savedInspection = isQc
+                ? recordQcInspections(inspectionReq, lenses, affectedLenses, primaryLens, checkpoint, passStatus, failStatus, description, reporter)
+                : null;
 
-                boolean isAffected = affectedLenses.stream().anyMatch(al -> al.getId().equals(l.getId()));
-                String rawRes = eyeData.get("result") != null ? eyeData.get("result").toString().trim().toUpperCase() : null;
-                QcResult eyeResult = "PASS".equals(rawRes) && !isAffected ? QcResult.PASS : QcResult.FAIL;
-
-                BigDecimal sph = parseDecimal(eyeData.get("measuredSph"));
-                BigDecimal cyl = parseDecimal(eyeData.get("measuredCyl"));
-                Integer axis = parseInteger(eyeData.get("measuredAxis"));
-                String eyeRemarks = eyeData.get("remarks") != null && !eyeData.get("remarks").toString().isBlank()
-                        ? eyeData.get("remarks").toString()
-                        : (eyeResult == QcResult.FAIL ? description : null);
-
-                QcInspection saved = qcInspectionRepository.save(QcInspection.builder()
-                        .jobLens(l)
-                        .checkpoint(cp)
-                        .result(eyeResult)
-                        .measuredSph(sph)
-                        .measuredCyl(cyl)
-                        .measuredAxis(axis)
-                        .remarks(eyeRemarks)
-                        .inspectedBy(reporter)
-                        .build());
-
-                l.setLensStatus(eyeResult == QcResult.PASS ? passStatus : failStatus);
-                jobLensRepository.save(l);
-
-                if (eyeResult == QcResult.FAIL && (savedInspection == null || l.getId().equals(primaryLens.getId()))) {
-                    savedInspection = saved;
-                }
-            }
-
-            if (savedInspection == null) {
-                // Fallback when no per-eye inspection payload is provided
-                QcInspection inspection = QcInspection.builder()
-                        .jobLens(primaryLens)
-                        .checkpoint(cp)
-                        .result(QcResult.FAIL)
-                        .measuredSph(BigDecimal.ZERO)
-                        .measuredCyl(BigDecimal.ZERO)
-                        .measuredAxis(0)
-                        .remarks(description)
-                        .inspectedBy(reporter)
-                        .build();
-                savedInspection = qcInspectionRepository.save(inspection);
+        for (JobLens lens : affectedLenses) {
+            if (lens.getLensStatus() != failStatus) {
+                lens.setLensStatus(failStatus);
+                jobLensRepository.save(lens);
             }
         }
 
-        // Lock affected lenses directly to FAIL_1/FAIL_2 for Lab Leader disposition
-        for (JobLens l : affectedLenses) {
-            if (l.getLensStatus() != failStatus) {
-                l.setLensStatus(failStatus);
-                jobLensRepository.save(l);
-            }
-        }
-
-        // 5. Create DefectReport linked to ProductionJob and eye (goes straight to Lab Leader)
-        DefectReport report = DefectReport.builder()
+        DefectReport savedReport = defectReportRepository.save(DefectReport.builder()
                 .productionJob(job)
                 .qcInspection(savedInspection)
                 .source(isQc ? DefectSource.QC : DefectSource.WORKER)
@@ -277,21 +160,432 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .responsibleStage(responsibleStage)
                 .responsibleWorker(responsibleWorker)
                 .reportedBy(reporter)
-                .build();
+                .build());
 
-        DefectReport savedReport = defectReportRepository.save(report);
-
-        // 6. Save photos as attachments if provided
         if (!files.isEmpty()) {
-            savePhotos(savedReport, reporterId, files);
+            savePhotos(savedReport, currentUserId, files);
         }
 
-        // 7. Stop current stage execution cleanly (only if IN_PROCESS; never mutate a NOT_STARTED stage)
+        stopJobAndInProcessStage(job, current, reporter, description, eyeVal, lenses.size());
+
+        return DefectReportResponse.from(savedReport);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<DefectReportDetailResponse> getDefectReports(
+            List<String> statusCodes, String decision, String keyword, Long jobId, Pageable pageable) {
+
+        Pageable clamped = ProductionPageHelper.clamp(pageable);
+
+        Set<String> statusSet = ProductionPageHelper.normalizeUpperTokens(statusCodes);
+        boolean wantsDecided = statusSet.contains("DECIDED");
+        boolean wantsAwaiting = statusSet.contains("AWAITING_LAB_DECISION");
+        if (!statusSet.isEmpty() && !wantsDecided && !wantsAwaiting) {
+            return Page.empty(clamped);
+        }
+        boolean decidedOnly = wantsDecided && !wantsAwaiting;
+        boolean awaitingOnly = wantsAwaiting && !wantsDecided;
+
+        List<DispositionDecision> decisionFilter = DefectReportValidator.resolveDecisionFilter(decision);
+        if (decisionFilter != null && decisionFilter.isEmpty()) {
+            return Page.empty(clamped);
+        }
+        boolean filterDecisions = decisionFilter != null;
+        List<DispositionDecision> decisionsParam = filterDecisions ? decisionFilter : NO_DECISION_FILTER;
+
+        String keywordPattern = ProductionPageHelper.toLikePattern(keyword);
+
+        Page<DefectReport> page = defectReportRepository.searchDefectReports(
+                jobId, decidedOnly, awaitingOnly, filterDecisions, decisionsParam, keywordPattern,
+                ProductionPageHelper.unsorted(clamped));
+
+        List<DefectReportDetailResponse> content = batchMapDetailResponses(page.getContent());
+        return new PageImpl<>(content, clamped, page.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DefectReportDetailResponse getDefectReportDetail(Long id) {
+        DefectReport report = defectReportRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Defect report not found: " + id));
+        LabDisposition disposition = labDispositionRepository.findByDefectReportId(report.getId()).orElse(null);
+        ProductionJob job = report.getProductionJob();
+        List<JobLens> lenses = job != null ? jobLensRepository.findByProductionJobId(job.getId()) : List.of();
+        List<StageExecution> execs = job != null
+                ? stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()) : List.of();
+        List<Attachment> photos = attachmentRepository.findByDefectReportId(report.getId());
+
+        Map<Long, List<QcInspection>> inspectionsByLens = new HashMap<>();
+        if (report.getQcInspection() != null) {
+            for (JobLens lens : lenses) {
+                inspectionsByLens.put(lens.getId(), qcInspectionRepository.findByJobLensIdOrderByInspectedAtDesc(lens.getId()));
+            }
+        }
+        return buildDetailResponse(report, disposition, lenses, execs, photos, inspectionsByLens, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrderPhotoFile getPhoto(Long reportId, Long photoId) {
+        Attachment photo = attachmentRepository.findByIdAndDefectReportId(photoId, reportId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (photo.getMimeType() == null || !DefectReportValidator.PHOTO_TYPES.contains(photo.getMimeType())) {
+            throw new ResourceNotFoundException();
+        }
+        return new OrderPhotoFile(fileStorageService.load(photo.getFileUrl()), photo.getFileName(), photo.getMimeType());
+    }
+
+    /** Batch-maps one page of defect reports using fixed batch queries instead of N+1 per report. */
+    private List<DefectReportDetailResponse> batchMapDetailResponses(List<DefectReport> reports) {
+        if (reports.isEmpty()) {
+            return List.of();
+        }
+        List<Long> reportIds = new ArrayList<>(reports.size());
+        Set<Long> jobIds = new LinkedHashSet<>();
+        for (DefectReport report : reports) {
+            reportIds.add(report.getId());
+            if (report.getProductionJob() != null) {
+                jobIds.add(report.getProductionJob().getId());
+            }
+        }
+
+        Map<Long, LabDisposition> dispositionByReport = new HashMap<>();
+        for (LabDisposition disp : labDispositionRepository.findByDefectReportIdIn(reportIds)) {
+            dispositionByReport.put(disp.getDefectReport().getId(), disp);
+        }
+
+        Map<Long, List<JobLens>> lensesByJob = new HashMap<>();
+        List<Long> allLensIds = new ArrayList<>();
+        if (!jobIds.isEmpty()) {
+            for (JobLens lens : jobLensRepository.findByProductionJobIdIn(jobIds)) {
+                lensesByJob.computeIfAbsent(lens.getProductionJob().getId(), k -> new ArrayList<>()).add(lens);
+                allLensIds.add(lens.getId());
+            }
+        }
+
+        Map<Long, List<StageExecution>> execsByJob = new HashMap<>();
+        if (!jobIds.isEmpty()) {
+            for (StageExecution exec : stageExecutionRepository.findWithDetailsByProductionJobIdInOrderBySeqAscIdAsc(jobIds)) {
+                execsByJob.computeIfAbsent(exec.getProductionJob().getId(), k -> new ArrayList<>()).add(exec);
+            }
+        }
+
+        Map<Long, List<Attachment>> photosByReport = new HashMap<>();
+        for (Attachment photo : defectReportRepository.findPhotosByDefectReportIdIn(reportIds)) {
+            if (photo.getDefectReport() != null) {
+                photosByReport.computeIfAbsent(photo.getDefectReport().getId(), k -> new ArrayList<>()).add(photo);
+            }
+        }
+
+        Map<Long, List<QcInspection>> inspectionsByLens = new HashMap<>();
+        if (!allLensIds.isEmpty()) {
+            for (QcInspection qi : qcInspectionRepository.findByJobLensIdInOrderByInspectedAtDesc(allLensIds)) {
+                if (qi.getJobLens() != null) {
+                    inspectionsByLens.computeIfAbsent(qi.getJobLens().getId(), k -> new ArrayList<>()).add(qi);
+                }
+            }
+        }
+
+        List<ProductionStage> fallbackStages = null;
+        List<DefectReportDetailResponse> responses = new ArrayList<>(reports.size());
+        for (DefectReport report : reports) {
+            ProductionJob job = report.getProductionJob();
+            Long jobId = job != null ? job.getId() : null;
+            List<JobLens> lenses = jobId != null ? lensesByJob.getOrDefault(jobId, List.of()) : List.of();
+            List<StageExecution> execs = jobId != null ? execsByJob.getOrDefault(jobId, List.of()) : List.of();
+            if (execs.isEmpty() && fallbackStages == null) {
+                fallbackStages = productionStageRepository.findAllByOrderByStageNoAsc();
+            }
+            responses.add(buildDetailResponse(
+                    report,
+                    dispositionByReport.get(report.getId()),
+                    lenses,
+                    execs,
+                    photosByReport.getOrDefault(report.getId(), List.of()),
+                    inspectionsByLens,
+                    fallbackStages));
+        }
+        return responses;
+    }
+
+    private DefectReportDetailResponse buildDetailResponse(
+            DefectReport report,
+            LabDisposition disp,
+            List<JobLens> lenses,
+            List<StageExecution> rawExecs,
+            List<Attachment> photoEntities,
+            Map<Long, List<QcInspection>> inspectionsByLens,
+            List<ProductionStage> cachedFallbackStages) {
+
+        String status = disp != null ? "DECIDED" : "AWAITING_LAB_DECISION";
+        ProductionJob job = report.getProductionJob();
+        String eye = report.getEye() != null ? report.getEye() : StageExecutionPolicy.EYE_BOTH;
+
+        DefectReportDetailResponse.NamedItem defectCode = report.getDefectCode() != null
+                ? DefectReportDetailResponse.NamedItem.builder()
+                        .id(report.getDefectCode().getId())
+                        .code(report.getDefectCode().getCode())
+                        .name(report.getDefectCode().getName())
+                        .build()
+                : null;
+
+        DefectReportDetailResponse.NamedItem originStage = report.getResponsibleStage() != null
+                ? toStageNamedItem(report.getResponsibleStage())
+                : null;
+
+        DefectReportDetailResponse.NamedItem responsible = null;
+        if (report.getResponsibleWorker() != null) {
+            Employee rw = report.getResponsibleWorker();
+            responsible = DefectReportDetailResponse.NamedItem.builder()
+                    .id(rw.getId())
+                    .code(rw.getEmployeeCode() != null ? rw.getEmployeeCode() : "EMP" + rw.getId())
+                    .employeeId(rw.getId())
+                    .name(rw.getFullName())
+                    .build();
+        }
+
+        DefectReportDetailResponse.DecisionInfo decisionInfo = null;
+        if (disp != null) {
+            decisionInfo = DefectReportDetailResponse.DecisionInfo.builder()
+                    .decision(disp.getDecision() != null ? disp.getDecision().name() : null)
+                    .eye(disp.getEye())
+                    .reworkStage(disp.getReturnStage() != null ? toStageNamedItem(disp.getReturnStage()) : null)
+                    .newJobNumber(disp.getRemakeJob() != null ? disp.getRemakeJob().getJobNo() : null)
+                    .reason(disp.getReason())
+                    .decidedBy(disp.getDecidedBy() != null ? disp.getDecidedBy().getUsername() : "Lab Leader")
+                    .decidedAt(disp.getDecidedAt())
+                    .build();
+        }
+
+        OrderItem orderItem = job != null ? job.getOrderItem() : null;
+        RxOrder order = orderItem != null ? orderItem.getRxOrder() : null;
+        var product = orderItem != null ? orderItem.getLensProduct() : null;
+        var coating = product != null ? product.getCoating() : null;
+
+        List<JobPrescriptionEyeResponse> prescription = new ArrayList<>();
+        if (orderItem != null && orderItem.getEyes() != null) {
+            for (OrderEye eyeItem : orderItem.getEyes()) {
+                prescription.add(JobPrescriptionEyeResponse.builder()
+                        .eye(eyeItem.getSide() != null ? eyeItem.getSide().name() : "L")
+                        .sph(eyeItem.getSph() != null ? eyeItem.getSph().doubleValue() : 0.0)
+                        .cyl(eyeItem.getCyl() != null ? eyeItem.getCyl().doubleValue() : 0.0)
+                        .axis(eyeItem.getAxis() != null ? eyeItem.getAxis().doubleValue() : null)
+                        .add(eyeItem.getAddPower() != null ? eyeItem.getAddPower().doubleValue() : null)
+                        .quantity(1)
+                        .build());
+            }
+        }
+
+        List<StageExecution> latestExecs = StageExecutionPolicy.latestBySeq(rawExecs);
+        Set<Long> routeStageIdSet = new LinkedHashSet<>();
+        boolean arCoated = false;
+        for (StageExecution exec : latestExecs) {
+            if (exec.getStage() != null) {
+                routeStageIdSet.add(exec.getStage().getId());
+                if (Integer.valueOf(4).equals(exec.getStage().getStageNo())
+                        && exec.getStatus() == StageExecutionStatus.FINISHED) {
+                    arCoated = true;
+                }
+            }
+        }
+
+        JobStageResponse currentJobStage = buildCurrentStageResponse(latestExecs);
+        List<Long> routeStageIds = new ArrayList<>(routeStageIdSet);
+        if (routeStageIds.isEmpty()) {
+            List<ProductionStage> allStages = cachedFallbackStages != null
+                    ? cachedFallbackStages : productionStageRepository.findAllByOrderByStageNoAsc();
+            for (ProductionStage stage : allStages) {
+                routeStageIds.add(stage.getId());
+            }
+        }
+
+        String blankCode = null;
+        for (JobLens lens : lenses) {
+            if (lens.getBlank() != null) {
+                blankCode = lens.getBlank().getBlankCode();
+                break;
+            }
+        }
+
+        List<DefectReportDetailResponse.PhotoInfo> photos = new ArrayList<>(photoEntities.size());
+        for (Attachment photo : photoEntities) {
+            photos.add(new DefectReportDetailResponse.PhotoInfo(photo.getId(), photo.getFileName()));
+        }
+
+        QcInspection reportQi = report.getQcInspection();
+        String checkpoint = reportQi != null && reportQi.getCheckpoint() != null ? reportQi.getCheckpoint().name() : null;
+        String confirmedByName = reportQi != null
+                ? (reportQi.getInspectedBy() != null ? reportQi.getInspectedBy().getFullName() : "QC Inspector")
+                : null;
+        LocalDateTime confirmedAt = reportQi != null ? reportQi.getInspectedAt() : null;
+
+        int originStageNo = (report.getResponsibleStage() != null && report.getResponsibleStage().getStageNo() != null)
+                ? report.getResponsibleStage().getStageNo() : 2;
+        String failLevel = (reportQi != null && reportQi.getCheckpoint() != null)
+                ? (reportQi.getCheckpoint() == QcCheckpoint.QC2 ? "FAIL_2" : "FAIL_1")
+                : (originStageNo > 2 ? "FAIL_2" : "FAIL_1");
+
+        String qcRec = (report.getQcRecommendation() != null && !report.getQcRecommendation().isBlank())
+                ? report.getQcRecommendation() : "REWORK";
+
+        return DefectReportDetailResponse.builder()
+                .id(report.getId())
+                .status(status)
+                .source(report.getSource() != null ? report.getSource().name() : "QC")
+                .checkpoint(checkpoint)
+                .failLevel(failLevel)
+                .qcRecommendation(qcRec)
+                .orderId(order != null ? order.getId() : null)
+                .orderCode(order != null ? order.getOrderCode() : null)
+                .priority(order != null && order.isUrgent() ? "URGENT" : "NORMAL")
+                .itemId(orderItem != null ? orderItem.getId() : null)
+                .lensId(product != null ? product.getId() : null)
+                .lensName(product != null ? product.getNameDaisy() : "Standard Lens")
+                .coatingName(coating != null ? coating.getName() : null)
+                .skipArCoat(coating != null && !coating.isHasArCoat())
+                .jobId(job != null ? job.getId() : null)
+                .jobNumber(job != null ? job.getJobNo() : null)
+                .jobStage(currentJobStage)
+                .routeStageIds(routeStageIds)
+                .eye(eye)
+                .defectCode(defectCode)
+                .originStage(originStage)
+                .responsible(responsible)
+                .description(report.getDescription())
+                .photoCount(photos.size())
+                .photos(photos)
+                .reportedBy(report.getReportedBy() != null ? report.getReportedBy().getFullName() : "Worker")
+                .reportedAt(report.getReportedAt())
+                .confirmedBy(confirmedByName)
+                .confirmedAt(confirmedAt)
+                .decision(decisionInfo)
+                .blankCode(blankCode)
+                .reworkCount(job != null && job.getAttemptNo() != null && job.getAttemptNo() > 1 ? job.getAttemptNo() - 1 : 0)
+                .arCoated(arCoated)
+                .prescription(prescription)
+                .inspections(buildInspectionInfos(report, lenses, inspectionsByLens))
+                .build();
+    }
+
+    private DefectReportDetailResponse.NamedItem toStageNamedItem(ProductionStage stage) {
+        return DefectReportDetailResponse.NamedItem.builder()
+                .id(stage.getId())
+                .code(stage.getStageCode())
+                .name(stage.getName())
+                .stageCode(stage.getStageCode())
+                .stageName(stage.getName())
+                .build();
+    }
+
+    private JobStageResponse buildCurrentStageResponse(List<StageExecution> latestExecs) {
+        StageExecution currentExec = null;
+        for (StageExecution exec : latestExecs) {
+            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS || exec.getStatus() == StageExecutionStatus.STOPPED) {
+                currentExec = exec;
+                break;
+            }
+        }
+        if (currentExec == null) {
+            for (StageExecution exec : latestExecs) {
+                if (exec.getStatus() == StageExecutionStatus.NOT_STARTED) {
+                    currentExec = exec;
+                    break;
+                }
+            }
+        }
+        if (currentExec != null && currentExec.getStage() != null) {
+            return JobStageResponse.builder()
+                    .id(currentExec.getStage().getId())
+                    .stageCode(currentExec.getStage().getStageCode())
+                    .stageName(currentExec.getStage().getName())
+                    .seqNo(currentExec.getSeq())
+                    .stageNo(currentExec.getStage().getStageNo())
+                    .build();
+        }
+        return JobStageResponse.builder()
+                .id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).stageNo(2).build();
+    }
+
+    private QcInspection recordQcInspections(
+            QcJobPassRequest inspectionReq,
+            List<JobLens> lenses,
+            List<JobLens> affectedLenses,
+            JobLens primaryLens,
+            QcCheckpoint cp,
+            LensStatus passStatus,
+            LensStatus failStatus,
+            String description,
+            Employee reporter) {
+
+        Set<Long> affectedIds = new LinkedHashSet<>();
+        for (JobLens al : affectedLenses) {
+            affectedIds.add(al.getId());
+        }
+
+        Map<String, QcJobPassRequest.QcEyeReadingRequest> readingsByEye = indexEyeReadings(inspectionReq);
+        QcInspection savedInspection = null;
+        for (JobLens lens : lenses) {
+            String side = (lens.getOrderEye() != null && lens.getOrderEye().getSide() != null)
+                    ? lens.getOrderEye().getSide().name().toUpperCase() : "";
+            QcJobPassRequest.QcEyeReadingRequest eyeData = readingsByEye.get(side);
+            if (eyeData == null) {
+                continue;
+            }
+            boolean isAffected = affectedIds.contains(lens.getId());
+            boolean isPass = "PASS".equalsIgnoreCase(eyeData.getResult()) && !isAffected;
+            QcResult eyeResult = isPass ? QcResult.PASS : QcResult.FAIL;
+
+            String eyeRemarks = (eyeData.getRemarks() != null && !eyeData.getRemarks().isBlank())
+                    ? eyeData.getRemarks()
+                    : (eyeResult == QcResult.FAIL ? description : null);
+
+            QcInspection saved = qcInspectionRepository.save(QcInspection.builder()
+                    .jobLens(lens)
+                    .checkpoint(cp)
+                    .result(eyeResult)
+                    .measuredSph(eyeData.getMeasuredSph())
+                    .measuredCyl(eyeData.getMeasuredCyl())
+                    .measuredAxis(eyeData.getMeasuredAxis())
+                    .remarks(eyeRemarks)
+                    .inspectedBy(reporter)
+                    .build());
+
+            lens.setLensStatus(eyeResult == QcResult.PASS ? passStatus : failStatus);
+            jobLensRepository.save(lens);
+
+            if (eyeResult == QcResult.FAIL && (savedInspection == null || lens.getId().equals(primaryLens.getId()))) {
+                savedInspection = saved;
+            }
+        }
+
+        if (savedInspection == null) {
+            savedInspection = qcInspectionRepository.save(QcInspection.builder()
+                    .jobLens(primaryLens)
+                    .checkpoint(cp)
+                    .result(QcResult.FAIL)
+                    .measuredSph(BigDecimal.ZERO)
+                    .measuredCyl(BigDecimal.ZERO)
+                    .measuredAxis(0)
+                    .remarks(description)
+                    .inspectedBy(reporter)
+                    .build());
+        }
+        return savedInspection;
+    }
+
+    private void stopJobAndInProcessStage(
+            ProductionJob job,
+            StageExecution current,
+            Employee reporter,
+            String description,
+            String eyeVal,
+            int totalLensCount) {
         job.setStatus(ProductionJobStatus.STOPPED);
         productionJobRepository.save(job);
 
         if (current != null && current.getStatus() == StageExecutionStatus.IN_PROCESS) {
-            if (current.getWorker() == null && reporter != null) {
+            if (current.getWorker() == null) {
                 current.setWorker(reporter);
             }
             if (current.getStartedAt() == null) {
@@ -300,107 +594,45 @@ public class DefectReportServiceImpl implements DefectReportService {
             current.setCompletedAt(LocalDateTime.now());
             current.setStatus(StageExecutionStatus.STOPPED);
             current.setStopReason(description);
-            int ngCount = "BOTH".equalsIgnoreCase(eyeVal) ? Math.min(2, lenses.size()) : 1;
-            current.setNgQty(ngCount);
+            current.setNgQty(StageExecutionPolicy.EYE_BOTH.equals(eyeVal) ? Math.min(2, totalLensCount) : 1);
             stageExecutionRepository.save(current);
         }
-
-        return DefectReportResponse.from(savedReport);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<DefectReportDetailResponse> getDefectReports(
-            String statusCodes, String decision, String keyword, Long jobId, Pageable pageable) {
-
-        List<DefectReport> all = defectReportRepository.findAll();
-        List<DefectReportDetailResponse> mapped = all.stream()
-                .filter(report -> {
-                    if (jobId != null) {
-                        Long rJobId = report.getProductionJob() != null ? report.getProductionJob().getId() : null;
-                        if (!jobId.equals(rJobId)) return false;
-                    }
-                    return true;
-                })
-                .map(this::mapToDetailResponse)
-                .filter(resp -> {
-                    if (statusCodes != null && !statusCodes.isBlank()) {
-                        List<String> statuses = Arrays.stream(statusCodes.split(","))
-                                .map(String::trim)
-                                .toList();
-                        if (!statuses.contains(resp.getStatus())) return false;
-                    }
-                    if (decision != null && !decision.isBlank() && !"ALL".equalsIgnoreCase(decision)) {
-                        String decVal = resp.getDecision() != null ? resp.getDecision().getDecision() : null;
-                        if (decVal == null) return false;
-                        boolean match = decision.equalsIgnoreCase(decVal)
-                                || ("REMAKE".equalsIgnoreCase(decision) && "NEW_BLANK".equalsIgnoreCase(decVal))
-                                || ("NEW_BLANK".equalsIgnoreCase(decision) && "REMAKE".equalsIgnoreCase(decVal))
-                                || ("REWORK".equalsIgnoreCase(decision) && "SAME_LENS".equalsIgnoreCase(decVal))
-                                || ("SAME_LENS".equalsIgnoreCase(decision) && "REWORK".equalsIgnoreCase(decVal));
-                        if (!match) return false;
-                    }
-                    if (keyword != null && !keyword.isBlank()) {
-                        String kw = keyword.toLowerCase();
-                        boolean match = (resp.getOrderCode() != null && resp.getOrderCode().toLowerCase().contains(kw))
-                                || (resp.getJobNumber() != null && resp.getJobNumber().toLowerCase().contains(kw))
-                                || (resp.getDefectCode() != null && resp.getDefectCode().getName() != null && resp.getDefectCode().getName().toLowerCase().contains(kw));
-                        if (!match) return false;
-                    }
-                    return true;
-                })
-                .sorted((a, b) -> {
-                    if (b.getReportedAt() == null) return -1;
-                    if (a.getReportedAt() == null) return 1;
-                    return b.getReportedAt().compareTo(a.getReportedAt());
-                })
-                .toList();
-
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), mapped.size());
-        List<DefectReportDetailResponse> pagedList = (start <= end && start < mapped.size())
-                ? mapped.subList(start, end)
-                : Collections.emptyList();
-
-        return new PageImpl<>(pagedList, pageable, mapped.size());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public DefectReportDetailResponse getDefectReportDetail(Long id) {
-        DefectReport report = defectReportRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Defect report not found: " + id));
-        return mapToDetailResponse(report);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public OrderPhotoFile getPhoto(Long reportId, Long photoId) {
-        Attachment photo = attachmentRepository.findByIdAndDefectReportId(photoId, reportId)
-                .orElseThrow(ResourceNotFoundException::new);
-        if (photo.getMimeType() == null || !PHOTO_TYPES.contains(photo.getMimeType())) {
-            throw new ResourceNotFoundException();
+    private StageExecution findActiveOrNextExecution(List<StageExecution> executions) {
+        for (StageExecution exec : executions) {
+            if (exec.getStatus() == StageExecutionStatus.IN_PROCESS) {
+                return exec;
+            }
         }
-        return new OrderPhotoFile(fileStorageService.load(photo.getFileUrl()), photo.getFileName(), photo.getMimeType());
+        for (StageExecution exec : executions) {
+            if (exec.getStatus() == StageExecutionStatus.NOT_STARTED) {
+                return exec;
+            }
+        }
+        return null;
     }
 
-    /** Empty parts are ignored; a wrong type, size or count refuses the whole report before anything is saved. */
-    private List<MultipartFile> requireValidPhotos(List<MultipartFile> photos) {
-        List<MultipartFile> files = photos == null ? List.of()
-                : photos.stream().filter(photo -> photo != null && !photo.isEmpty()).toList();
-        String message = null;
-        if (files.size() > MAX_PHOTO_COUNT) {
-            message = "Up to " + MAX_PHOTO_COUNT + " photos.";
-        } else if (files.stream().anyMatch(file -> file.getContentType() == null || !PHOTO_TYPES.contains(file.getContentType()))) {
-            message = "Photos must be JPG, PNG or WEBP.";
-        } else if (files.stream().anyMatch(file -> file.getSize() > MAX_PHOTO_BYTES)) {
-            message = "Each photo must be at most 5 MB.";
+    private boolean isArCoatFinished(List<StageExecution> executions) {
+        for (StageExecution exec : executions) {
+            if (exec.getStage() != null && Integer.valueOf(4).equals(exec.getStage().getStageNo())
+                    && exec.getStatus() == StageExecutionStatus.FINISHED) {
+                return true;
+            }
         }
-        if (message != null) {
-            throw AppException.withFieldErrors(ErrorCode.VALIDATION_FAILED,
-                    List.of(new ErrorResponse.FieldViolation("photos", message)));
+        return false;
+    }
+
+    private boolean isQcReport(Employee reporter, JobLens primaryLens, StageExecution current) {
+        if ("QC".equalsIgnoreCase(reporter.getDepartment()) || "QUALITY".equalsIgnoreCase(reporter.getDepartment())) {
+            return true;
         }
-        return files;
+        if (primaryLens.getLensStatus() == LensStatus.WAITING_QC1 || primaryLens.getLensStatus() == LensStatus.WAITING_QC2) {
+            return true;
+        }
+        return current != null && current.getStage() != null
+                && ("QC1".equalsIgnoreCase(current.getStage().getName())
+                        || "QC2".equalsIgnoreCase(current.getStage().getName()));
     }
 
     /** Stores the file content like the delivery proofs; the files are removed again when the transaction rolls back. */
@@ -442,241 +674,37 @@ public class DefectReportServiceImpl implements DefectReportService {
     }
 
     private List<JobLens> getAffectedLenses(List<JobLens> lenses, String eye) {
-        if (lenses == null || lenses.isEmpty()) return Collections.emptyList();
-        if ("BOTH".equalsIgnoreCase(eye) || eye == null || eye.isBlank()) {
+        if (lenses.isEmpty() || StageExecutionPolicy.EYE_BOTH.equals(eye)) {
             return lenses;
         }
-        List<JobLens> filtered = lenses.stream()
-                .filter(l -> l.getOrderEye() != null && l.getOrderEye().getSide() != null
-                        && l.getOrderEye().getSide().name().equalsIgnoreCase(eye))
-                .toList();
+        List<JobLens> filtered = new ArrayList<>();
+        for (JobLens lens : lenses) {
+            if (StageExecutionPolicy.matchesEye(lens, eye)) {
+                filtered.add(lens);
+            }
+        }
         return filtered.isEmpty() ? lenses : filtered;
     }
 
-    private DefectReportDetailResponse mapToDetailResponse(DefectReport report) {
-        Optional<LabDisposition> dispOpt = labDispositionRepository.findByDefectReportId(report.getId());
-        String status = dispOpt.isPresent() ? "DECIDED" : "AWAITING_LAB_DECISION";
-
-        ProductionJob job = report.getProductionJob();
-        List<JobLens> lenses = job != null ? jobLensRepository.findByProductionJobId(job.getId()) : Collections.emptyList();
-        String eye = report.getEye() != null ? report.getEye() : "BOTH";
-
-        DefectReportDetailResponse.NamedItem defectCode = report.getDefectCode() != null ?
-                DefectReportDetailResponse.NamedItem.builder()
-                        .id(report.getDefectCode().getId())
-                        .code(report.getDefectCode().getCode())
-                        .name(report.getDefectCode().getName())
-                        .build() : null;
-
-        DefectReportDetailResponse.NamedItem originStage = report.getResponsibleStage() != null ?
-                DefectReportDetailResponse.NamedItem.builder()
-                        .id(report.getResponsibleStage().getId())
-                        .code(report.getResponsibleStage().getStageCode())
-                        .name(report.getResponsibleStage().getName())
-                        .stageCode(report.getResponsibleStage().getStageCode())
-                        .stageName(report.getResponsibleStage().getName())
-                        .build() : null;
-
-        DefectReportDetailResponse.NamedItem responsible = report.getResponsibleWorker() != null ?
-                DefectReportDetailResponse.NamedItem.builder()
-                        .id(report.getResponsibleWorker().getId())
-                        .code(report.getResponsibleWorker().getEmployeeCode() != null
-                                ? report.getResponsibleWorker().getEmployeeCode()
-                                : "EMP" + report.getResponsibleWorker().getId())
-                        .employeeId(report.getResponsibleWorker().getId())
-                        .name(report.getResponsibleWorker().getFullName())
-                        .build() : null;
-
-        DefectReportDetailResponse.DecisionInfo decisionInfo = dispOpt.map(disp -> {
-            String decisionCode = disp.getDecision() != null ? disp.getDecision().name() : null;
-            DefectReportDetailResponse.NamedItem reworkStage = disp.getReturnStage() != null ?
-                    DefectReportDetailResponse.NamedItem.builder()
-                            .id(disp.getReturnStage().getId())
-                            .code(disp.getReturnStage().getStageCode())
-                            .name(disp.getReturnStage().getName())
-                            .stageCode(disp.getReturnStage().getStageCode())
-                            .stageName(disp.getReturnStage().getName())
-                            .build() : null;
-            String newJobNo = disp.getRemakeJob() != null ? disp.getRemakeJob().getJobNo() : null;
-            String decidedByName = disp.getDecidedBy() != null ? disp.getDecidedBy().getUsername() : "Lab Leader";
-            return DefectReportDetailResponse.DecisionInfo.builder()
-                    .decision(decisionCode)
-                    .eye(disp.getEye())
-                    .reworkStage(reworkStage)
-                    .newJobNumber(newJobNo)
-                    .reason(disp.getReason())
-                    .decidedBy(decidedByName)
-                    .decidedAt(disp.getDecidedAt())
-                    .build();
-        }).orElse(null);
-
-        Long orderId = (job != null && job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null)
-                ? job.getOrderItem().getRxOrder().getId() : null;
-        String orderCode = (job != null && job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null)
-                ? job.getOrderItem().getRxOrder().getOrderCode() : null;
-        String priority = (job != null && job.getOrderItem() != null && job.getOrderItem().getRxOrder() != null &&
-                job.getOrderItem().getRxOrder().isUrgent())
-                ? "URGENT" : "NORMAL";
-        Long itemId = (job != null && job.getOrderItem() != null) ? job.getOrderItem().getId() : null;
-        Long lensId = (job != null && job.getOrderItem() != null && job.getOrderItem().getLensProduct() != null)
-                ? job.getOrderItem().getLensProduct().getId() : null;
-        String lensName = (job != null && job.getOrderItem() != null && job.getOrderItem().getLensProduct() != null)
-                ? job.getOrderItem().getLensProduct().getNameDaisy() : "Standard Lens";
-
-        String coatingName = (job != null && job.getOrderItem() != null && job.getOrderItem().getLensProduct() != null &&
-                job.getOrderItem().getLensProduct().getCoating() != null)
-                ? job.getOrderItem().getLensProduct().getCoating().getName() : null;
-
-        boolean skipArCoat = false;
-        if (job != null && job.getOrderItem() != null && job.getOrderItem().getLensProduct() != null &&
-                job.getOrderItem().getLensProduct().getCoating() != null) {
-            skipArCoat = !job.getOrderItem().getLensProduct().getCoating().isHasArCoat();
-        }
-
-        String checkpoint = (report.getQcInspection() != null && report.getQcInspection().getCheckpoint() != null)
-                ? report.getQcInspection().getCheckpoint().name() : null;
-
-        String reportedByName = report.getReportedBy() != null ? report.getReportedBy().getFullName() : "Worker";
-
-        List<JobPrescriptionEyeResponse> prescription = new ArrayList<>();
-        if (job != null && job.getOrderItem() != null && job.getOrderItem().getEyes() != null) {
-            for (OrderEye eyeItem : job.getOrderItem().getEyes()) {
-                prescription.add(JobPrescriptionEyeResponse.builder()
-                        .eye(eyeItem.getSide() != null ? eyeItem.getSide().name() : "L")
-                        .sph(eyeItem.getSph() != null ? eyeItem.getSph().doubleValue() : 0.0)
-                        .cyl(eyeItem.getCyl() != null ? eyeItem.getCyl().doubleValue() : 0.0)
-                        .axis(eyeItem.getAxis() != null ? eyeItem.getAxis().doubleValue() : null)
-                        .add(eyeItem.getAddPower() != null ? eyeItem.getAddPower().doubleValue() : null)
-                        .quantity(1)
-                        .build());
-            }
-        }
-
-        List<Long> routeStageIds = new ArrayList<>();
-        boolean arCoated = false;
-        JobStageResponse currentJobStage = null;
-        if (job != null) {
-            List<StageExecution> execs = StageExecutionPolicy.latestBySeq(
-                    stageExecutionRepository.findByProductionJobIdOrderBySeqAsc(job.getId()));
-            for (StageExecution exec : execs) {
-                if (exec.getStage() != null && !routeStageIds.contains(exec.getStage().getId())) {
-                    routeStageIds.add(exec.getStage().getId());
-                }
-            }
-            arCoated = execs.stream().anyMatch(e -> e.getStage() != null && e.getStage().getStageNo() != null
-                    && e.getStage().getStageNo() == 4 && e.getStatus() == StageExecutionStatus.FINISHED);
-
-            StageExecution currentExec = execs.stream()
-                    .filter(e -> e.getStatus() == StageExecutionStatus.IN_PROCESS || e.getStatus() == StageExecutionStatus.STOPPED)
-                    .findFirst()
-                    .orElse(execs.stream().filter(e -> e.getStatus() == StageExecutionStatus.NOT_STARTED).findFirst().orElse(null));
-            if (currentExec != null && currentExec.getStage() != null) {
-                currentJobStage = JobStageResponse.builder()
-                        .id(currentExec.getStage().getId())
-                        .stageCode(currentExec.getStage().getStageCode())
-                        .stageName(currentExec.getStage().getName())
-                        .seqNo(currentExec.getSeq())
-                        .stageNo(currentExec.getStage() != null ? currentExec.getStage().getStageNo() : null)
-                        .build();
-            }
-        }
-
-        if (routeStageIds.isEmpty()) {
-            List<ProductionStage> allStages = productionStageRepository.findAllByOrderByStageNoAsc();
-            for (ProductionStage stage : allStages) {
-                routeStageIds.add(stage.getId());
-            }
-        }
-        if (currentJobStage == null) {
-            currentJobStage = JobStageResponse.builder().id(2L).stageCode("SURFACE").stageName("Surface").seqNo(2).stageNo(2).build();
-        }
-
-        String blankCode = lenses.stream()
-                .filter(l -> l.getBlank() != null)
-                .map(l -> l.getBlank().getBlankCode())
-                .findFirst()
-                .orElse(null);
-
-        String qcRec = (report.getQcRecommendation() != null && !report.getQcRecommendation().isBlank())
-                ? report.getQcRecommendation() : "REWORK";
-
-        List<DefectReportDetailResponse.PhotoInfo> photos = attachmentRepository.findByDefectReportId(report.getId()).stream()
-                .map(photo -> new DefectReportDetailResponse.PhotoInfo(photo.getId(), photo.getFileName()))
-                .toList();
-
-        String confirmedByName = null;
-        LocalDateTime confirmedAt = null;
-        if (report.getQcInspection() != null) {
-            confirmedByName = report.getQcInspection().getInspectedBy() != null
-                    ? report.getQcInspection().getInspectedBy().getFullName()
-                    : "QC Inspector";
-            confirmedAt = report.getQcInspection().getInspectedAt();
-        }
-
-        int originStageNo = (report.getResponsibleStage() != null && report.getResponsibleStage().getStageNo() != null)
-                ? report.getResponsibleStage().getStageNo() : 2;
-        String failLevel = report.getQcInspection() != null && report.getQcInspection().getCheckpoint() != null
-                ? (report.getQcInspection().getCheckpoint() == QcCheckpoint.QC2 ? "FAIL_2" : "FAIL_1")
-                : (originStageNo > 2 ? "FAIL_2" : "FAIL_1");
-
-        List<DefectReportDetailResponse.InspectionInfo> inspectionInfos = buildInspectionInfos(report, lenses);
-
-        return DefectReportDetailResponse.builder()
-                .id(report.getId())
-                .status(status)
-                .source(report.getSource() != null ? report.getSource().name() : "QC")
-                .checkpoint(checkpoint)
-                .failLevel(failLevel)
-                .qcRecommendation(qcRec)
-                .orderId(orderId)
-                .orderCode(orderCode)
-                .priority(priority)
-                .itemId(itemId)
-                .lensId(lensId)
-                .lensName(lensName)
-                .coatingName(coatingName)
-                .skipArCoat(skipArCoat)
-                .jobId(job != null ? job.getId() : null)
-                .jobNumber(job != null ? job.getJobNo() : null)
-                .jobStage(currentJobStage)
-                .routeStageIds(routeStageIds)
-                .eye(eye)
-                .defectCode(defectCode)
-                .originStage(originStage)
-                .responsible(responsible)
-                .description(report.getDescription())
-                .photoCount(photos.size())
-                .photos(photos)
-                .reportedBy(reportedByName)
-                .reportedAt(report.getReportedAt())
-                .confirmedBy(confirmedByName)
-                .confirmedAt(confirmedAt)
-                .decision(decisionInfo)
-                .blankCode(blankCode)
-                .reworkCount(job != null && job.getAttemptNo() != null && job.getAttemptNo() > 1 ? job.getAttemptNo() - 1 : 0)
-                .arCoated(arCoated)
-                .prescription(prescription)
-                .inspections(inspectionInfos)
-                .build();
-    }
-
-    private List<DefectReportDetailResponse.InspectionInfo> buildInspectionInfos(DefectReport report, List<JobLens> lenses) {
+    private List<DefectReportDetailResponse.InspectionInfo> buildInspectionInfos(
+            DefectReport report, List<JobLens> lenses, Map<Long, List<QcInspection>> inspectionsByLens) {
         if (report.getQcInspection() == null) {
             return Collections.emptyList();
         }
         QcCheckpoint gateCp = report.getQcInspection().getCheckpoint();
+        List<JobLens> sortedLenses = new ArrayList<>(lenses);
+        sortedLenses.sort(Comparator.comparingInt(l -> (l.getOrderEye() != null && l.getOrderEye().getSide() != null)
+                ? l.getOrderEye().getSide().ordinal() : 0));
+
         List<DefectReportDetailResponse.InspectionInfo> result = new ArrayList<>();
-        List<JobLens> sortedLenses = lenses.stream()
-                .sorted(Comparator.comparing(l -> l.getOrderEye() != null && l.getOrderEye().getSide() != null
-                        ? l.getOrderEye().getSide().ordinal() : 0))
-                .toList();
         for (JobLens lens : sortedLenses) {
-            List<QcInspection> history = qcInspectionRepository.findByJobLensIdOrderByInspectedAtDesc(lens.getId());
-            if (history == null || history.isEmpty()) continue;
-            history.stream()
-                    .filter(qi -> gateCp == null || qi.getCheckpoint() == gateCp)
-                    .findFirst()
-                    .ifPresent(qi -> result.add(toInspectionInfo(qi, lens)));
+            List<QcInspection> history = inspectionsByLens.getOrDefault(lens.getId(), List.of());
+            for (QcInspection qi : history) {
+                if (gateCp == null || qi.getCheckpoint() == gateCp) {
+                    result.add(toInspectionInfo(qi, lens));
+                    break;
+                }
+            }
         }
         if (result.isEmpty()) {
             QcInspection qi = report.getQcInspection();
@@ -701,50 +729,31 @@ public class DefectReportServiceImpl implements DefectReportService {
                 .build();
     }
 
-    private QcCheckpoint resolveCheckpoint(Map<String, Object> inspectionMap, List<JobLens> lenses, int stageNo) {
-        if (inspectionMap != null && inspectionMap.get("checkpoint") != null) {
-            String cpStr = inspectionMap.get("checkpoint").toString().trim().toUpperCase();
+    private QcCheckpoint resolveCheckpoint(QcJobPassRequest inspectionReq, List<JobLens> lenses, int stageNo) {
+        if (inspectionReq != null && inspectionReq.getCheckpoint() != null) {
+            String cpStr = inspectionReq.getCheckpoint().trim().toUpperCase();
             if ("QC2".equals(cpStr)) return QcCheckpoint.QC2;
             if ("QC1".equals(cpStr)) return QcCheckpoint.QC1;
         }
-        if (lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC2)) return QcCheckpoint.QC2;
-        if (lenses.stream().anyMatch(l -> l.getLensStatus() == LensStatus.WAITING_QC1)) return QcCheckpoint.QC1;
+        for (JobLens lens : lenses) {
+            if (lens.getLensStatus() == LensStatus.WAITING_QC2) return QcCheckpoint.QC2;
+        }
+        for (JobLens lens : lenses) {
+            if (lens.getLensStatus() == LensStatus.WAITING_QC1) return QcCheckpoint.QC1;
+        }
         return stageNo > 2 ? QcCheckpoint.QC2 : QcCheckpoint.QC1;
     }
 
-    private Map<String, Map<String, Object>> extractInspectionEyes(Map<String, Object> inspectionMap) {
-        Map<String, Map<String, Object>> byEye = new HashMap<>();
-        if (inspectionMap == null) return byEye;
-        Object rawEyes = inspectionMap.get("eyes") != null ? inspectionMap.get("eyes") : inspectionMap.get("inspections");
-        if (rawEyes instanceof List<?> list) {
-            for (Object item : list) {
-                if (item instanceof Map<?, ?> m) {
-                    Map<String, Object> entry = toStringKeyMap(m);
-                    Object eyeKey = entry.get("eye");
-                    if (eyeKey != null) {
-                        byEye.put(eyeKey.toString().trim().toUpperCase(), entry);
-                    }
-                }
+    private Map<String, QcJobPassRequest.QcEyeReadingRequest> indexEyeReadings(QcJobPassRequest inspectionReq) {
+        Map<String, QcJobPassRequest.QcEyeReadingRequest> byEye = new HashMap<>();
+        if (inspectionReq == null || inspectionReq.getEyes() == null) {
+            return byEye;
+        }
+        for (QcJobPassRequest.QcEyeReadingRequest item : inspectionReq.getEyes()) {
+            if (item != null && item.getEye() != null && !item.getEye().isBlank()) {
+                byEye.put(item.getEye().trim().toUpperCase(), item);
             }
         }
         return byEye;
-    }
-
-    private Map<String, Object> toStringKeyMap(Map<?, ?> source) {
-        Map<String, Object> target = new HashMap<>();
-        source.forEach((k, v) -> {
-            if (k != null) target.put(k.toString(), v);
-        });
-        return target;
-    }
-
-    private BigDecimal parseDecimal(Object value) {
-        if (value == null || value.toString().isBlank()) return null;
-        try { return new BigDecimal(value.toString().trim()); } catch (Exception ignored) { return null; }
-    }
-
-    private Integer parseInteger(Object value) {
-        if (value == null || value.toString().isBlank()) return null;
-        try { return Integer.valueOf(value.toString().trim()); } catch (Exception ignored) { return null; }
     }
 }

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Section } from '@/components/common/Section'
 import { StatusBadge, type StatusTone } from '@/components/common/StatusBadge'
 import { isFreeWarrantyOrder } from '@/constants/orderCode'
-import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES } from '@/constants/orderRules'
+import { EDITABLE_RETURNED_STATUS, RECALL_ALLOWED_STATUSES, canEntrantHandleReturned } from '@/constants/orderRules'
 import { hasRole, isDealerAccount } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
@@ -93,7 +93,8 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
   const path = (route: string) => generatePath(route, { orderId: String(order.id) })
   const actions = order.status === 'DRAFT'
     ? <Button variant="primary" onPress={() => navigate(`${ROUTES.ORDER_CREATE}?draft=${order.id}`)}>{t('detail.continueDraft')}</Button>
-    : canEdit && order.status === EDITABLE_RETURNED_STATUS
+    // A returned "-BH" warranty order is handled by CS (UC-CS-14 step 8.1): no edit or withdraw for the entrant.
+    : canEdit && canEntrantHandleReturned(order)
       ? <>
         <Button variant="outline" onPress={() => setWithdrawOpen(true)}>{t('withdraw.action')}</Button>
         <Button variant="primary" onPress={() => navigate(path(ROUTES.ORDER_EDIT_RETURNED))}>{t('detail.editReturned')}</Button>
@@ -115,7 +116,7 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
     {canEdit && <WithdrawOrderDialog order={order} open={withdrawOpen} onClose={() => setWithdrawOpen(false)} />}
     <div className="mb-5 grid gap-2 empty:hidden">
       {order.status === EDITABLE_RETURNED_STATUS && <Alert status="warning"><Alert.Indicator /><Alert.Content>
-        <Alert.Title>{t('detail.returnedTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
+        <Alert.Title>{t(canEntrantHandleReturned(order) ? 'detail.returnedTitle' : 'detail.returnedWarrantyTitle')}</Alert.Title><Alert.Description>{order.returnReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.status === 'CANCELLED' && <Alert status="danger"><Alert.Indicator /><Alert.Content>
         <Alert.Title>{t('detail.cancelledTitle')}</Alert.Title><Alert.Description>{order.closeReason || '-'}</Alert.Description></Alert.Content></Alert>}
       {order.holdCredit && <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>{t('detail.holdCredit')}</Alert.Description></Alert.Content></Alert>}
@@ -157,11 +158,9 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
         with small titled groups of label / value rows; the summary card on the right keeps status, dates, prices and a jump list. */}
     <div className="rx-layout order-detail">
       <div className="grid min-w-0 gap-5">
-        <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
-          {factoryView
-            // Factory view: only where the lenses go (the BE sends no dealer, Sales or customer data to the Lab Leader).
-            ? <DetailRows><DetailRow label={t('form.header.address')}>{order.contactAddress || '-'}</DetailRow></DetailRows>
-            : <DetailGroups>
+        {/* Factory view: no general section, the BE sends no dealer, branch, Sales, customer or address (GBR-CM-05). */}
+        {!factoryView && <Section id="detail-general" title={<StepTitle label={t('reference.steps.general')} />}>
+          <DetailGroups>
               <DetailGroup title={t('detail.groups.customer')}>
                 <DetailRow label={t('form.header.customer')}>{order.customerName}</DetailRow>
                 <DetailRow label={t('form.header.phone')} numeric>{order.contactPhone}</DetailRow>
@@ -176,8 +175,8 @@ export function OrderDetailPage({ renderExtra, renderTabs, renderActions, render
                 <DetailRow label={t('form.header.storeStaff')}>{order.storeStaffName}</DetailRow>
                 <DetailRow label={t('form.header.sales')}>{order.salesName}</DetailRow>
               </DetailGroup>
-            </DetailGroups>}
-        </Section>
+            </DetailGroups>
+        </Section>}
         {order.items.map((item, index) => <LensSection key={item.id} order={order} item={item} index={index} lenses={lenses} showPrices={showPrices} showLwCode={!dealerAccount && !hasRole(user?.roles, 'SALES')}
           extra={renderItemExtra?.(order, item)} />)}
         <FittingSection order={order} showPrices={showPrices} />
@@ -225,7 +224,8 @@ function OrderDetailSummary({ order, showPrices, showParties, dealerAccount, ext
 }) {
   const { t } = useTranslation('orders')
   const servicesTotal = order.additionalServices.reduce((sum, service) => sum + (service.lineTotal ?? service.unitPrice ?? 0), 0)
-  const links: [string, string][] = [['detail-general', t('reference.steps.general')], ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
+  const links: [string, string][] = [...(showParties ? [['detail-general', t('reference.steps.general')] as [string, string]] : []),
+    ['detail-lens-0', t('reference.steps.lens')], ['detail-fitting', t('reference.steps.fitting')],
     ...(showParties ? [['detail-delivery', t('delivery.title')] as [string, string]] : [])]
   return <aside className={`rx-summary order-summary${extra ? ' order-summary--extra' : ''}`} aria-label={t('detail.summaryTitle')}>
     <Section title={t('detail.summaryTitle')}>
@@ -405,7 +405,8 @@ function RecallRequests({ order }: { order: RxOrderResponse }) {
   return <Section title={t('recall.listTitle')}>
     <div className="grid gap-5">{order.recallRequests!.map(request => <div key={request.id} className="grid gap-2">
       <div className="flex flex-wrap items-center gap-3"><StatusBadge tone={RECALL_TONE[request.status]}>{t(`recall.statuses.${request.status}`)}</StatusBadge>
-        <span className="text-muted-foreground">{t('recall.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) })}</span></div>
+        {/* The Lab Leader and QC receive no requester name (GBR-CM-05): the date only. */}
+        <span className="text-muted-foreground">{request.requestedBy ? t('recall.by', { name: request.requestedBy, date: formatDateTime(request.requestedAt) }) : formatDateTime(request.requestedAt)}</span></div>
       <p><span className="text-muted-foreground">{t('recall.reason')}: </span>{request.reason}</p>
       {request.decisionNote && <p><span className="text-muted-foreground">{t('recall.decisionNote')}: </span>{request.decisionNote}</p>}
     </div>)}</div>

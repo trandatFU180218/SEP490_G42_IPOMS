@@ -6,7 +6,6 @@ import type { DataTableColumn } from '@/components/common/DataTable'
 import { ROUTES } from '@/constants/routes'
 import { LAB_ORDER_STATUS, type LabOrderSummaryResponse } from '@/types/production'
 import { formatDate } from '@/utils/format'
-import { SHOW_CUSTOMER_NAME } from '@/domains/production/constants/labLeaderPolicy'
 import { useLabOrderList } from '@/domains/production/hooks/useLabOrders'
 import { CannotProduceLabel } from '@/domains/production/components/CannotProduceLabel'
 import { RecallChip } from '@/domains/production/components/RecallBanner'
@@ -28,8 +27,6 @@ export function ReviewQueueTable() {
 
   const columns: DataTableColumn<LabOrderSummaryResponse>[] = [
     { key: 'orderCode', wrap: true, header: t('columns.orderCode'), cell: order => <OrderCodeLabel code={order.orderCode} isUrgent={order.isUrgent} dueDate={order.dueDate} /> },
-    // PENDING: chờ DN chốt – xem labLeaderPolicy.ts (SHOW_CUSTOMER_NAME)
-    ...(SHOW_CUSTOMER_NAME ? [{ key: 'customer', header: t('columns.customer'), cell: (order: LabOrderSummaryResponse) => order.customerName }] : []),
     { key: 'items', header: t('columns.items'), cell: order => order.itemCount, className: 'text-right' },
     { key: 'dueDate', header: t('columns.dueDate'), cell: order => formatDate(order.dueDate) },
     {
