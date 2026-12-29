@@ -393,10 +393,17 @@ class LensProductServiceImplTest {
         assertThat(lens.getStatus()).isEqualTo(LensProductStatus.INACTIVE);
     }
 
+    @Test
+    @DisplayName("UTC030 activate: lens does not exist")
+    void refusesToActivateAnUnknownLens() {
+        assertError(() -> service.activate(99L, 3, "On sale again"), ErrorCode.RESOURCE_NOT_FOUND);
+        verify(lensProductRepository, never()).saveAndFlush(any());
+    }
+
     // ---------- deactivate ----------
 
     @Test
-    @DisplayName("UTC030 deactivate: active lens")
+    @DisplayName("UTC031 deactivate: active lens")
     void deactivatesTheLens() {
         LensProduct lens = existing(LensProductStatus.ACTIVE, 500_000, 260_000);
 
@@ -409,12 +416,19 @@ class LensProductServiceImplTest {
     }
 
     @Test
-    @DisplayName("UTC031 deactivate: outdated version")
+    @DisplayName("UTC032 deactivate: outdated version")
     void refusesToDeactivateAnOldVersion() {
         LensProduct lens = existing(LensProductStatus.ACTIVE, 500_000, 260_000);
 
         assertError(() -> service.deactivate(LENS_ID, 2, "No longer sold"), ErrorCode.STALE_DATA);
         assertThat(lens.getStatus()).isEqualTo(LensProductStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("UTC033 deactivate: lens does not exist")
+    void refusesToDeactivateAnUnknownLens() {
+        assertError(() -> service.deactivate(99L, 3, "No longer sold"), ErrorCode.RESOURCE_NOT_FOUND);
+        verify(lensProductRepository, never()).saveAndFlush(any());
     }
 
     // ---------- fixtures ----------
