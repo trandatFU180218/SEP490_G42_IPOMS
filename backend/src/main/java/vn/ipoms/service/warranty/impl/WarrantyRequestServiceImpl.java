@@ -839,6 +839,10 @@ public class WarrantyRequestServiceImpl implements WarrantyRequestService {
         WarrantyRequest claim = warrantyRequestRepository.findById(requestId)
                 .orElseThrow(ResourceNotFoundException::new);
 
+        if (claim.getRequestStatus() != WarrantyRequestStatus.SUBMITTED) {
+            throw new AppException(ErrorCode.BAD_REQUEST);
+        }
+
         if (rejectReason == null || rejectReason.isBlank()) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Reject reason is required");
         }
